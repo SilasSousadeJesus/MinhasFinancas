@@ -1,5 +1,38 @@
 ﻿# AI Context - Minhas Finanças
 
+## Resumo e retomada
+
+Backend ASP.NET Core separado em API, Application, Domain, Infra e CrossCutting. Frontend em Next.js, React e TypeScript. MySQL é o banco oficial, com EF Core e Pomelo. Consulte o [README](README.md) para execução local.
+
+O **MF Score oficial permanece na v2.6**. As seis correções matemáticas estão integradas na branch `codex/mf-score-candidata-matematica` (commit `54370fe`), com consultas identificadas como candidatas e bloqueio de geração de snapshots no histórico oficial. A [auditoria da integração](docs/MF_SCORE_AUDIT.md#integração-isolada-da-candidata-matemática--31122026) registrou **zero inversões em 1.224 pares**, dez cenários dentro das faixas e oito controles preservados. Na candidata, o cenário 12 vai de **310 para 300**.
+
+**Próxima atividade do MF Score.** Validar em homologação a apresentação dos avisos, o fluxo temporal pela API e o bloqueio do histórico pelo Hangfire. Incorporar verificações reproduzíveis ao repositório. O bloqueio foi conferido no código, e a auditoria de integração não executou a API nem o Hangfire. A promoção depende de decisão posterior.
+
+## Mapa de conhecimento
+
+| Assunto | Fonte | Quando consultar |
+| --- | --- | --- |
+| Desenvolvimento | [PROJECT_RULES.md](PROJECT_RULES.md) | Regras permanentes aplicáveis à mudança. |
+| Prioridades | [ROADMAP.md](docs/ROADMAP.md) | Entregas previstas e estado das fases. Confirme entregas no código, nos testes ou no changelog. |
+| Produto | [PRODUCT_VISION.md](docs/PRODUCT_VISION.md) | Propósito, princípios e decisões de produto. |
+| Módulos | [MODULE_GUIDE.md](docs/MODULE_GUIDE.md) | Comportamento das telas e efeitos entre módulos. |
+| Domínio | [DOMAIN_GLOSSARY.md](docs/DOMAIN_GLOSSARY.md) | Terminologia e distinções de negócio. |
+| Assistente | [ASSISTANT_VISION.md](docs/ASSISTANT_VISION.md) | Papel do assistente e direção de produto. |
+| Integração de IA | [AI_DESIGN.md](docs/AI_DESIGN.md) | Contexto enviado, prompts, responsabilidades e limites. |
+| Indicadores | [INDICADORES_FINANCEIROS.md](docs/INDICADORES_FINANCEIROS.md) | Fórmulas, classificações e papel dos indicadores vigentes. |
+| Motor do MF Score | [MF_SCORE.md](docs/MF_SCORE.md) | Versão, arquitetura, cálculo e penalizações oficiais. |
+| Validação do MF Score | [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md) | Critérios e casos de regressão. |
+| Referência humana | [MF_SCORE_BENCHMARK.md](docs/MF_SCORE_BENCHMARK.md) | Notas e faixas vigentes, com resultados por rodada. |
+| Evidência do MF Score | [MF_SCORE_AUDIT.md](docs/MF_SCORE_AUDIT.md) | Métricas, contrafactuais, limitações e resultados de candidatas. Consulte a rodada relevante. |
+| Decisões de calibração | [MF_SCORE_CONSOLIDACAO_OFICIAL.md](docs/MF_SCORE_CONSOLIDACAO_OFICIAL.md) e [MF_SCORE_REVIEW.md](docs/MF_SCORE_REVIEW.md) | Motivos e escopo das decisões. Confira a versão e a etapa antes de tratar uma proposta como implementada. |
+| Apoio à calibração | [MF_SCORE_CALIBRATION_CONTEXT.md](docs/MF_SCORE_CALIBRATION_CONTEXT.md) | Contexto auxiliar para análise e propostas. |
+| Histórico | [CHANGELOG.md](docs/CHANGELOG.md) | Entregas por data e contexto de rodadas anteriores. |
+| Navegação | [Índice da documentação](docs/README.md) | Outras referências do projeto. |
+
+## Referência técnica detalhada
+
+Consulte os detalhes abaixo somente por assunto. Menções a versões e fases anteriores preservam o contexto das respectivas rodadas. Use o resumo acima para retomar o trabalho atual.
+
 Este documento existe para dar a uma IA visão rápida e confiÃ¡vel do estado tÃ©cnico atual do projeto.
 
 Ele deve permanecer enxuto, arquitetural e orientado a implementaÃ§Ã£o.

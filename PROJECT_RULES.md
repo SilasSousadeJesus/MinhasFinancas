@@ -124,7 +124,7 @@ Não registrar roadmap, histórico de funcionalidades ou changelog neste documen
 
 ## Manutenção com IA
 
-- Antes de implementar qualquer feature, ler `AI_CONTEXT.md` e `PROJECT_RULES.md`.
+- Antes de implementar, siga a orientação de leitura de [AGENTS.md](AGENTS.md). Consulte o resumo e o mapa do contexto técnico e as seções destas regras pertinentes à tarefa.
 - Ao evoluir a inteligência do sistema, revisar primeiro a implementação já existente antes de criar novas classes, serviços, modelos ou cálculos.
 - Consolidar e completar a arquitetura atual sempre que possível, evitando duplicação desnecessária.
 - Ao alterar arquitetura, fluxo técnico, infraestrutura ou padrão estrutural, avaliar atualização do `AI_CONTEXT.md`.
