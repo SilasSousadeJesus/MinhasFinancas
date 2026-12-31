@@ -1,5 +1,7 @@
 # MF Score Validation
 
+O [refinamento experimental](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026) compara as seis correções isoladas e os três pacotes. Na próxima revisão, verificar também a largura dos platôs de Endividamento e a grade cruzada de exposição, pressão e patrimônio.
+
 A continuidade experimental de 31/12/2026 preservou o benchmark vigente. Para reproduzir a próxima revisão, confira no [relatório](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) os pares adjacentes de renda, reserva, exposição, patrimônio e data de quitação, além dos dez cenários dentro da faixa.
 
 Para homologação após a v2.6, use também a [auditoria global de sensibilidade](MF_SCORE_AUDIT.md#auditoria-global-de-sensibilidade--31122026). Ela registra a grade de fronteiras, a comparação de pesos e as inversões a cobrir, além dos 12 resultados do benchmark.

@@ -2,6 +2,8 @@
 
 ## Versão vigente `mf-score-v2.6-1000`
 
+O [pacote matemático refinado](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026) continua em avaliação isolada. A implementação oficial segue as regras desta seção.
+
 As [variantes experimentais](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) têm avaliação separada. A fórmula vigente permanece a descrita abaixo.
 
 A v2.6 mantém os cinco pilares, os pesos globais, a escala de 0 a 1000, as classificações e a composição do score. As novas regras são:

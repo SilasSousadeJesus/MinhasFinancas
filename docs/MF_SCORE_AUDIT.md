@@ -1,5 +1,66 @@
 # Auditoria do MF Score
 
+## Refinamento do pacote matemático experimental — 31/12/2026
+
+Referência: v2.6 oficial e pacote do commit `14c3fbe`. Foram executados 6.240 contextos (5.940 anteriores mais 300 dirigidos), cada um no motor oficial e em nove variantes: seis correções isoladas, pacote restrito, pacote anterior e pacote refinado. São 62.400 avaliações de contexto, mais 1.200 verificações da rodada de pesos da referência (25 vetores preservam os oito controles), sem recalibrar pesos. A base foi lida sem rastreamento pelo console temporário. Os 12 pares repetidos coincidiram e as notas do motor e das variantes ficaram nas escalas esperadas.
+
+### Correções isoladas
+
+A contagem mede pares adjacentes com queda no pilar avaliado ou no score final diante de uma melhora esperada, nas mesmas dez sequências da auditoria anterior. Fronteiras podem aparecer em mais de uma sequência. As duas colunas de alterações contam todos os 6.240 contextos, inclusive os contrafactuais que não compõem a contagem de inversões.
+
+| Correção | Pares originais eliminados | Pares novos | Contextos com pilar alterado | Contextos com score alterado | Score oficial de referência afetado |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Data de quitação | 0 | 0 | 60 | 60 | Nenhum |
+| Piso patrimonial | 12 | 0 | 12 | 12 | Nenhum |
+| Renda zero e componente de meta no déficit | 24 | 0 | 472 | 427 | 12, 310 → 300 |
+| Ativos zerados | 10 | 0 | 10 | 10 | Nenhum |
+| Reserva inicial e base de meta zero | 1 | 0 | 97 | 82 | Nenhum |
+| Tetos do pacote anterior | 12 | 1 | 25 | 17 | Nenhum |
+
+- **Quitação.** Ler como pendente na data D a cópia de um lançamento pago após D. O vencimento, o valor e os vínculos ficam intactos. O recálculo afeta atraso, cura, reincidência e os pilares que usam esses sinais. Não há par temporal na métrica de 59 inversões. No 03, dívida vencida 100 dias antes e liquidada em D+1 deu 740 no oficial e 280 na candidata. O limite inferior de cura continuou em D−90 e a cópia bloqueou o pagamento posterior. Antes da promoção, exigir também o predicado explícito de efetivação ≤ D e definir o tratamento do registro pago sem data.
+- **Piso patrimonial.** O piso 60 exige ponto de partida sem ativos nem passivos. A cópia usa saldo e percentual-alvo iguais a zero com status neutro como proxy para a condição de domínio. No 06, com o mesmo financiamento, patrimônio de −R$ 1/R$ 0/+R$ 1 deu 510/600/560 → 510/550/560 no teste isolado. Na implementação definitiva, usar a condição de domínio diretamente.
+- **Renda.** Zero observado com despesa alimenta as extremidades internas −40/150. A parcela de 20% ligada à meta interpola de 0 a 30 entre margem −40% e −25%. No 06, R$ 0/R$ 52 deram 300/190 → 170/170. No 12, há renda de R$ 7.200, despesa de R$ 9.621 e economia de −33,625%. A troca afeta a faixa de déficit mesmo com renda positiva: o subcomponente de meta passa de 30 a 12,75, a nota bruta de Fluxo de 10,87 a 7,42 e o pilar de 11 a 7. A base arredondada vai de 400 a 390, com a mesma penalidade de 90. A queda é consequência matemática da rampa que remove a atribuição fixa no déficit, sem deterioração financeira dos dados ou evidência suficiente de que 300 seja uma avaliação humana melhor.
+- **Ativos zerados.** Com passivos e ativo zero, a extremidade interna da curva de exposição passa de 100 a 180. No 06, inserir R$ 44,89 de reserva dá 460/430 → 430/430. A candidata trata o primeiro ativo de forma monotônica, mas reduz a nota antes do aporte.
+- **Reserva.** Piso de formação rápida de 0 a 50 quando a nota de capacidade vai de 65 a 75 e há base positiva de reserva; meta ou base zero não recebe crédito por formação imediata. No 01, Liquidez da reserva zero e de 0,01 mês volta de 50/38 a 50/50. Apenas esse par se resolve no teste isolado. As outras inversões nas grades que adicionam reserva têm origem no denominador patrimonial. Em meta ou despesa zero, ainda é necessário distinguir ausência de obrigação, meta não configurada e falta de dados antes de promover.
+- **Tetos anteriores.** A extensão dos tetos 82/78 para patrimônio positivo corrige o veículo do 06 (620/610 → 610/610 para R$ 26 mil/R$ 35 mil), mas introduz cruzamento em uma grade de financiamento. O cenário 12 permanece em 310 com o ajuste isolado de tetos.
+
+### Duas inversões e proposta refinada
+
+1. **Financiamento no cenário 01.** Aumentar financiamento de R$ 500 para R$ 1.000 mantém ativos de R$ 900, sobe exposição de 19,44% para 38,89%, reduz patrimônio líquido de R$ 400 para −R$ 100 e mantém as pressões de 30/90 dias em 69,17%/67,80%. No pacote anterior, o teto 82 é ativado pelo patrimônio positivo e desaparece no negativo: Endividamento sobe de 82 para 85 quando o risco piora. O score final ainda cai de 800 para 690 pela queda de Patrimônio e penalidade, mas o pilar inverte.
+2. **Sinal patrimonial no cenário 01.** Ativos ilíquidos de R$ 10 mil e R$ 10.001 contra financiamento de R$ 10 mil produzem saldo de zero e R$ 1. A exposição melhora de 35% para 34,997% e as pressões continuam iguais. Com o piso patrimonial já corrigido, Patrimônio melhora de 25 a 30. A extensão anterior dos tetos reduz Endividamento de 87 para 82 ao cruzar o sinal. O final cai de 710 para 700.
+
+A variante refinada remove a ativação por sinal patrimonial e conserva os tetos originais em 5% e 25%. Para perfis adimplentes cuja exposição ultrapasse esses marcos, usa o menor valor entre a nota calculada e a nota nos marcos já atravessados, fixando as demais entradas. Assim, piorar a exposição não recupera pontos perdidos por um teto que deixou de disparar. A pressão grave continua usando a curva oficial. Resultados: financiamento do 01 fica 82/82 no pilar (800/680 no final), transição do saldo fica 82/82 (700/700) e veículo do 06 fica 78/78 (610/610). O método pode criar platôs acima de 5% ou 25%; a ausência de inversões é uma evidência desta grade, não uma demonstração global.
+
+### Validação conjunta e interpretação
+
+| Cenário | v2.6 oficial | Restrito | Matemático anterior | Refinado | Nota humana | Faixa |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 01 | 820 | 820 | 820 | 820 | 780 | 760–820 |
+| 02 | 640 | 640 | 640 | 640 | 600 | 560–650 |
+| 03 | 710 | 710 | 710 | 710 | 750 | 710–790 |
+| 04 | 870 | 870 | 870 | 870 | 910 | 870–950 |
+| 05 | 170 | 170 | 170 | 170 | 180 | 150–250 |
+| 06 | 460 | 460 | 460 | 460 | 550 | 500–600 |
+| 07 | 500 | 500 | 500 | 500 | 500 | 450–550 |
+| 08 | 30 | 30 | 30 | 30 | 40 | 0–80 |
+| 09 | 750 | 750 | 750 | 750 | 700 | 660–760 |
+| 10 | 130 | 130 | 130 | 130 | 180 | 130–230 |
+| 11 | 650 | 650 | 650 | 650 | 700 | 650–750 |
+| 12 | 310 | 310 | 300 | 300 | 420 | 370–470 |
+
+| Métrica | Oficial | Restrito | Anterior | Refinado |
+| --- | ---: | ---: | ---: | ---: |
+| Pares com inversão | 59 | 47 | 2 | 0 |
+| Dentro da faixa | 10/12 | 10/12 | 10/12 | 10/12 |
+| Controles históricos na faixa | 8/8 | 8/8 | 8/8 | 8/8 |
+| Erro absoluto médio | 44,17 | 44,17 | 45,00 | 45,00 |
+
+A candidata refinada elimina todos os 59 pares originais e o par introduzido pelo pacote anterior, sem novos pares na contagem. O único score de referência alterado continua sendo o 12. Os contrafactuais de financiamento mostram pontos redistribuídos dentro do pilar; antes de promover, medir o tamanho dos platôs e rodar grade cruzada com 30/90 dias e saldo próximo de zero.
+
+**Dados insuficientes.** Na saída experimental, reutilizamos `PossuiDadosEssenciaisInsuficientes` para informar quando a pontuação carece de base interpretável. Sem registros, o cálculo oficial permanece em 520 e a penalidade em 30, mas a saída não o apresenta como evidência de saúde. Percentuais dependentes de renda ou ativos são nulos na projeção diagnóstica quando o denominador é zero, inclusive com registros presentes. O alerta de dados é separado dos valores zero observados. A regra atual não permite inferir se um mês sem registro ou um cadastro patrimonial vazio são omissão ou zero confirmado; essa ambiguidade deve continuar explícita. Nenhum novo índice de confiança, regra de penalidade ou contrato oficial foi criado.
+
+**Parecer.** Manter quitação e piso patrimonial como componentes aprovados apenas para a candidata. Recomendar a revisão do pacote refinado como conjunto experimental, com testes adicionais de platôs e dados ausentes. Separar os parâmetros internos da apresentação dos indicadores antes de propor promoção. A v2.6 oficial e o benchmark permanecem congelados.
+
 ## Continuidade experimental da v2.6 — 31/12/2026
 
 A referência oficial é `mf-score-v2.6-1000`. A calibração experimentou mudanças somente em cópias temporárias das classes de domínio, no mesmo console usado na auditoria do commit `ae8b169`. As regras expostas aos usuários, massas, pesos globais, referências humanas e histórico persistido foram preservados. Os dados sintéticos foram carregados para leitura e cada variação foi recalculada a partir do contexto em memória.
