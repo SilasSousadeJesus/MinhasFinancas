@@ -4,6 +4,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
     {
         public bool PossuiFluxoMensalNegativoAtual { get; set; }
         public int MesesConsecutivosFluxoNegativo { get; set; }
+        internal bool PossuiSuperavitConsecutivo { get; set; }
         public bool PossuiInadimplencia { get; set; }
         public int NivelInadimplencia { get; set; }
         public int DiasMaximosAtraso { get; set; }

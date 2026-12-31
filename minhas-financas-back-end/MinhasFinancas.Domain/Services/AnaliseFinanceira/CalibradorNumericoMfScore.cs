@@ -1,5 +1,7 @@
 namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 {
+    using MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos;
+
     public static class CalibradorNumericoMfScore
     {
         public static int CalcularNotaLiquidez(
@@ -8,7 +10,9 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             bool possuiCapacidadeFormacaoReserva,
             bool possuiFluxoNegativoAtual,
             int mesesConsecutivosFluxoNegativo,
-            bool possuiInadimplencia)
+            bool possuiInadimplencia,
+            decimal coberturaReservaEmMeses = 0m,
+            bool possuiSuperavitMensal = false)
         {
             var scoreReservaFormada = InterpolarCrescente(
                 percentualReservaFormada,
@@ -74,6 +78,11 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             if (possuiInadimplencia)
             {
                 nota = Math.Min(nota, percentualReservaFormada >= 100m ? 45m : 32m);
+            }
+            else if (possuiSuperavitMensal && !possuiFluxoNegativoAtual && mesesConsecutivosFluxoNegativo == 0)
+            {
+                var pisoPorCobertura = InterpolarCrescente(coberturaReservaEmMeses, (1m, 0m), (2m, 48m));
+                nota = Math.Max(nota, pisoPorCobertura);
             }
 
             return NormalizarNota(nota);
@@ -286,10 +295,12 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 nota = Math.Min(nota, 78m);
             }
 
-            if (comprometimentoFuturo30Dias >= 120m && pressao90Dias >= 120m)
-            {
-                nota = Math.Min(nota, 32m);
-            }
+            var menorPressao = Math.Min(comprometimentoFuturo30Dias, pressao90Dias);
+            var alivioPorExposicao = !possuiInadimplencia && patrimonioLiquidoAtual > 0m
+                ? InterpolarDecrescente(exposicaoPassivosAtual, (20m, 23m), (25m, 0m))
+                : 0m;
+            var tetoPressao = InterpolarDecrescente(menorPressao, (120m, 100m), (135m, 32m + alivioPorExposicao));
+            nota = Math.Min(nota, tetoPressao);
 
             if (possuiInadimplencia)
             {
@@ -298,6 +309,29 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
             return NormalizarNota(nota);
         }
+
+        internal static decimal CalcularGravidadeAtraso(ContextoComplementarMfScoreFinanceiro? contexto)
+        {
+            if (contexto?.PossuiInadimplencia != true)
+            {
+                return 0m;
+            }
+
+            if (contexto.NivelInadimplencia is <= 0 or >= 3)
+            {
+                return 1m;
+            }
+
+            var gravidadePorDias = InterpolarCrescente(contexto.DiasMaximosAtraso, (0m, 0m), (6m, 0.5m), (31m, 1m));
+            var gravidadePorValor = InterpolarCrescente(contexto.PercentualValorEmAtrasoSobreRenda, (0m, 0m), (6m, 0.5m), (25m, 1m));
+            var maturidadePorDias = Math.Clamp(contexto.DiasMaximosAtraso / 6m, 0m, 1m);
+            var maturidadePorValor = Math.Clamp((contexto.PercentualValorEmAtrasoSobreRenda - 10m) / 15m, 0m, 1m);
+            gravidadePorValor *= maturidadePorDias + (1m - maturidadePorDias) * maturidadePorValor;
+            return Math.Max(gravidadePorDias, gravidadePorValor);
+        }
+
+        internal static int GraduarNotaPorAtraso(int notaSemAtraso, int notaComAtraso, decimal gravidade)
+            => NormalizarNota(notaSemAtraso + (notaComAtraso - notaSemAtraso) * gravidade);
 
         public static decimal ObterPenalidadeFluxoNegativo(int mesesConsecutivos)
         {

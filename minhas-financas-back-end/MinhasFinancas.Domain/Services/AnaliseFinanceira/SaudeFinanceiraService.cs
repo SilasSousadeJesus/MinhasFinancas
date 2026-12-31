@@ -60,13 +60,14 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             IReadOnlyCollection<IndicadorFinanceiro> indicadores,
             ContextoComplementarMfScoreFinanceiro? contextoComplementar)
         {
+            var gravidadeAtraso = CalibradorNumericoMfScore.CalcularGravidadeAtraso(contextoComplementar);
             var pilares = new List<PilarMfScoreFinanceiro>
             {
-                CalcularPilarFluxoDeCaixa(indicadores, contextoComplementar),
-                CalcularPilarLiquidezEReserva(indicadores, contextoComplementar),
-                CalcularPilarEndividamentoEObrigacoes(indicadores, contextoComplementar),
+                CalcularPilarFluxoDeCaixa(indicadores, contextoComplementar, gravidadeAtraso),
+                CalcularPilarLiquidezEReserva(indicadores, contextoComplementar, gravidadeAtraso),
+                CalcularPilarEndividamentoEObrigacoes(indicadores, contextoComplementar, gravidadeAtraso),
                 CalcularPilarPatrimonio(indicadores),
-                CalcularPilarPlanejamentoEDisciplina(indicadores, contextoComplementar)
+                CalcularPilarPlanejamentoEDisciplina(indicadores, contextoComplementar, gravidadeAtraso)
             };
 
             var somaPesos = pilares.Sum(item => item.Peso);
@@ -121,7 +122,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
         private static PilarMfScoreFinanceiro CalcularPilarFluxoDeCaixa(
             IReadOnlyCollection<IndicadorFinanceiro> indicadores,
-            ContextoComplementarMfScoreFinanceiro? contextoComplementar)
+            ContextoComplementarMfScoreFinanceiro? contextoComplementar,
+            decimal gravidadeAtraso)
         {
             var economiaMensal = Buscar(indicadores, CodigoIndicadorFinanceiro.EconomiaMensal);
             var percentualEconomia = Buscar(indicadores, CodigoIndicadorFinanceiro.PercentualEconomia);
@@ -134,13 +136,14 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             var relacaoEconomiaMeta = economiaMensal is not null && economiaMensal.ValorIdeal > 0m
                 ? economiaMensal.ValorAtual / economiaMensal.ValorIdeal
                 : 0m;
-            var nota = CalibradorNumericoMfScore.CalcularNotaFluxoDeCaixa(
+            int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaFluxoDeCaixa(
                 percentualEconomia?.ValorAtual ?? 0m,
                 relacaoEconomiaMeta,
                 comprometimentoRenda?.ValorAtual ?? 0m,
                 contextoComplementar?.PossuiFluxoMensalNegativoAtual == true,
                 contextoComplementar?.MesesConsecutivosFluxoNegativo ?? 0,
-                contextoComplementar?.PossuiInadimplencia == true);
+                possuiAtraso);
+            var nota = AplicarGravidadeAtraso(CalcularNota, gravidadeAtraso);
 
             return new PilarMfScoreFinanceiro
             {
@@ -155,7 +158,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
         private static PilarMfScoreFinanceiro CalcularPilarLiquidezEReserva(
             IReadOnlyCollection<IndicadorFinanceiro> indicadores,
-            ContextoComplementarMfScoreFinanceiro? contextoComplementar)
+            ContextoComplementarMfScoreFinanceiro? contextoComplementar,
+            decimal gravidadeAtraso)
         {
             var relevantes = SelecionarIndicadores(indicadores,
                 CodigoIndicadorFinanceiro.ReservaEmergenciaAtual,
@@ -163,13 +167,19 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 CodigoIndicadorFinanceiro.CapacidadeFormacaoReserva);
             var reservaAtual = Buscar(indicadores, CodigoIndicadorFinanceiro.ReservaEmergenciaAtual);
             var capacidadeFormacaoReserva = Buscar(indicadores, CodigoIndicadorFinanceiro.CapacidadeFormacaoReserva);
-            var notaLiquidez = CalibradorNumericoMfScore.CalcularNotaLiquidez(
+            var economiaMensal = Buscar(indicadores, CodigoIndicadorFinanceiro.EconomiaMensal);
+            var cobertura = reservaAtual?.CoberturaReservaEmMeses ?? 0m;
+            // O piso adicional de cobertura exige adimplência efetiva.
+            int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaLiquidez(
                 reservaAtual?.Percentual ?? 0m,
                 capacidadeFormacaoReserva?.ValorAtual ?? 999m,
                 capacidadeFormacaoReserva is not null && capacidadeFormacaoReserva.ValorAtual < 999m,
                 contextoComplementar?.PossuiFluxoMensalNegativoAtual == true,
                 contextoComplementar?.MesesConsecutivosFluxoNegativo ?? 0,
-                contextoComplementar?.PossuiInadimplencia == true);
+                possuiAtraso,
+                cobertura,
+                economiaMensal?.ValorAtual > 0m && gravidadeAtraso == 0m);
+            var notaLiquidez = AplicarGravidadeAtraso(CalcularNota, gravidadeAtraso);
 
             return new PilarMfScoreFinanceiro
             {
@@ -184,7 +194,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
         private static PilarMfScoreFinanceiro CalcularPilarEndividamentoEObrigacoes(
             IReadOnlyCollection<IndicadorFinanceiro> indicadores,
-            ContextoComplementarMfScoreFinanceiro? contextoComplementar)
+            ContextoComplementarMfScoreFinanceiro? contextoComplementar,
+            decimal gravidadeAtraso)
         {
             var endividamento = Buscar(indicadores, CodigoIndicadorFinanceiro.Endividamento);
             var futuro30 = Buscar(indicadores, CodigoIndicadorFinanceiro.ComprometimentoFinanceiroFuturo);
@@ -198,15 +209,16 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 CodigoIndicadorFinanceiro.ComprometimentoFinanceiroFuturo180Dias,
                 CodigoIndicadorFinanceiro.ComprometimentoFinanceiroFuturo365Dias);
 
-            var nota = CalibradorNumericoMfScore.CalcularNotaEndividamento(
+            int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaEndividamento(
                 endividamento?.ValorAtual ?? 0m,
                 futuro30?.ValorAtual ?? 0m,
                 futuro90?.ValorAtual ?? 0m,
                 futuro180?.ValorAtual ?? 0m,
                 futuro365?.ValorAtual ?? 0m,
-                contextoComplementar?.PossuiInadimplencia == true,
+                possuiAtraso,
                 contextoComplementar?.PossuiFluxoMensalNegativoAtual == true,
                 Buscar(indicadores, CodigoIndicadorFinanceiro.PatrimonioLiquidoAtual)?.ValorAtual ?? 0m);
+            var nota = AplicarGravidadeAtraso(CalcularNota, gravidadeAtraso);
 
             return new PilarMfScoreFinanceiro
             {
@@ -257,7 +269,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
         private static PilarMfScoreFinanceiro CalcularPilarPlanejamentoEDisciplina(
             IReadOnlyCollection<IndicadorFinanceiro> indicadores,
-            ContextoComplementarMfScoreFinanceiro? contextoComplementar)
+            ContextoComplementarMfScoreFinanceiro? contextoComplementar,
+            decimal gravidadeAtraso)
         {
             var notaConfiguracao = contextoComplementar?.NotaConfiguracaoPlanejamento ?? 10;
             var quantidadeParametrosConfigurados = contextoComplementar?.QuantidadeParametrosPlanejamentoConfigurados ?? 0;
@@ -283,7 +296,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
             if (contextoComplementar?.PossuiInadimplencia == true)
             {
-                notaHigieneFinanceira -= 35m;
+                notaHigieneFinanceira -= 35m * gravidadeAtraso;
             }
             else if (contextoComplementar?.PossuiCuraRecenteInadimplencia == true)
             {
@@ -338,6 +351,18 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                     "Compromissos financeiros"
                 }
             };
+        }
+
+        private static int AplicarGravidadeAtraso(Func<bool, int> calcularNota, decimal gravidade)
+        {
+            if (gravidade <= 0m)
+                return calcularNota(false);
+            if (gravidade >= 1m)
+                return calcularNota(true);
+
+            var notaSemAtraso = calcularNota(false);
+            var notaComAtraso = Math.Min(notaSemAtraso, calcularNota(true));
+            return CalibradorNumericoMfScore.GraduarNotaPorAtraso(notaSemAtraso, notaComAtraso, gravidade);
         }
 
         private static List<IndicadorFinanceiro> SelecionarIndicadores(
@@ -418,11 +443,15 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             var patrimonioLiquido = Buscar(indicadores, CodigoIndicadorFinanceiro.PatrimonioLiquidoAtual);
             if (patrimonioLiquido is not null && patrimonioLiquido.ValorAtual < 0m)
             {
+                var possuiRecuperacao = contextoComplementar is
+                    { PossuiSuperavitConsecutivo: true, PossuiInadimplencia: false };
                 Adicionar(
                     patrimonioLiquido.Codigo,
                     patrimonioLiquido.Nome,
-                    "Patrimônio líquido negativo.",
-                    6m,
+                    possuiRecuperacao
+                        ? "Patrimônio líquido negativo, com superávit em três competências consecutivas e sem inadimplência ativa."
+                        : "Patrimônio líquido negativo.",
+                    possuiRecuperacao ? 4m : 6m,
                     "Patrimônio");
             }
 

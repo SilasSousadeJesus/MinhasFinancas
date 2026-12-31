@@ -1,5 +1,7 @@
 # Indicadores Financeiros Oficiais
 
+Na v2.6, a cobertura em meses já calculada por **Reserva de Emergência Atual** passou a alimentar o piso progressivo de Liquidez entre um e dois meses, quando há superávit e adimplência. O cálculo, as unidades e as faixas dos indicadores foram preservados. Para os tetos de pressão e atraso e as penalidades na composição do score, consulte [MF_SCORE.md](MF_SCORE.md#versão-vigente-mf-score-v26-1000).
+
 Este documento registra a referência oficial da camada `AnaliseFinanceira`.
 
 Ele explica:

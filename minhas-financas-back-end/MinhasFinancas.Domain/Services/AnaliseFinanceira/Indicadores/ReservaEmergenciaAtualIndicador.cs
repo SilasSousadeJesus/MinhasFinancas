@@ -14,6 +14,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Indicadores
                 Codigo = Codigo,
                 Nome = "Reserva de emergência atual",
                 ValorAtual = dadosReferencia.ReservaEmergenciaAtual,
+                CoberturaReservaEmMeses = dadosReferencia.CoberturaReservaEmMeses,
                 ValorIdeal = dadosReferencia.ReservaEmergenciaIdealConfigurada,
                 Percentual = dadosReferencia.ReservaEmergenciaIdealConfigurada > 0
                     ? (dadosReferencia.ReservaEmergenciaAtual / dadosReferencia.ReservaEmergenciaIdealConfigurada) * 100m

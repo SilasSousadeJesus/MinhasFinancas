@@ -4,6 +4,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
 {
     public class IndicadorFinanceiro
     {
+        internal decimal CoberturaReservaEmMeses { get; set; }
         public CodigoIndicadorFinanceiro Codigo { get; set; }
         public string Nome { get; set; } = string.Empty;
         public decimal ValorAtual { get; set; }

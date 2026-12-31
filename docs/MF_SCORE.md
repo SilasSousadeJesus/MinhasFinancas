@@ -1,5 +1,16 @@
 # MF Score
 
+## Versão vigente `mf-score-v2.6-1000`
+
+A v2.6 mantém os cinco pilares, os pesos globais, a escala de 0 a 1000, as classificações e a composição do score. As novas regras são:
+
+- Endividamento usa o menor comprometimento entre 30 e 90 dias para interpolar o teto de 100 em 120% até 32 em 135%. Para o cálculo adimplente com patrimônio líquido positivo, a exposição ponderada até 20% eleva o teto terminal a 55. Entre 20% e 25%, o alívio decresce até zero.
+- Patrimônio líquido negativo recebe penalidade de 60 pontos. O valor cai para 40 em caso de superávit na competência atual e nas duas anteriores e ausência de inadimplência ativa.
+- Níveis 1 e 2 de inadimplência graduam o efeito nos pilares entre as notas calculadas sem atraso e com os limitadores integrais. O fator usa o maior entre dias (0, 6 e 31 → 0, 0,5 e 1) e materialidade (0%, 6% e 25% → 0, 0,5 e 1). A materialidade é ponderada pela fração de dias até o sexto dia. Entre 10% e 25% da renda, a dependência dos dias diminui até zero. O fator multiplica o desconto de higiene de 35 e chega a 1 nos níveis 3 e 4. As penalidades explícitas por nível, recorrência e cura foram preservadas.
+- Liquidez usa a cobertura já calculada para um piso progressivo de 0 a 48 entre um e dois meses, com superávit e sem atraso ativo. A nota anterior prevalece se estiver acima do piso.
+
+A mudança de versão identifica os novos cálculos no histórico. A comparação oficial e os limites dos experimentos estão na [auditoria da v2.6](MF_SCORE_AUDIT.md#v26--calibração-numérica-e-validação-final).
+
 > Atualização de auditoria: a comparação oficial da `mf-score-v2.5-1000` está consolidada em `docs/MF_SCORE_AUDIT.md`. Considerando apenas os 9 cenários válidos do benchmark, a sprint saiu de `1/9` para `3/9` cenários dentro da faixa, reduziu o erro médio absoluto de `178,89` para `92,22` pontos e confirmou `Liquidez e Reserva` como principal divergência residual, com `MF-CENARIO-12` como única regressão líquida documentada.
 
 O `MF Score` é o modelo oficial de avaliação da saúde financeira do sistema.

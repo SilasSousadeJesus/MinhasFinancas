@@ -30,6 +30,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             {
                 PossuiFluxoMensalNegativoAtual = fluxoMensalAtual < 0m,
                 MesesConsecutivosFluxoNegativo = mesesConsecutivos,
+                PossuiSuperavitConsecutivo = Enumerable.Range(0, 3)
+                    .All(indice => CalcularFluxoMensal(lancamentos, mesAtual.AddMonths(-indice)) > 0m),
                 PossuiInadimplencia = avaliacaoInadimplencia.PossuiInadimplencia,
                 NivelInadimplencia = avaliacaoInadimplencia.Nivel,
                 DiasMaximosAtraso = avaliacaoInadimplencia.DiasMaximosAtraso,

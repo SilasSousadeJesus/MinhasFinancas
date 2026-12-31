@@ -45,7 +45,7 @@ Elas representam o comportamento esperado oficialmente adotado pelo produto para
 - identificação de regressões;
 - auditoria do comportamento do MF Score.
 
-A arquitetura da versão `mf-score-v2.5-1000` permanece congelada.
+Os cinco pilares, seus pesos e a escala de 0 a 1000 permanecem iguais na `mf-score-v2.6-1000`.
 
 As diferenças registradas neste benchmark devem orientar ajustes futuros de:
 
@@ -83,7 +83,7 @@ Critério da diferença:
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `820`
 - **Score Final:** `820`
 - **Classificação:** `Muito Bom`
@@ -121,7 +121,7 @@ Preservar como controle de um perfil inicial saudável.
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `640`
 - **Score Final:** `640`
 - **Classificação:** `Atenção`
@@ -159,19 +159,19 @@ Preservar como controle para a transição ao primeiro emprego.
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
-- **Score Base:** `690`
-- **Score Final:** `690`
-- **Classificação:** `Atenção`
-- **Risco:** `Risco Moderado-Alto`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
+- **Score Base:** `710`
+- **Score Final:** `710`
+- **Classificação:** `Bom`
+- **Risco:** `Risco Moderado`
 - **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `750`
 - **Faixa aceitável:** `710-790`
-- **Diferença:** `-60`
-- **Status:** `Aprovado com ressalvas`
+- **Diferença:** `-40`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
@@ -185,7 +185,7 @@ Há renda estável, ausência de dívidas e reserva de cerca de dois meses, mas 
 
 #### Decisão da Auditoria
 
-Prioridade 4 da v2.6. Investigar se a régua de liquidez reconhece adequadamente a reserva parcial de quem tem renda estável e fluxo positivo.
+O piso gradual de cobertura levou o resultado a 710, limite inferior da faixa. Manter como controle da reserva parcial.
 
 ### MF-CENARIO-04
 
@@ -197,7 +197,7 @@ Prioridade 4 da v2.6. Investigar se a régua de liquidez reconhece adequadamente
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `870`
 - **Score Final:** `870`
 - **Classificação:** `Muito Bom`
@@ -235,7 +235,7 @@ Preservar como controle de perfil muito saudável, com reserva ainda incompleta.
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `320`
 - **Score Final:** `170`
 - **Classificação:** `Muito Crítico`
@@ -273,18 +273,18 @@ Preservar como controle contra falsos positivos associados à renda elevada.
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `500`
-- **Score Final:** `440`
+- **Score Final:** `460`
 - **Classificação:** `Crítico`
 - **Risco:** `Risco Alto`
-- **Penalidade Total:** `60`
+- **Penalidade Total:** `40`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `550`
 - **Faixa aceitável:** `500-600`
-- **Diferença:** `-110`
+- **Diferença:** `-90`
 - **Status:** `Recalibrar`
 
 #### Justificativa Humana
@@ -300,7 +300,7 @@ O patrimônio líquido negativo expressivo e a reserva insuficiente justificam c
 
 #### Decisão da Auditoria
 
-Prioridade 2 da v2.6. Investigar o reconhecimento da capacidade de recuperação em usuários endividados e adimplentes.
+O resultado subiu a 460 com a redução condicionada da penalidade. Avaliar separadamente a falta do ativo do veículo na massa registrada.
 
 ### MF-CENARIO-07
 
@@ -312,19 +312,19 @@ Prioridade 2 da v2.6. Investigar o reconhecimento da capacidade de recuperação
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
-- **Score Base:** `410`
-- **Score Final:** `390`
-- **Classificação:** `Muito Crítico`
-- **Risco:** `Risco Muito Alto`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
+- **Score Base:** `520`
+- **Score Final:** `500`
+- **Classificação:** `Crítico`
+- **Risco:** `Risco Alto`
 - **Penalidade Total:** `20`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `500`
 - **Faixa aceitável:** `450-550`
-- **Diferença:** `-110`
-- **Status:** `Recalibrar`
+- **Diferença:** `0`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
@@ -338,7 +338,7 @@ A massa reconstruída apresenta fluxo e patrimônio líquido positivos, reserva 
 
 #### Decisão da Auditoria
 
-Prioridade 3 da v2.6. Investigar a proporcionalidade da inadimplência leve e se o atraso tem efeitos simultâneos nos pilares e nas penalizações.
+A calibração gradual do atraso levou o cenário a 500. Manter como controle de proporcionalidade e comparar com atraso grave.
 
 ### MF-CENARIO-08
 
@@ -350,7 +350,7 @@ Prioridade 3 da v2.6. Investigar a proporcionalidade da inadimplência leve e se
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `280`
 - **Score Final:** `30`
 - **Classificação:** `Muito Crítico`
@@ -388,7 +388,7 @@ Preservar como controle de risco materializado extremo.
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `750`
 - **Score Final:** `750`
 - **Classificação:** `Bom`
@@ -426,7 +426,7 @@ Preservar como controle de renda variável com proteção financeira.
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `280`
 - **Score Final:** `130`
 - **Classificação:** `Muito Crítico`
@@ -465,7 +465,7 @@ Preservar como controle de déficit persistente sem inadimplência materializada
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `650`
 - **Score Final:** `650`
 - **Classificação:** `Atenção`
@@ -503,9 +503,9 @@ Preservar como controle de financiamento patrimonial em dia com vulnerabilidade 
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.5-1000`
-- **Score Base:** `360`
-- **Score Final:** `270`
+- **Modelo do Motor:** `mf-score-v2.6-1000`
+- **Score Base:** `400`
+- **Score Final:** `310`
 - **Classificação:** `Muito Crítico`
 - **Risco:** `Risco Muito Alto`
 - **Penalidade Total:** `90`
@@ -514,7 +514,7 @@ Preservar como controle de financiamento patrimonial em dia com vulnerabilidade 
 
 - **Nota considerada justa:** `420`
 - **Faixa aceitável:** `370-470`
-- **Diferença:** `-150`
+- **Diferença:** `-110`
 - **Status:** `Recalibrar`
 
 #### Justificativa Humana
@@ -531,9 +531,32 @@ O patrimônio líquido elevado amplia a capacidade potencial de recuperação. D
 
 #### Decisão da Auditoria
 
-Prioridade 1 da v2.6. Investigar a relação entre patrimônio, baixa liquidez, déficit e persistência temporal. Rastrear os efeitos nos pilares e nas penalizações antes de concluir que há sobreposição.
+O teto gradual elevou o resultado a 310. O déficit persistente e a baixa liquidez seguem relevantes. A distância até a faixa permanece em 60 pontos.
 
 ## Resumo Geral
+
+### Comparação v2.5 e v2.6 na Revisão 2
+
+Referência em 31/12/2026, mesmos 12 cenários e mesmas notas e faixas humanas. Usuários reais foram excluídos.
+
+| Cenário | V2.5 | V2.6 | Nota humana | Faixa | V2.6 |
+| --- | ---: | ---: | ---: | --- | --- |
+| `MF-CENARIO-01` | 820 | 820 | 780 | 760-820 | Dentro |
+| `MF-CENARIO-02` | 640 | 640 | 600 | 560-650 | Dentro |
+| `MF-CENARIO-03` | 690 | 710 | 750 | 710-790 | Dentro |
+| `MF-CENARIO-04` | 870 | 870 | 910 | 870-950 | Dentro |
+| `MF-CENARIO-05` | 170 | 170 | 180 | 150-250 | Dentro |
+| `MF-CENARIO-06` | 440 | 460 | 550 | 500-600 | Fora |
+| `MF-CENARIO-07` | 390 | 500 | 500 | 450-550 | Dentro |
+| `MF-CENARIO-08` | 30 | 30 | 40 | 0-80 | Dentro |
+| `MF-CENARIO-09` | 750 | 750 | 700 | 660-760 | Dentro |
+| `MF-CENARIO-10` | 130 | 130 | 180 | 130-230 | Dentro |
+| `MF-CENARIO-11` | 650 | 650 | 700 | 650-750 | Dentro |
+| `MF-CENARIO-12` | 270 | 310 | 420 | 370-470 | Fora |
+
+A aderência passou de 8/12 (66,67%) para 10/12 (83,33%) e o erro absoluto médio de 60,00 para 44,17 pontos. A maior distância até a nota humana caiu de 150 para 110 pontos. Os oito controles preservaram os scores. Os cenários 06 e 12 ficaram 40 e 60 pontos abaixo dos limites, respectivamente. Veja os experimentos em [MF_SCORE_AUDIT.md](MF_SCORE_AUDIT.md).
+
+### Comparação histórica das referências humanas na v2.5
 
 | Cenário | Score v2.5 | Nota anterior | Nota atual | Faixa atual | Diferença absoluta | Distância até a faixa | Situação atual |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
@@ -564,18 +587,9 @@ Os controles 01, 02, 04, 05, 08, 09, 10 e 11 ficaram dentro da faixa. Os cenári
 
 Os scores de 07 e 08 são 390 e 30 nesta execução. Na rodada anterior à Revisão 2, após a reconstrução, esses cenários haviam registrado 380 e 0. Cada nova rodada deve registrar o resultado efetivamente calculado na respectiva data.
 
-## Prioridades da futura v2.6
+## Acompanhamento após a v2.6
 
-A investigação causal dos quatro cenários está registrada em [MF_SCORE_AUDIT.md](MF_SCORE_AUDIT.md#v26-etapa-1--diagnóstico-causal-da-revisão-2). As referências humanas e os resultados desta Revisão 2 continuam vigentes.
-
-1. **MF-CENARIO-12.** Rastrear os efeitos de patrimônio, baixa liquidez, déficit operacional e persistência temporal. Confirmar se existe sobreposição antes de propor ajuste.
-2. **MF-CENARIO-06.** Avaliar como o motor reconhece a capacidade de recuperação quando há dívida e o usuário segue adimplente.
-3. **MF-CENARIO-07.** Conferir a proporcionalidade da inadimplência leve, incluindo o efeito no score base e nas penalizações.
-4. **MF-CENARIO-03.** Investigar a avaliação da reserva parcial com renda estável e fluxo positivo.
-
-Reexecutar os 12 cenários a cada proposta e usar as oito referências de controle para detectar regressões. Qualquer ajuste deve se aplicar a perfis equivalentes.
-
-No Laboratório, a decisão da auditoria traz essas prioridades por cenário. A recomendação automática continua sendo uma leitura qualitativa do resultado atual e usa a faixa revisada.
+Os cenários 03 e 07 passam a integrar o acompanhamento de regressão. As divergências residuais dos cenários 06 e 12 seguem documentadas em [MF_SCORE_AUDIT.md](MF_SCORE_AUDIT.md). A investigação causal anterior permanece no mesmo documento como histórico.
 
 ## Histórico da Revisão 1
 

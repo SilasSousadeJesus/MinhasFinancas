@@ -1,5 +1,41 @@
 # Auditoria do MF Score
 
+## V2.6 — Calibração numérica e validação final
+
+Execução de 31/12/2026, sobre a Revisão 2 e os 12 usuários sintéticos persistidos. O console temporário leu os mesmos repositórios sem rastreamento e sem gravar dados. A v2.5 foi reproduzida com as classes do commit anterior, e a v2.6 foi executada pelo motor atualizado. Para isolar os ajustes em dezembro, foram substituídos apenas o pilar ou a penalidade correspondente sobre a base v2.5, antes de reaplicar a ponderação. Nos perfis elegíveis desta amostra, os sinais das quatro mudanças não se cruzaram. A execução conjunta passou pelos serviços de domínio na íntegra.
+
+| Cenário | V2.5 | Pressão isolada | Recuperação isolada | Atraso isolado | Reserva isolada | V2.6 conjunta |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 | 820 | 820 | 820 | 820 | 820 | 820 |
+| 02 | 640 | 640 | 640 | 640 | 640 | 640 |
+| 03 | 690 | 690 | 690 | 690 | 710 | 710 |
+| 04 | 870 | 870 | 870 | 870 | 870 | 870 |
+| 05 | 170 | 170 | 170 | 170 | 170 | 170 |
+| 06 | 440 | 440 | 460 | 440 | 440 | 460 |
+| 07 | 390 | 390 | 390 | 500 | 390 | 500 |
+| 08 | 30 | 30 | 30 | 30 | 30 | 30 |
+| 09 | 750 | 750 | 750 | 750 | 750 | 750 |
+| 10 | 130 | 130 | 130 | 130 | 130 | 130 |
+| 11 | 650 | 650 | 650 | 650 | 650 | 650 |
+| 12 | 270 | 310 | 270 | 270 | 270 | 310 |
+
+### Decisões e testes de fronteira
+
+1. **Pressão futura.** O teto de Endividamento desce de 100 a partir de 120% para 32 em 135%, usando o menor valor entre 30 e 90 dias. Em perfil adimplente, com patrimônio líquido positivo e exposição ponderada até 20%, o teto terminal é 55. Entre 20% e 25% de exposição, o alívio diminui linearmente. Sem patrimônio positivo ou na presença de atraso, o alívio não se aplica no cálculo do extremo com atraso. Rejeitou-se acionar um teto fixo já em 120%. Variando ambas as pressões no contexto do 12 de 119,99% para 120%, 120,01%, 125%, 130%, 135% e 140%, a nota do pilar foi 70, 70, 70, 68, 65, 55 e 55. O déficit e a penalidade temporal de 90 foram preservados.
+2. **Dívida organizada.** A penalidade de patrimônio líquido negativo cai de 60 para 40 quando há superávit em três competências mensais consecutivas, incluindo a atual, e ausência de inadimplência ativa. Um mês positivo com histórico insuficiente manteve 60 pontos e score 440; o contexto original, com três meses positivos, passou a 460. Rejeitou-se a redução por um único mês ou para todo patrimônio negativo. Em memória, a adição de um automóvel ilíquido de R$ 15 mil, R$ 26 mil e R$ 35 mil produziu 500, 620 e 610 na v2.5 e 520, 620 e 610 na v2.6. A reserva ficou igual. O valor do veículo altera solvência e exposição, e confirma que a massa sem veículo explica parte do desvio. A queda de 620 para 610 já existia na v2.5, quando a menor exposição aciona o teto de 78 por obrigações elevadas. O teste preservou a massa persistida.
+3. **Atraso leve.** Para níveis 1 e 2, cada pilar afetado aproxima gradualmente sua nota do extremo anterior de inadimplência. O fator usa o maior sinal entre dias (0/6/31 → 0/0,5/1) e materialidade (0%/6%/25% → 0/0,5/1). No nível 1, a materialidade progride durante os primeiros seis dias. Planejamento aplica o mesmo fator ao desconto máximo de 35. Níveis 3 e 4 mantêm a intensidade integral. O candidato de tetos fixos 55/50 e desconto fixo 20 no nível 1 foi preterido porque aplicaria o mesmo degrau desde o primeiro dia. Com os sinais do 07, Fluxo ficou em 55 e Endividamento em 51. Sem atraso, no primeiro dia e no sexto dia, o final foi 630, 590 e 500. Nas fronteiras 7/8, 30/31 e 60/61 dias, foi 500/450, 350/290 e 290/230. Para materialidade de 1%, 9,99%, 10%, 25% e 50,01%, foi 500, 480, 440, 290 e 230. Reincidência em 2/3 meses gerou 490/480; cura recente, 620; e o teste isolado de déficit com atraso leve, 410. As penalidades explícitas permanecem em degraus por nível e explicam parte dos saltos residuais. O nível grave original do controle 08 permaneceu em 30 pontos.
+4. **Reserva parcial.** A cobertura já calculada alimenta um piso progressivo de 0 a 48 entre um e dois meses, para superávit sem inadimplência ativa. A composição anterior de reserva e prazo permanece acima do piso. Com a meta e o superávit do 03, coberturas de 0,99/1/1,5/1,90/1,99/2/2,01/3 meses dão notas de Liquidez 27/27/33/43/48/48/48/68. Rejeitou-se o acionamento binário em dois meses. A nota pode continuar limitada pela reserva e pelos tetos aplicáveis em déficit ou atraso.
+
+### Competências e parecer
+
+Com atraso de um dia, materialidades de 9,99%, 10%, 24,99%, 25%, 50% e 50,01% produziram 590, 550, 350, 290, 290 e 230 pontos. O ajuste final usa a fração de dias até o sexto e reduz progressivamente essa modulação entre 10% e 25% da renda, evitando um salto no fator dos pilares ao passar de nível 1 para 2 pela materialidade. A penalidade explícita continua escalonada.
+
+Na competência de 30/11/2026, as únicas mudanças foram 06 de 460 para 480 e 03 de 710 para 730. Em 31/10/2026, foram 06 de 460 para 480 e 03 de 730 para 760. A comparação nessas datas mantém a massa e os dados patrimoniais disponíveis hoje. Elas são testes de sensibilidade temporal, sem faixas humanas próprias nem reconstrução patrimonial histórica.
+
+Em dezembro, a aderência subiu de 8/12 para 10/12 e o erro absoluto médio caiu de 60,00 para 44,17. Os oito controles mantiveram suas pontuações; a ordem dos 12 cenários por score foi preservada. Os casos 06 e 12 continuam fora da faixa. O efeito dos horizontes parcialmente cobertos sobre outras massas e a inversão preexistente no 06 permanecem pontos de investigação. A amostra comprova a monotonicidade das fronteiras testadas, sem cobrir toda combinação possível de condições e tetos.
+
+A versão `mf-score-v2.6-1000` foi oficializada. A chave de histórico continua incluindo a versão, e a geração ignora uma competência que já tenha registro naquela versão. Os registros antigos não foram reprocessados.
+
 ## V2.6, etapa 1 — Diagnóstico causal da Revisão 2
 
 Investigação em 31/12/2026, com data de referência congelada em 31/12/2026. Foram carregados os 12 usuários sintéticos existentes com os repositórios da aplicação e EF sem rastreamento. O diagnóstico executou `IndicadoresFinanceirosService.Calcular`, `ConstrutorContextoComplementarMfScoreFinanceiro.Construir` e `SaudeFinanceiraService.GerarPainel` em um console temporário fora do repositório, sem executar a API, aplicar migrations ou salvar dados. Os 12 scores foram reproduzidos exatamente. As variantes mudaram entidades ou sinais somente em memória. Alterações de fórmula foram estimadas à parte por substituição isolada de nota ou penalidade e reaplicação da composição oficial. A tendência histórica foi omitida do console, pois o motor a calcula depois do score final.

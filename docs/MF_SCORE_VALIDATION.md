@@ -1,6 +1,6 @@
 # MF Score Validation
 
-> Referência atual de regressão: a auditoria comparativa da `mf-score-v2.5-1000` está documentada em `docs/MF_SCORE_AUDIT.md`. A validação oficial da rodada usa apenas os 9 cenários válidos do benchmark, registra melhora de `1/9` para `3/9` dentro da faixa e mantém `MF-CENARIO-12` como regressão residual a ser observada antes de qualquer `v2.6`.
+> A referência atual é a [Revisão 2](MF_SCORE_BENCHMARK.md), com 12 cenários válidos. A v2.6 atingiu 10/12 dentro da faixa. O [relatório de auditoria](MF_SCORE_AUDIT.md) registra os testes de fronteira, as oito referências de controle preservadas e os dois casos residuais (06 e 12).
 
 Este documento registra como validamos se o `MF Score` continua coerente ao longo do tempo.
 

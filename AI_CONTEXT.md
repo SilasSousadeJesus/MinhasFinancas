@@ -26,7 +26,7 @@ Existe também uma suíte oficial de validação documentada em `docs/MF_SCORE_V
 
 O Laboratório lê as referências humanas de `docs/MF_SCORE_BENCHMARK.md`. A Revisão 2, conferida em 31/12/2026 na versão `mf-score-v2.5-1000`, reconhece os 12 cenários como válidos e registra as prioridades 12, 06, 07 e 03 para a futura calibração.
 
-A primeira etapa da preparação da v2.6 registrou a decomposição dos scores, os contrafactuais e os controles de regressão em `docs/MF_SCORE_AUDIT.md`. A implementação das propostas de calibração aguarda autorização.
+A versão `mf-score-v2.6-1000` calibrou pressão futura, patrimônio negativo com superávit sustentado, atraso e reserva parcial. A validação da Revisão 2 atingiu 10/12 dentro da faixa com os oito controles preservados. Fórmulas e evidências estão em `docs/MF_SCORE.md` e `docs/MF_SCORE_AUDIT.md`.
 
 Na reconstrução mais recente da Base Oficial de Simulação, as massas sintéticas de `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram refeitas sem alterar o motor `mf-score-v2.5-1000`. Após regenerar e rerrodar o laboratório, os três cenários passaram a cair dentro das faixas humanas esperadas do benchmark (`640`, `380` e `750`, respectivamente), o que destravou a confiabilidade operacional desses perfis para as próximas auditorias.
 
@@ -288,7 +288,7 @@ ObservaÃ§Ã£o importante:
 - localizada em `MinhasFinancas.Domain/Services/AnaliseFinanceira`
 - `IndicadoresFinanceirosService` orquestra os cÃ¡lculos e devolve um painel reutilizÃ¡vel
 - cada indicador possui responsabilidade Ãºnica e implementaÃ§Ã£o isolada
-- a versão vigente do `MF Score` é `mf-score-v2.5-1000`
+- a versão vigente do `MF Score` é `mf-score-v2.6-1000`
 - a camada já foi refatorada conceitualmente para:
   - tratar `Fluxo de Caixa` como leitura operacional do mês
   - separar `Endividamento e Obrigações` entre dívida de consumo, financiamento patrimonial, obrigações recorrentes e inadimplência
