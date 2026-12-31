@@ -26,6 +26,8 @@ Existe também uma suíte oficial de validação documentada em `docs/MF_SCORE_V
 
 O Laboratório lê as referências humanas de `docs/MF_SCORE_BENCHMARK.md`. A Revisão 2, conferida em 31/12/2026 na versão `mf-score-v2.5-1000`, reconhece os 12 cenários como válidos e registra as prioridades 12, 06, 07 e 03 para a futura calibração.
 
+A primeira etapa da preparação da v2.6 registrou a decomposição dos scores, os contrafactuais e os controles de regressão em `docs/MF_SCORE_AUDIT.md`. A implementação das propostas de calibração aguarda autorização.
+
 Na reconstrução mais recente da Base Oficial de Simulação, as massas sintéticas de `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram refeitas sem alterar o motor `mf-score-v2.5-1000`. Após regenerar e rerrodar o laboratório, os três cenários passaram a cair dentro das faixas humanas esperadas do benchmark (`640`, `380` e `750`, respectivamente), o que destravou a confiabilidade operacional desses perfis para as próximas auditorias.
 
 A auditoria oficial da versão `mf-score-v2.4-1000` concluiu que a arquitetura do motor está madura e aprovada. A etapa seguinte foi a sprint `mf-score-v2.5-1000`, dedicada exclusivamente à calibração numérica guiada obrigatoriamente pelo benchmark dos 12 cenários.

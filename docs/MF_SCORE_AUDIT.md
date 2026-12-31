@@ -1,5 +1,130 @@
 # Auditoria do MF Score
 
+## V2.6, etapa 1 — Diagnóstico causal da Revisão 2
+
+Investigação em 31/12/2026, com data de referência congelada em 31/12/2026. Foram carregados os 12 usuários sintéticos existentes com os repositórios da aplicação e EF sem rastreamento. O diagnóstico executou `IndicadoresFinanceirosService.Calcular`, `ConstrutorContextoComplementarMfScoreFinanceiro.Construir` e `SaudeFinanceiraService.GerarPainel` em um console temporário fora do repositório, sem executar a API, aplicar migrations ou salvar dados. Os 12 scores foram reproduzidos exatamente. As variantes mudaram entidades ou sinais somente em memória. Alterações de fórmula foram estimadas à parte por substituição isolada de nota ou penalidade e reaplicação da composição oficial. A tendência histórica foi omitida do console, pois o motor a calcula depois do score final.
+
+### Composição matemática
+
+Em [SaudeFinanceiraService.CalcularMfScore](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L59), os pesos globais são 30% Fluxo, 25% Liquidez, 20% Endividamento, 15% Patrimônio e 10% Planejamento. As contribuições abaixo estão na escala de 100. A base é `10 × Round(soma ponderada)`. O final é `10 × Clamp(Round(base normalizada − penalidades normalizadas), 0, 100)`. O arredondamento agregado é para o par em empate, como no cenário 02 (64,50 → 64 → 640) e no cenário 10 (27,50 → 28 → 280). Os três pilares numéricos arredondam seus próprios resultados com empate afastado de zero em [CalibradorNumericoMfScore.NormalizarNota](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/CalibradorNumericoMfScore.cs#L365). Patrimônio e Planejamento usam o arredondamento padrão de `Math.Round`. No baseline, a diferença entre base e final coincide com a penalidade explícita nos quatro casos.
+
+| Cenário | Notas na ordem dos pesos | Contribuições ponderadas | Soma | Base | Penalidade | Final |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 12 | 11 / 18 / 32 / 97 / 70 | 3,30 / 4,50 / 6,40 / 14,55 / 7,00 | 35,75 | 360 | 90 | 270 |
+| 06 | 76 / 27 / 43 / 25 / 78 | 22,80 / 6,75 / 8,60 / 3,75 / 7,80 | 49,70 | 500 | 60 | 440 |
+| 07 | 34 / 24 / 30 / 80 / 67 | 10,20 / 6,00 / 6,00 / 12,00 / 6,70 | 40,90 | 410 | 20 | 390 |
+| 03 | 74 / 38 / 78 / 93 / 76 | 22,20 / 9,50 / 15,60 / 13,95 / 7,60 | 68,85 | 690 | 0 | 690 |
+
+### Prioridade 1 — MF-CENARIO-12, patrimônio alto com fluxo ruim
+
+- **Confirmada, deterioração operacional.** R$ 7.200 de receita menos R$ 9.621 de despesas dão déficit de R$ 2.421, economia de −33,625% e comprometimento de 133,625%. Em [CalcularNotaFluxoDeCaixa](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/CalibradorNumericoMfScore.cs#L82), os sinais interpolados são 3,19, 30,00 e 9,83. Pesos de 45%, 20% e 35% dão 10,87. Os tetos de déficit (32) e persistência (38) não reduzem 10,87, que arredonda para 11.
+- **Confirmada, liquidez limitada pelo estoque e pela ausência de formação.** R$ 4.400 sobre R$ 57.726 de meta dão 7,62% constituídos e apenas 0,46 mês de despesas. A capacidade é zero na curva pela ausência de superávit. Em [CalcularNotaLiquidez](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/CalibradorNumericoMfScore.cs#L5), 25,62 × 70% + 0 × 30% = 17,94. Os tetos 25, 45 e 38 não atuam na base deste caso. Estoque líquido baixo e fluxo negativo medem riscos relacionados, mas distintos.
+- **Confirmada, pressão futura aciona um teto dominante.** Endividamento é 4,77% (R$ 25.000 de empréstimo sobre R$ 524.400 em ativos). Em [CalcularNotaEndividamento](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/CalibradorNumericoMfScore.cs#L178), as notas de exposição e 30/90/180/365 dias são 98,57 / 19,96 / 41,61 / 55,49 / 66,93. Os pesos 45/30/15/6/4% dão 62,59 antes do teto 32, acionado pelo par 137,56% e 135,42%. O corte equivale a cerca de 61 pontos brutos na escala de 1000 antes dos arredondamentos. O déficit do mês somente desabilita um piso de 78 que já não se aplicaria pelas pressões. **Refutada neste caso** a hipótese de que o sinal booleano do déficit chama um redutor direto de Endividamento.
+- **Confirmada, mesma janela disponível nos horizontes longos.** O [gerador sintético](../minhas-financas-back-end/MinhasFinancas.Application/Services/GeradorBaseSimulacaoMfScoreService.cs#L455) materializa três competências futuras e as receitas-base são pontuais ([criação do lançamento](../minhas-financas-back-end/MinhasFinancas.Application/Services/GeradorBaseSimulacaoMfScoreService.cs#L557)). Em [IndicadoresFinanceirosService](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/IndicadoresFinanceirosService.cs#L198), despesas pendentes são somadas por vencimento e só receitas com frequência Fixo ou DiaUtil compõem a extensão recorrente. Por isso 90/180/365 dias repetem R$ 21.600 de receitas e R$ 29.250 de obrigações. Os horizontes acumulados são correlacionados e somam 25% do pilar, mas **foi refutado um impacto marginal no score deste caso**: zerar somente as pressões 180/365 ou marcar a receita mensal de R$ 7.200 como fixa em memória (receita projetada de R$ 43.200 e R$ 86.400 nos dois prazos) preservou os 270 pontos. Remanesce **evidência insuficiente** sobre o efeito dessa compressão em históricos reais sem o teto 32.
+- **Confirmada, persistência aparece em mais de um ponto.** Em [CalcularPilarPlanejamentoEDisciplina](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L258), higiene 100 cai para 65 (−20 pelo mês e −15 pela sequência de pelo menos dois meses). Consistência 25 dá execução comportamental 41; com plano 85, compromisso 60 e configuração 100, resulta em 69,60 → 70. A passagem de um para dois meses reduz Planejamento em 1, sem alterar o score base arredondado. A penalização explícita sobe de 10 para 30/50/70/90 nos marcos 2/3/6/12 ([ObterPenalizacaoFluxoNegativo](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L505)). Os valores da função homônima do calibrador (linha 302) não têm chamada no motor. A hipótese de uma segunda penalidade temporal explícita acumulada é **refutada**.
+- **Confirmado o reconhecimento patrimonial.** R$ 499.400 líquidos recebem 97 (100 do patrimônio × 85% + 80 da meta × 15%), aproximadamente 145,5 pontos brutos, conforme [CalcularPilarPatrimonio](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L222). Mais R$ 100 mil em bem ilíquido não mudam a nota, pois o sinal já está na mesma categoria. Patrimônio alto sustenta o score, enquanto a baixa liquidez continua visível.
+
+| Variação isolada | Notas dos cinco pilares | Base | Penalidade | Final |
+| --- | --- | ---: | ---: | ---: |
+| Duração isolada: 1 mês | 11 / 18 / 32 / 97 / 71 | 360 | 10 | 350 |
+| Duração isolada: 2 meses | 11 / 18 / 32 / 97 / 70 | 360 | 30 | 330 |
+| Duração isolada: 3 meses | 11 / 18 / 32 / 97 / 70 | 360 | 50 | 310 |
+| Duração isolada: 6 meses | 11 / 18 / 32 / 97 / 70 | 360 | 70 | 290 |
+| Magnitude: déficit de 10% (inputs operacionais) | 32 / 18 / 32 / 97 / 70 | 420 | 90 | 330 |
+| Pressão: reduzir apenas 30 e 90 dias a 119,99% | 11 / 18 / 70 / 97 / 70 | 430 | 90 | 340 |
+| Duplicação: remover apenas pressão marginal 180/365 (0%) | 11 / 18 / 32 / 97 / 70 | 360 | 90 | 270 |
+| Receitas de 7200 como fixas (diagnóstico da janela) | 11 / 18 / 32 / 97 / 70 | 360 | 90 | 270 |
+| Reserva +10000 | 11 / 25 / 32 / 97 / 70 | 380 | 90 | 290 |
+| Patrimônio ilíquido +100000 | 11 / 18 / 32 / 97 / 70 | 360 | 90 | 270 |
+
+### Prioridade 2 — MF-CENARIO-06, dívida organizada
+
+- **Confirmada a classificação do passivo e o desconto patrimonial.** O [gerador](../minhas-financas-back-end/MinhasFinancas.Application/Services/GeradorBaseSimulacaoMfScoreService.cs#L877) descreve financiamento de veículo em dia e grava `Financiamento`. O motor classifica esse enum como patrimonial e pesa seu saldo a 35% ([IndicadoresFinanceirosService.ConstruirDadosReferencia](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/IndicadoresFinanceirosService.cs#L77)). Os ativos registrados são R$ 3.050. Assim, 35% de R$ 26.000 ÷ R$ 3.050 = 298,36% de exposição. Como a curva já chega a zero em 180%, reclassificar como empréstimo eleva a exposição para 852,46%, mas mantém a mesma nota. A diferenciação funciona no insumo e satura neste perfil. Não foi verificado se haveria um bem do veículo a contabilizar fora da massa oficial.
+- **Confirmada a sobreposição de exposição patrimonial.** Patrimônio e meta são críticos (25 e 25), gerando pilar 25 e 37,5 pontos ponderados na escala de 1000. A exposição do passivo dá nota 0 no componente de 45% de Endividamento; 30/90/180/365 dão 73,25 / 81,75 / 89,16 / 92,77 e produzem 43,30 → 43, sem piso ativo. A mesma posição patrimonial também recebe 60 pontos de penalidade binária em [MontarIndicadoresCriticos](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L392). Tirar somente a penalidade leva 440 → 500, tornando-a decisiva para a saída da faixa. A relevância de solvência e de serviço da dívida é distinta; ponderar o saldo contra ativos, penalizar o patrimônio líquido e ainda aplicar 60 pelo mesmo saldo negativo justifica revisar a intensidade. O teste que zera apenas o sinal patrimonial congela o status e serve para isolar a penalidade.
+- **Refutada a ausência de reconhecimento da recuperação.** Economia de R$ 711 (13,67%), meta R$ 624 e comprometimento de 86,33% geram nota bruta 74,71, elevada a 76 pelo piso de superávit adimplente. R$ 3.050 / R$ 26.934 = 11,32% de reserva, prazo 33,59 meses; as curvas 29,24 e 22,01 ponderadas a 70/30 dão 27,07 → 27. A adimplência evita tetos e penalização específica, e mantém a higiene em 100. A consistência ponderada resulta 55, a execução comportamental 73 e o planejamento 78,13 → 78. Superávit duas vezes maior nos sinais do teste melhora o final para 490, mas a fragilidade patrimonial permanece.
+
+| Variação isolada | Notas dos cinco pilares | Base | Penalidade | Final |
+| --- | --- | ---: | ---: | ---: |
+| Remover somente a penalidade patrimonial | 76 / 27 / 43 / 25 / 78 | 500 | 0 | 500 |
+| Patrimônio líquido zero (somente sinal) | 76 / 27 / 43 / 25 / 78 | 500 | 0 | 500 |
+| Mesmo passivo como empréstimo | 76 / 27 / 43 / 25 / 78 | 500 | 60 | 440 |
+| Passivos reduzidos a 13000 | 76 / 27 / 48 / 25 / 78 | 510 | 60 | 450 |
+| Superávit maior (sinais operacionais e prazo) | 88 / 34 / 43 / 25 / 78 | 550 | 60 | 490 |
+| Atraso técnico n1 no mesmo contexto | 34 / 27 / 30 / 25 / 74 | 340 | 80 | 260 |
+
+### Prioridade 3 — MF-CENARIO-07, atraso leve
+
+- **Confirmado o salto desproporcional do atraso técnico.** R$ 270 vencidos em até seis dias correspondem a 6,19% de R$ 4.361; duas ocorrências em um mês, nível 1, sem agravamento. [DeterminarNivelInadimplencia](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/ConstrutorContextoComplementarMfScoreFinanceiro.cs#L97) usa dias ou materialidade e [MontarIndicadoresCriticos](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L428) aplica 20/60/120/180 conforme o nível, mais 10 ou 20 por recorrência em meses distintos. Os pilares, porém, recebem apenas um booleano.
+- Fluxo, com superávit de R$ 597 (13,69%) e comprometimento 86,31%, gera nota 70,90 antes dos limites. Sem atraso, aplica o piso 76; com atraso, desabilita os pisos e impõe teto 34. Diferença ponderada contra o cenário sem atraso: 42 × 30% × 10 = 126 pontos. É a causa da distância frente ao fluxo 74 do cenário 03 e 76 do cenário 06.
+- Endividamento, com exposição 56,25% e pressões 89,16% / 87,50% / 87,50% / 87,50%, parte de 73,13 e cai para 30, contra 73 arredondados sem atraso. São 86 pontos ponderados. Liquidez parte de 23,77 → 24; o teto 32 existe, mas não atua com esta reserva. Planejamento usa consistência 55, higiene 65 em vez de 100, configuração 100, sem sinais opcionais, resultando 67,20 em vez de 78,40. São mais 11 pontos ponderados após arredondamento dos pilares. As rotas estão em [CalibradorNumericoMfScore](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/CalibradorNumericoMfScore.cs#L82) e [SaudeFinanceiraService](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L258).
+- A diferença bruta é 223 pontos antes do arredondamento agregado. Bases 630 → 410 dão 220 pontos efetivos; com penalidade de 20 o impacto total é **240**. **Refutada** a hipótese de que somente os 20 explicam a queda. Não há multiplicador específico de atraso nos pilares. Dentro do atraso ativo, a gravidade é monotônica por degraus na penalidade, porém as notas dos pilares permanecem constantes. Dobrar apenas o valor nominal com materialidade e nível congelados não altera nada, pois o valor afeta a nota via percentual de renda e nível.
+
+| Variação isolada | Notas dos cinco pilares | Base | Penalidade | Final |
+| --- | --- | ---: | ---: | ---: |
+| Sem atraso e sem cura | 76 / 24 / 73 / 80 / 78 | 630 | 0 | 630 |
+| Dias: 1 | 34 / 24 / 30 / 80 / 67 | 410 | 20 | 390 |
+| Dias: 7 | 34 / 24 / 30 / 80 / 67 | 410 | 20 | 390 |
+| Dias: 8 | 34 / 24 / 30 / 80 / 67 | 410 | 60 | 350 |
+| Dias: 31 | 34 / 24 / 30 / 80 / 67 | 410 | 120 | 290 |
+| Dias: 61 | 34 / 24 / 30 / 80 / 67 | 410 | 180 | 230 |
+| Materialidade: 1% | 34 / 24 / 30 / 80 / 67 | 410 | 20 | 390 |
+| Materialidade: 9,99% | 34 / 24 / 30 / 80 / 67 | 410 | 20 | 390 |
+| Materialidade: 10% | 34 / 24 / 30 / 80 / 67 | 410 | 60 | 350 |
+| Materialidade: 25% | 34 / 24 / 30 / 80 / 67 | 410 | 120 | 290 |
+| Materialidade: 50,01% | 34 / 24 / 30 / 80 / 67 | 410 | 180 | 230 |
+| Reincidência: 2 meses | 34 / 24 / 30 / 80 / 67 | 410 | 30 | 380 |
+| Reincidência: 3 meses | 34 / 24 / 30 / 80 / 67 | 410 | 40 | 370 |
+| Valor nominal isolado: 540, mantendo materialidade e nivel | 34 / 24 / 30 / 80 / 67 | 410 | 20 | 390 |
+| Somente penalidade explícita retirada | 34 / 24 / 30 / 80 / 67 | 410 | 0 | 410 |
+
+### Prioridade 4 — MF-CENARIO-03, reserva parcial
+
+- **Confirmada a origem da nota 38.** R$ 9.500 / R$ 4.721 = 2,01 meses de cobertura; R$ 9.500 / R$ 28.326 = 33,54% da meta. Prazo: (28.326 − 9.500) / 479 = 39,30 meses. O status usa a cobertura em meses em [ReservaEmergenciaAtualIndicador.Calcular](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/Indicadores/ReservaEmergenciaAtualIndicador.cs#L10), mas o pilar lê o percentual da meta e o prazo ([SaudeFinanceiraService.CalcularPilarLiquidezEReserva](../minhas-financas-back-end/MinhasFinancas.Domain/Services/AnaliseFinanceira/SaudeFinanceiraService.cs#L156)). Não há um peso direto para a cobertura nem para o status da Reserva Ideal. As curvas geram 47,46 e 17,25, com 70/30 dando 38,40 → 38. Não há teto ativo. A formação lenta deixa de habilitar o piso 60, que exige pelo menos 25% da meta e nota de capacidade ≥75.
+- **Confirmado o efeito da meta sobre a proteção já existente.** Mudar de 6 para 3, 9 ou 12 meses com a mesma reserva e renda dá Liquidez 68, 31 ou 27. Com a meta fixa, cinco aumentos de reserva preservaram ou elevaram a nota. É evidência de monotonicidade local, não uma prova para todas as combinações de tetos e pisos.
+- **Parcialmente confirmada a redundância com Planejamento.** O status de capacidade entra com 45% em consistência, que pesa 60% no sinal comportamental e 80% na composição final. Com dois sinais opcionais, o peso efetivo desse status em Planejamento é 7,2% antes de arredondamentos (0,45 × 0,60 × 0,80 ÷ 3). A consistência vale 42, higiene 100, plano 85, compromisso 60 e configuração 100; Planejamento dá 76,05 → 76. Variar apenas o prazo preserva seu status original no teste e não altera Planejamento. Ao recomputar a meta ou a reserva pelo contexto completo, o status pode mudar e subir o pilar para 78 ou 81. A duplicação do insumo é real; não se demonstrou excesso no baseline.
+- Fluxo bruto 64,37 sobe para 74 pelo piso de superávit ≥8% sem atraso. Endividamento bruto 86,34 cai para 78 pelo teto de baixa exposição e comprometimento futuro ≥80%. Patrimônio combina 100 e 55 com 85/15, resultando em 93. Não há penalidade explícita. Assim, Liquidez é a principal hipótese de calibração para os 20 pontos faltantes até a faixa, sem presumir que todo o desvio de 60 até a nota humana pertença ao mesmo pilar.
+
+| Variação isolada | Notas dos cinco pilares | Base | Penalidade | Final |
+| --- | --- | ---: | ---: | ---: |
+| Reserva +500 | 74 / 39 / 78 / 93 / 76 | 690 | 0 | 690 |
+| Reserva +2500 | 74 / 44 / 78 / 93 / 76 | 700 | 0 | 700 |
+| Reserva +5000 | 74 / 68 / 78 / 93 / 76 | 760 | 0 | 760 |
+| Reserva +10000 | 74 / 68 / 78 / 93 / 76 | 760 | 0 | 760 |
+| Reserva +20000 | 74 / 92 / 78 / 93 / 81 | 830 | 0 | 830 |
+| Meta: 3 meses | 74 / 68 / 78 / 93 / 78 | 770 | 0 | 770 |
+| Meta: 9 meses | 74 / 31 / 78 / 93 / 76 | 670 | 0 | 670 |
+| Meta: 12 meses | 74 / 27 / 78 / 93 / 76 | 660 | 0 | 660 |
+| Somente prazo: 48 meses | 74 / 36 / 78 / 93 / 76 | 680 | 0 | 680 |
+| Somente prazo: 24 meses | 74 / 42 / 78 / 93 / 76 | 700 | 0 | 700 |
+| Somente prazo: 12 meses | 74 / 50 / 78 / 93 / 76 | 720 | 0 | 720 |
+| Somente prazo: 8 meses | 74 / 60 / 78 / 93 / 76 | 740 | 0 | 740 |
+| Somente prazo: 4 meses | 74 / 60 / 78 / 93 / 76 | 740 | 0 | 740 |
+| Somente superávit +479 (sinais operacionais) | 77 / 38 / 78 / 93 / 76 | 700 | 0 | 700 |
+
+### Propostas numéricas e controles
+
+As propostas abaixo são hipóteses para teste, com pesos globais preservados. Cada coluna dos controles representa a aplicação isolada de uma proposta. A amostra usa somente usuários sintéticos. Os quatro cenários acima devem ser as primeiras investigações, na mesma ordem.
+
+1. **Pressão futura e solvência.** Para exposição ponderada ≤25%, patrimônio líquido positivo e sem atraso, testar teto 55 em vez de 32 quando 30 e 90 dias estejam ambos ≥120%. No 12, 62,59 ainda seria limitado a 55 e o final subiria de 270 a 310; a penalidade temporal e os pilares operacionais permanecem. Pode favorecer usuários solventes com pressão persistente, inclusive os que possuem patrimônio de difícil realização, então o risco é subestimar a necessidade imediata de caixa. Testar 119,99/120%, exposição de 25%, patrimônio próximo de zero e controles com e sem atraso. Verificar também cobertura efetiva de cada horizonte antes de qualquer mudança nos pesos futuros. No console, foi substituída a nota por 55 no único perfil elegível da amostra, cuja nota antes do teto foi calculada em 62,59. Uma implementação futura deve conservar a operação de mínimo.
+2. **Recuperação com passivo.** Testar 40 em vez de 60 pontos de penalidade por patrimônio negativo quando houver superávit e adimplência. O 06 sobe de 440 a 460, ainda aquém da faixa. Manter o saldo patrimonial e a exposição no pilar. Uma redução irrestrita para 40 elevaria também 05, 08 e 10 (190, 50 e 150), o que motiva a condição. O risco é premiar um único mês superavitário com recuperação frágil. Testar superávit pequeno, isolado e recorrente e patrimônio próximo de zero, incluindo financiamento com e sem ativo associado.
+3. **Atraso técnico proporcional.** Testar tratamento próprio para nível 1: teto 55 em Fluxo, teto 50 em Endividamento, desconto de higiene 20 em vez de 35. Preservar o teto atual de Liquidez (32 ou 45 conforme a meta), as penalidades explícitas e o rigor dos níveis 2–4. O 07 vai de 390 a 500 na decomposição isolada. O risco é criar um degrau excessivo entre 7 e 8 dias ou entre 9,99% e 10%; simular também casos em cura, recorrência e os limites de todos os níveis. Retirar integralmente o efeito no score base levaria o 07 a 610 mesmo preservando a penalidade, acima da faixa. Medir a transição entre níveis antes de aprovar os valores sugeridos.
+4. **Proteção parcial.** Testar piso 48 em Liquidez com cobertura ≥2 meses, superávit e adimplência. O 03 sobe de 690 a 710, mantendo a sensibilidade ao prazo acima do piso. Uma alteração isolada da curva de prazo de 10 para 20 aos 48 meses só levaria o pilar de 38 a 40 e manteria o score 690, além de levar o cenário 02 ao limite superior 650. O piso pode favorecer perfis que já têm proteção apesar de meta elevada; testar 1,99/2,00 meses, meta, despesas, ausência de renda, caixa em declínio e intenção de reserva por tipo de ativo.
+
+| Controle | Faixa | Atual | Teto de pressão | Penalidade condicionada | Atraso técnico | Piso de reserva |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 01 | 760–820 | 820 | 820 | 820 | 820 | 820 |
+| 02 | 560–650 | 640 | 640 | 640 | 640 | 640 |
+| 04 | 870–950 | 870 | 870 | 870 | 870 | 870 |
+| 05 | 150–250 | 170 | 170 | 170 | 170 | 170 |
+| 08 | 0–80 | 30 | 30 | 30 | 30 | 30 |
+| 09 | 660–760 | 750 | 750 | 750 | 750 | 750 |
+| 10 | 130–230 | 130 | 130 | 130 | 130 | 130 |
+| 11 | 650–750 | 650 | 650 | 650 | 650 | 650 |
+
+Os oito controles mantiveram o score observado nas quatro simulações isoladas. Isso limita a evidência à massa disponível. Quatro controles já estão no limite da faixa (01, 04, 10 e 11), de modo que alterações pequenas podem mudar sua situação em nova competência. Ordem recomendada: validar o teto de pressão e o horizonte no 12, confirmar o critério de recuperação no 06, desenhar as transições de inadimplência no 07 e testar o piso de liquidez no 03. Reexecutar todos os controles após cada proposta, antes de avaliar interações.
+
+A base de referência, as massas persistidas, a versão `mf-score-v2.5-1000` e o código do motor permanecem como estavam. O diagnóstico local congela data, sinais independentes e, nos testes ao nível de indicador, seus status quando explicitado. Os resultados de substituição numérica medem efeitos isolados; o comportamento combinado e a generalização para outras datas e massas ainda precisam de validação.
+
 > A [Revisão 2 do Benchmark Humano](MF_SCORE_BENCHMARK.md) registra a execução de 31/12/2026 com os 12 cenários válidos. As comparações abaixo preservam as condições das rodadas anteriores.
 
 ## Auditoria Comparativa da `mf-score-v2.5-1000`

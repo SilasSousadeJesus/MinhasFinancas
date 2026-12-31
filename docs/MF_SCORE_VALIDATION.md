@@ -75,6 +75,8 @@ Nesta rodada, eles devem ser usados para verificar se a versão `mf-score-v2.4-1
 
 Na primeira rodada, os cenários `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram classificados como inválidos. Após a reconstrução das massas, a [Revisão 2 do Benchmark Humano](MF_SCORE_BENCHMARK.md) passou a reconhecer os 12 cenários como válidos. Use suas faixas e seus cenários de controle nas próximas validações.
 
+A [investigação causal da etapa 1](MF_SCORE_AUDIT.md#v26-etapa-1--diagnóstico-causal-da-revisão-2) reproduziu os 12 resultados com a competência de 31/12/2026. Na próxima etapa, use também os testes de fronteira ali descritos e compare os oito controles após cada ajuste isolado.
+
 ## Casos que a validação precisa proteger
 
 - estudante com estrutura ainda inicial

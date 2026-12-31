@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Registrada a investigação causal da etapa 1 da futura v2.6, com reprodução dos 12 cenários, contrafactuais em memória e quatro propostas numéricas para validação futura.
+
 - Oficializada a Revisão 2 do Benchmark Humano do MF Score. Os 12 cenários sintéticos foram conferidos no Laboratório com a v2.5, e as referências humanas vigentes foram sincronizadas com a fonte que o Laboratório utiliza.
 - Registradas as prioridades de investigação da futura v2.6 em `docs/MF_SCORE_BENCHMARK.md`.
 

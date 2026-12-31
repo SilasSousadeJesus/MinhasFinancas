@@ -566,6 +566,8 @@ Os scores de 07 e 08 são 390 e 30 nesta execução. Na rodada anterior à Revis
 
 ## Prioridades da futura v2.6
 
+A investigação causal dos quatro cenários está registrada em [MF_SCORE_AUDIT.md](MF_SCORE_AUDIT.md#v26-etapa-1--diagnóstico-causal-da-revisão-2). As referências humanas e os resultados desta Revisão 2 continuam vigentes.
+
 1. **MF-CENARIO-12.** Rastrear os efeitos de patrimônio, baixa liquidez, déficit operacional e persistência temporal. Confirmar se existe sobreposição antes de propor ajuste.
 2. **MF-CENARIO-06.** Avaliar como o motor reconhece a capacidade de recuperação quando há dívida e o usuário segue adimplente.
 3. **MF-CENARIO-07.** Conferir a proporcionalidade da inadimplência leve, incluindo o efeito no score base e nas penalizações.
