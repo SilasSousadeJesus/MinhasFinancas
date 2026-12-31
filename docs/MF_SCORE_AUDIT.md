@@ -1,5 +1,89 @@
 # Auditoria do MF Score
 
+## Continuidade experimental da v2.6 — 31/12/2026
+
+A referência oficial é `mf-score-v2.6-1000`. A calibração experimentou mudanças somente em cópias temporárias das classes de domínio, no mesmo console usado na auditoria do commit `ae8b169`. As regras expostas aos usuários, massas, pesos globais, referências humanas e histórico persistido foram preservados. Os dados sintéticos foram carregados para leitura e cada variação foi recalculada a partir do contexto em memória.
+
+### Cobertura e método
+
+- Reexecutamos os 5.940 contextos e as 1.200 comparações de pesos anteriores, reproduzindo os 12 scores e os 25 vetores que preservaram os oito controles. Os pesos 30/25/20/15/10 foram usados em todos os candidatos.
+- Acrescentamos 300 contextos dirigidos (25 por cenário) para renda inicial, veículo e data de quitação. Assim, foram **6.240 contextos** calculados na v2.6 e em oito variantes (49.920 avaliações experimentais), mais as 1.200 comparações de pesos. Nenhuma nota saiu das escalas; os pares repetidos devolveram os mesmos valores e notas.
+- Variantes: **M** (seis correções matemáticas reunidas), **F** (teste de sensibilidade mais amplo, rejeitado como pacote), **M+F**, previsão só com valores explícitos, data de quitação isolada, piso patrimonial isolado, rampa de atraso isolada e **restrito** (data de quitação e piso patrimonial). A coluna de diferença abaixo usa o combinado amplo. O candidato restrito é o que merece revisão de adoção futura.
+
+### Comparação na Revisão 2
+
+| Cenário | v2.5 | v2.6 | M | F | M+F | Restrito | Nota humana | Faixa | M+F menos nota | M+F |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| 01 | 820 | 820 | 820 | 840 | 840 | 820 | 780 | 760–820 | 60 | Fora |
+| 02 | 640 | 640 | 640 | 650 | 650 | 640 | 600 | 560–650 | 50 | Dentro |
+| 03 | 690 | 710 | 710 | 720 | 720 | 710 | 750 | 710–790 | -30 | Dentro |
+| 04 | 870 | 870 | 870 | 880 | 880 | 870 | 910 | 870–950 | -30 | Dentro |
+| 05 | 170 | 170 | 170 | 200 | 200 | 170 | 180 | 150–250 | 20 | Dentro |
+| 06 | 440 | 460 | 460 | 460 | 460 | 460 | 550 | 500–600 | -90 | Fora |
+| 07 | 390 | 500 | 500 | 500 | 500 | 500 | 500 | 450–550 | 0 | Dentro |
+| 08 | 30 | 30 | 30 | 30 | 30 | 30 | 40 | 0–80 | -10 | Dentro |
+| 09 | 750 | 750 | 750 | 750 | 750 | 750 | 700 | 660–760 | 50 | Dentro |
+| 10 | 130 | 130 | 130 | 140 | 140 | 130 | 180 | 130–230 | -40 | Dentro |
+| 11 | 650 | 650 | 650 | 650 | 650 | 650 | 700 | 650–750 | -50 | Dentro |
+| 12 | 270 | 310 | 300 | 300 | 290 | 310 | 420 | 370–470 | -130 | Fora |
+
+| Métrica | v2.5 | v2.6 | M | F | M+F | Restrito |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dentro da faixa | 8/12 | 10/12 | 10/12 | 9/12 | 9/12 | 10/12 |
+| Erro absoluto médio | 60,00 | 44,17 | 45,00 | 45,83 | 46,67 | 44,17 |
+| Controles históricos dentro da faixa | 8/8 | 8/8 | 8/8 | 7/8 | 7/8 | 8/8 |
+
+O candidato matemático preserva os dez casos dentro da faixa, mas piora o 12 de 310 para 300. O combinado sobe o 01 de 820 para 840, ultrapassando a faixa, e reduz o 12 a 290. As variantes de horizonte observado, quitação isolada, piso isolado, rampa isolada e correções restritas preservam os 12 scores de referência. Preservar o benchmark é condição necessária; os ensaios direcionados decidem quais mudanças merecem avançar.
+
+### Correções matemáticas
+
+| Achado | Regra experimentada e efeito | Decisão |
+| --- | --- | --- |
+| Renda zero | Com despesa, a entrada saturada ao motor muda de economia 0% e comprometimento 100% para −40% e 150%. A contribuição de meta inexistente ou não atingida em déficit extremo é interpolada de 0 a 30 entre −40% e −25%. No 06, renda R$ 0 e R$ 52 passou de 300/190 para 170/170, voltando a crescer com a recuperação. Os números saturados são insumos da curva e não percentuais financeiros observados. | Promissor. Extrair a normalização para os insumos internos antes de adoção, preservando a apresentação do valor real ou não mensurável e retestando o 12. |
+| Quitação posterior | Cópia do lançamento mantém vínculos, valores e vencimento, mas volta a pendente na data de referência quando a efetivação é posterior. A construção oficial do contexto volta a calcular atraso, cura e competências de recorrência. No 03, o pagamento em D−91 não gera cura; D−90 até D entra na janela. Pagamento futuro no ensaio D+1 passou de 740 a 280 porque a dívida tinha vencido 100 dias antes. | Recomendar isoladamente. A solução futura também deve limitar o predicado de cura a efetivações até D. Um lançamento sem data de efetivação não permite reconstruir quando foi pago. |
+| Endividamento | Aplicar os tetos 82/78 também quando o patrimônio é positivo, sem depender da queda da exposição abaixo de 5%/25%. Mantêm-se os gatilhos de 60%/80% em 30 dias e a pressão grave já calibrada. Com veículo R$ 26/35 mil no 06, 620/610 virou 610/610. | Manter em investigação. Corrige a inversão observada sem a regressão de 01/10 dos tetos contínuos anteriores. Ainda desloca uma inversão na grade de financiamento; testar a entrada em patrimônio positivo e o vínculo do ativo. |
+| Ativos zerados | Com passivo e nenhum ativo, usar o extremo de exposição 180% na curva, em vez de 100%. No 06, nenhum ativo e reserva de R$ 44,89 passam de 460/430 para 430/430. | Promissor isoladamente. A exposição sem denominador deve ser comunicada como não mensurável. |
+| Piso patrimonial | Exigir a condição de ponto de partida sem ativos nem passivos, testada pela classificação neutra do indicador, além de saldo e meta avaliados em zero. No 06, −R$ 1/R$ 0/R$ 1 passam de 510/600/560 para 510/550/560 no teste isolado. | Recomendar com a quitação. No motor futuro, propagar a condição de ponto de partida diretamente, em vez de inferir pelo status. O pacote M ainda registra uma inversão global nessa sequência por interação com Endividamento. |
+| Liquidez | O piso de formação rápida 50 vale para reservas iniciais com formação comprovada (pontuação de capacidade de 65 a 75, piso de 0 a 50), em vez de depender da reserva exatamente zero. Meta ou base zero passa a capacidade não mensurável (sentinela 999), sem premiar formação instantânea. Quando existe meta positiva e ela já está integralmente constituída, o prazo continua zero. No 01, a primeira fração de reserva deixa de derrubar Liquidez de 50 para 38 e mantém 50. | Preservar a ideia do piso contínuo. Separar despesa inexistente, não informada e meta não configurada. No 07, meta zerada passou de 550 a 480, evidenciando o impacto que precisa ser explicitado antes da promoção. |
+
+A contagem abaixo usa pares adjacentes de cada sequência em que o score ou o pilar auditado piora diante de uma melhora esperada. A mesma fronteira pode aparecer em grades diferentes. Foram **59 pares com inversão** na v2.6, **58 pares originais corrigidos por M**, **1 novo** e **2 remanescentes** no total. A contagem é da amostra, não uma prova de monotonicidade global.
+
+| Grade | v2.6 | M | F | M+F | Pares corrigidos por M | Pares novos em M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Renda original × escala | 12 | 0 | 12 | 0 | 12 | 0 |
+| Renda em reais próxima de zero | 12 | 0 | 12 | 0 | 12 | 0 |
+| Passivos de consumo | 4 | 0 | 4 | 0 | 4 | 0 |
+| Financiamento | 1 | 1 | 3 | 0 | 1 | 1 |
+| Parcelamentos | 4 | 0 | 4 | 0 | 4 | 0 |
+| Ativos ilíquidos | 2 | 0 | 2 | 0 | 2 | 0 |
+| Valor do veículo | 1 | 0 | 1 | 0 | 1 | 0 |
+| Reserva | 6 | 0 | 6 | 0 | 6 | 0 |
+| Reserva, com superávit | 5 | 0 | 5 | 0 | 5 | 0 |
+| Sinal patrimonial | 12 | 1 | 12 | 1 | 11 | 0 |
+
+### Calibração financeira orientada pelos achados
+
+| Pilar | Indicadores observados e variante | Parecer |
+| --- | --- | --- |
+| Fluxo | Economia Mensal preservou receita menos despesa; Percentual de Economia, relação com a meta e Comprometimento foram testados com pesos internos 60/10/30 em vez de 45/20/35. A gravidade da falta de renda exigiu a correção do denominador, não uma troca geral de pesos. | Preservar pesos e regime atual fora da fronteira demonstrada. O pacote F não melhora aderência. A grade de volatilidade continua baseada no efeito sobre o mês e seu histórico, sem inferir risco pela profissão. |
+| Liquidez | Reserva Atual e Ideal mantiveram seus valores; prazo de Capacidade de Formação foi recalculado. Testamos 55% de cobertura, 25% de reserva formada e 20% de prazo, em lugar de 70% de reserva formada e 30% de prazo. A curva de cobertura usa 0/1/2/3/6/12 meses → 18/30/48/65/90/100. No 03, a distância de score entre metas de um e seis meses caiu de 140 para 110 no pacote F, com a mesma proteção. | Reavaliar isoladamente só após acertar a fronteira de reserva e base zero. Uma meta menor não deve substituir proteção real. |
+| Endividamento | Exposição ponderada testada em 100/65/40% para consumo/estrutural/patrimonial contra 100/60/35%; exposição e 30/90/180/365 dias testados em 45/35/15/3,5/1,5% contra 45/30/15/6/4%. Uma variante isolada usa apenas receita explícita, sem presumir despesa recorrente. No 07 com um mês explícito e receita fixa, ela reduz o score de 630 para 620 e preserva os 12 baselines. | Manter coeficientes oficiais. Validar cobertura comparável de entradas e saídas antes de trocar pesos ou retirar projeções legítimas. |
+| Patrimônio | Patrimônio líquido e Percentual da Meta usam 85/15. Testamos 95/5, preservando ativo líquido como insumo da reserva e sem transferir patrimônio ilíquido para o caixa. | A meta é sinal secundário. Preservar a composição, corrigir o falso piso neutro primeiro. |
+| Planejamento | Configuração preservada em 20%; execução em 80%. Testamos manter a execução observada como base e adicionar 15% apenas das diferenças positivas de plano/compromissos, em vez da média dos opcionais. Status, economia e capacidade de formação foram recalculados; metas cadastradas não pontuam como execução. | O protótipo reduz diluição por componentes opcionais, mas pode premiar mera presença. Preservar a regra oficial até medir bônus por conclusão e efeito isolado no controle 01. |
+
+### Penalizações e sobreposição
+
+| Evento | v2.6 | Experimento e efeito | Parecer |
+| --- | --- | --- | --- |
+| Inadimplência ativa | 20/60/120/180 por nível, além dos efeitos nos pilares | Na rampa isolada, usar maior entre dias 0/7/30/31/60/61 → 0/20/100/120/170/180 e materialidade 0/10/25/50/51% → 0/40/120/170/180. No 07 com 6% de materialidade, scores nas fronteiras 7/8, 30/31 e 60/61 passam de 520/470, 360/290 e 290/230 para 520/510, 320/290 e 240/230, com as mesmas notas dos pilares. | Preserva o extremo, reduz saltos, mas penaliza mais antes das fronteiras. Validar esse custo e volume de perfis afetados antes de propor adoção. |
+| Reincidência | +0/10/20 por competências distintas | Moderador experimental: metade do adicional oficial × mínimo entre 2 e a penalidade-base normalizada dividida por 6. Mantém o adicional máximo grave. | Preservar o oficial até validar recidiva isolada e cura em sequência. |
+| Cura recente | 5/10 e desconto de higiene | Teste de 3/10, mantendo higiene. A aproximação abaixo de 10 pode desaparecer pelo arredondamento. | Corrigir data antes de discutir intensidade; preservar os valores atuais. |
+| Persistência do déficit | 10/30/50/70/90 nos marcos 1/2/3/6/12, com redutores de pilar | Fator de intensidade de 0,50 a 1, com 0/10/25% de déficit → 0,50/0,75/1. No 12, déficit persistente superior a 25% mantém 90. Retorno ao superávit remove a penalidade quando quebra a sequência. | Risco temporal e magnitude têm funções distintas, mas o modelo já inclui ambos no fluxo. Preservar a curva temporal nesta rodada. |
+| Patrimônio negativo | 60, ou 40 com superávit sustentado e adimplência | Teste de 30 para recuperação comprovada, mantendo 60 nos demais; efeitos do saldo persistem nos pilares. | Preservar 60/40. O problema do 06 depende também da resposta à exposição e do ativo ausente. |
+| Dados insuficientes | 30 | Teste de 50; contexto completamente vazio ainda pontua 500, ante 520, com Endividamento 100. | Rejeitar aumentar só o desconto. Usar as observações existentes para sinalizar ausência de base e impedir interpretação como aprovação. |
+
+**Recomendação final.** Submeter primeiro quitação no corte correto e piso patrimonial verdadeiro. Testar a saturação de renda e exposição como duas mudanças isoladas, com status sem denominador bem representado. A seguir, retestar a interação dos tetos e da reserva inicial sem levar junto ajustes de pesos, metas ou penalidades. As opções F e M+F ficam registradas como sensibilidade rejeitada. A v2.6 continua oficial; qualquer incorporação depende de revisão e aprovação expressa. O console e as cópias ficaram fora do repositório.
+
 ## Auditoria global de sensibilidade — 31/12/2026
 
 Referência `mf-score-v2.6-1000` do commit `1698fe8`, com os 12 cenários da Revisão 2, sem usuários reais. O console temporário das auditorias anteriores carregou os repositórios em modo sem rastreamento. As variações foram aplicadas em memória e passaram pelos 13 calculadores de indicadores, pelo construtor do contexto complementar e pelo serviço de Saúde Financeira. As fórmulas experimentais ficaram em cópias locais do console ou foram medidas por substituição da contribuição afetada. O motor oficial, o histórico, a massa e as referências humanas permanecem intactos.

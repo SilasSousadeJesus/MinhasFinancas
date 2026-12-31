@@ -28,6 +28,8 @@ O Laboratório lê as referências humanas de `docs/MF_SCORE_BENCHMARK.md`. A Re
 
 A versão `mf-score-v2.6-1000` calibrou pressão futura, patrimônio negativo com superávit sustentado, atraso e reserva parcial. A validação da Revisão 2 atingiu 10/12 dentro da faixa com os oito controles preservados. Fórmulas e evidências estão em `docs/MF_SCORE.md` e `docs/MF_SCORE_AUDIT.md`.
 
+A continuidade experimental preservou a v2.6 oficial. A auditoria recomenda revisar primeiro a quitação na data de referência e o piso de patrimônio sem ativos nem passivos.
+
 Na reconstrução mais recente da Base Oficial de Simulação, as massas sintéticas de `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram refeitas sem alterar o motor `mf-score-v2.5-1000`. Após regenerar e rerrodar o laboratório, os três cenários passaram a cair dentro das faixas humanas esperadas do benchmark (`640`, `380` e `750`, respectivamente), o que destravou a confiabilidade operacional desses perfis para as próximas auditorias.
 
 A auditoria oficial da versão `mf-score-v2.4-1000` concluiu que a arquitetura do motor está madura e aprovada. A etapa seguinte foi a sprint `mf-score-v2.5-1000`, dedicada exclusivamente à calibração numérica guiada obrigatoriamente pelo benchmark dos 12 cenários.

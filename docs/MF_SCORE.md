@@ -2,6 +2,8 @@
 
 ## Versão vigente `mf-score-v2.6-1000`
 
+As [variantes experimentais](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) têm avaliação separada. A fórmula vigente permanece a descrita abaixo.
+
 A v2.6 mantém os cinco pilares, os pesos globais, a escala de 0 a 1000, as classificações e a composição do score. As novas regras são:
 
 - Endividamento usa o menor comprometimento entre 30 e 90 dias para interpolar o teto de 100 em 120% até 32 em 135%. Para o cálculo adimplente com patrimônio líquido positivo, a exposição ponderada até 20% eleva o teto terminal a 55. Entre 20% e 25%, o alívio decresce até zero.

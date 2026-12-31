@@ -1,5 +1,7 @@
 # MF Score Validation
 
+A continuidade experimental de 31/12/2026 preservou o benchmark vigente. Para reproduzir a próxima revisão, confira no [relatório](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) os pares adjacentes de renda, reserva, exposição, patrimônio e data de quitação, além dos dez cenários dentro da faixa.
+
 Para homologação após a v2.6, use também a [auditoria global de sensibilidade](MF_SCORE_AUDIT.md#auditoria-global-de-sensibilidade--31122026). Ela registra a grade de fronteiras, a comparação de pesos e as inversões a cobrir, além dos 12 resultados do benchmark.
 
 > A referência atual é a [Revisão 2](MF_SCORE_BENCHMARK.md), com 12 cenários válidos. A v2.6 atingiu 10/12 dentro da faixa. O [relatório de auditoria](MF_SCORE_AUDIT.md) registra os testes de fronteira, as oito referências de controle preservadas e os dois casos residuais (06 e 12).
