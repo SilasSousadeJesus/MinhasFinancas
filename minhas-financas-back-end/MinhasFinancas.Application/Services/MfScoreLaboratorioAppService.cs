@@ -201,7 +201,7 @@ namespace MinhasFinancas.Application.Services
             return new MfScoreLaboratorioDetalheDTO
             {
                 Usuario = MapearUsuario(usuario),
-                VersaoModelo = MfScoreCalculoAppService.VersaoModeloConsulta,
+                VersaoModelo = mfScore.VersaoModelo,
                 MfScoreBase = mfScore.PontuacaoBase,
                 MfScoreFinal = mfScore.PontuacaoFinal,
                 Classificacao = mfScore.Classificacao,

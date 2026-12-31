@@ -12,7 +12,7 @@ namespace MinhasFinancas.Application.Services
 {
     public class MfScoreAuditoriaAppService : IMfScoreAuditoriaAppService
     {
-        private const string VersaoMfScore = MfScoreCalculoAppService.VersaoModeloConsulta;
+        private const string VersaoMfScore = MfScoreCalculoAppService.VersaoModeloAtual;
 
         private readonly IEnumerable<IPersonaMfScore> _personas;
         private readonly IIndicadoresFinanceirosService _indicadoresFinanceirosService;

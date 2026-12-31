@@ -4,9 +4,9 @@
 
 Backend ASP.NET Core separado em API, Application, Domain, Infra e CrossCutting. Frontend em Next.js, React e TypeScript. MySQL é o banco oficial, com EF Core e Pomelo. Consulte o [README](README.md) para execução local.
 
-O **MF Score oficial permanece na v2.6**. As seis correções matemáticas estão integradas na branch `codex/mf-score-candidata-matematica` (commit `54370fe`), com consultas identificadas como candidatas e bloqueio de geração de snapshots no histórico oficial. A [auditoria da integração](docs/MF_SCORE_AUDIT.md#integração-isolada-da-candidata-matemática--31122026) registrou **zero inversões em 1.224 pares**, dez cenários dentro das faixas e oito controles preservados. Na candidata, o cenário 12 vai de **310 para 300**.
+O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as seis correções matemáticas validadas e habilita snapshots mensais com corte no último dia da competência encerrada. A [auditoria](docs/MF_SCORE_AUDIT.md) registra zero inversões em 1.224 pares observados, dez cenários na faixa, oito controles preservados e erro médio de 45 pontos.
 
-**Próxima atividade do MF Score.** Revisar a adoção da candidata em homologação. A revisão de apresentação foi incorporada ao Laboratório e às exportações, com distinção entre cálculo atual e benchmark histórico. A API, as exportações e o método real do job foram exercitados com dependências isoladas. Os testes reproduzíveis e seus limites estão em [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md) e [MF_SCORE_AUDIT.md](docs/MF_SCORE_AUDIT.md). A promoção depende de decisão posterior.
+**Próxima atividade do MF Score.** Validar a implantação em homologação isolada com MySQL e storage do Hangfire. O código foi oficializado na branch de trabalho, sem implantação ou recálculo histórico. Os comandos e os limites dos testes estão em [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md).
 
 ## Mapa de conhecimento
 
@@ -325,7 +325,7 @@ ObservaÃ§Ã£o importante:
 - localizada em `MinhasFinancas.Domain/Services/AnaliseFinanceira`
 - `IndicadoresFinanceirosService` orquestra os cÃ¡lculos e devolve um painel reutilizÃ¡vel
 - cada indicador possui responsabilidade Ãºnica e implementaÃ§Ã£o isolada
-- a versão vigente do `MF Score` é `mf-score-v2.6-1000`
+- a versão vigente do `MF Score` no código é `mf-score-v2.7-1000`
 - a camada já foi refatorada conceitualmente para:
   - tratar `Fluxo de Caixa` como leitura operacional do mês
   - separar `Endividamento e Obrigações` entre dívida de consumo, financiamento patrimonial, obrigações recorrentes e inadimplência

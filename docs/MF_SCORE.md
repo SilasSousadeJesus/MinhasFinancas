@@ -1,10 +1,12 @@
 # MF Score
 
-## Versão vigente `mf-score-v2.6-1000`
+## Versão vigente `mf-score-v2.7-1000`
 
-O [pacote matemático refinado](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026) continua em avaliação isolada. A implementação oficial segue as regras desta seção.
+A v2.7 adota as seis correções do [pacote matemático refinado](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026): corte pela data efetiva de quitação, piso patrimonial neutro somente sem ativos e passivos, ausência de renda, ativos zerados, rampa da reserva inicial e prevenção de inversões nos tetos de Endividamento. Saturações internas não são apresentadas como percentuais financeiros. Permanecem os avisos de dados essenciais insuficientes e pagamentos sem data.
 
-As [variantes experimentais](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) têm avaliação separada. A fórmula vigente permanece a descrita abaixo.
+O job do dia 01 mantém o agendamento existente e calcula com referência no último dia do mês anterior. Grava somente se não existir registro para usuário, competência e versão. As versões anteriores permanecem intactas, sem recálculo ou preenchimento retroativo. A adoção no código não significa implantação.
+
+## Base preservada da v2.6
 
 A v2.6 mantém os cinco pilares, os pesos globais, a escala de 0 a 1000, as classificações e a composição do score. As novas regras são:
 

@@ -35,6 +35,9 @@ namespace MinhasFinancas.Application.Services
         }
 
         public async Task<ResultadoGeracaoBaseSimulacaoMfScoreDTO> GerarAsync()
+            => await GerarAsync(DateTime.UtcNow);
+
+        internal async Task<ResultadoGeracaoBaseSimulacaoMfScoreDTO> GerarAsync(DateTime agora)
         {
             var usuariosSinteticosExistentes = await _usuarioRepository.BuscarUsuariosSinteticosAsync();
             if (usuariosSinteticosExistentes.Count > 0)
@@ -43,7 +46,6 @@ namespace MinhasFinancas.Application.Services
                     $"A Base Oficial de Simulação já existe com {usuariosSinteticosExistentes.Count} usuário(s) sintético(s). Limpe a base antes de gerar novamente.");
             }
 
-            var agora = DateTime.UtcNow;
             var cenarios = CriarCenarios(agora);
             var usuariosGerados = new List<UsuarioMfScoreLaboratorioDTO>();
 

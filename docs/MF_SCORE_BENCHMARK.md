@@ -6,6 +6,17 @@ Referência oficial dos 12 cenários sintéticos, conferidos em 31/12/2026 pelo 
 
 A avaliação humana considera fluxo, capacidade de recuperação, liquidez e cumprimento das obrigações. Renda alta e patrimônio elevado, isoladamente, não garantem saúde ou liquidez. Financiamento patrimonial adimplente tem leitura distinta de dívida de consumo ou insolvência. Baixo patrimônio inicial e atraso leve precisam ser avaliados no contexto. Déficits persistentes continuam relevantes mesmo sem inadimplência. Mudanças na referência exigem justificativa da auditoria humana.
 
+### Comparação da v2.7 com a Revisão 2
+
+Resultados da versão oficial no código em 31/12/2026, reproduzidos com o gerador oficial, em ambiente isolado e com o mesmo corte. As fichas históricas abaixo e as notas humanas não foram alteradas.
+
+| Versão | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v2.6 registrada | 820 | 640 | 710 | 870 | 170 | 460 | 500 | 30 | 750 | 130 | 650 | 310 |
+| v2.7 no código | 820 | 640 | 710 | 870 | 170 | 460 | 500 | 30 | 750 | 130 | 650 | 300 |
+
+Na v2.7, 10/12 ficam na faixa, com erro absoluto médio de 45 pontos. O 06 permanece com 460 contra nota humana 550 (faixa 500–600), e o 12 tem 300 contra 420 (faixa 370–470). Os oito controles já validados foram preservados. Ver [auditoria](MF_SCORE_AUDIT.md).
+
 ## Objetivo
 
 Os resultados históricos e as diferenças registrados nas fichas pertencem à versão indicada em cada cenário. Eles não são recalculados ao consultar a candidata: o Laboratório mostra separadamente a diferença entre o cálculo atual e a mesma nota humana.

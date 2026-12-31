@@ -1,5 +1,15 @@
 # Auditoria do MF Score
 
+## Adoção da v2.7 no código — 31/12/2026
+
+A branch de trabalho passou a identificar o motor como `mf-score-v2.7-1000` e a gravar snapshots dessa versão no fluxo mensal. Foram adotadas as seis correções da integração descrita abaixo, sem nova calibração. Foi corrigida a divergência de corte do job: o mês anterior já era selecionado, mas avaliado no dia 1 do próprio mês; agora o corte é seu último dia. O agendamento não mudou.
+
+A validação isolada reconstruiu a massa pelo gerador oficial em SQLite em memória e recalculou os 12 resultados esperados em 31/12/2026. O host HTTP conferiu Saúde Financeira, Assistente, Laboratório, Excel e Markdown sem gravar histórico. Duas chamadas ao método real do job, com o motor integrado e repositório de teste, geraram um único snapshot v2.7 para a mesma competência e preservaram os registros v2.5 e v2.6.
+
+O [benchmark](MF_SCORE_BENCHMARK.md) mantém dez cenários na faixa e erro absoluto médio de 45 pontos. O 06 continua em 460, abaixo da faixa de 500–600; o 12 vai de 310 a 300, abaixo de 370–470. Oito controles foram preservados na auditoria anterior. A grade finita registrou zero inversões nos pares monitorados, sem demonstrar monotonicidade universal. Não foi reexecutada nesta adoção.
+
+A validação em memória não comprova concorrência no MySQL nem execução pelo storage real do Hangfire. Não houve implantação, migrations, processamento da base habitual, nem gravação ou atualização de históricos reais.
+
 ## Validação integrada da candidata — 31/12/2026
 
 As rotas existentes de Saúde Financeira, Laboratório e exportação foram executadas em um host ASP.NET Core de teste com os controllers, serviços de aplicação e motor reais. A autenticação e os repositórios foram substituídos por dependências sintéticas, e a data de referência foi fixada em 31/12/2026 na fonte de contexto. O startup de produção, o storage do Hangfire e o MySQL habitual ficaram fora do teste.

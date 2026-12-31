@@ -2,11 +2,15 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using AutoMapper;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -22,6 +26,8 @@ using MinhasFinancas.Domain.Services.AnaliseFinanceira.Indicadores;
 using MinhasFinancas.Domain.Services.AnaliseFinanceira.Enums;
 using MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos;
 using MinhasFinancas.Infra.Data.Interfaces;
+using MinhasFinancas.Infra.Data.Repositories;
+using MinhasFinancas.Infra;
 using MinhasFinancas.Infra.Reports.Excel;
 using minhas_financas_back_end.Controllers;
 using minhas_financas_back_end.Services;
@@ -34,6 +40,46 @@ public class MfScoreIntegracaoTestes
 {
     private static readonly DateTime Corte = new(2026, 12, 31);
     private const string Id = "sintetico";
+    private const string VersaoOficial = "mf-score-v2.7-1000";
+
+    [Fact]
+    public async Task BenchmarkConfereAsDozeNotasComGeradorOficialIsolado()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        using var conexao = new SqliteConnection("Data Source=:memory:");
+        await conexao.OpenAsync();
+        services.AddDbContext<ApplicationDbContext>(opcoes => opcoes.UseSqlite(conexao));
+        services.AddIdentityCore<Usuario>(opcoes => opcoes.Password.RequireNonAlphanumeric = false)
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+        using var provider = services.BuildServiceProvider();
+        using var escopo = provider.CreateScope();
+        var db = escopo.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var userManager = escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+        var usuarios = new UsuarioRepository(db);
+        var bens = new BemMaterialRepository(db);
+        var perfil = new PerfilFinanceiroInicialService(new PerfilFinanceiroRepository(db));
+        var cadastro = new UsuarioAppService(userManager, new CategoriaRepository(db), Mock.Of<IMapper>(), usuarios, bens, perfil);
+        var gerador = new GeradorBaseSimulacaoMfScoreService(db, cadastro, usuarios, userManager);
+        var massa = await gerador.GerarAsync(DateTime.SpecifyKind(Corte.AddHours(12), DateTimeKind.Utc));
+        db.ChangeTracker.Clear();
+        var analise = new AnaliseFinanceiraAppService(usuarios, new LancamentoRepository(db), bens, new PassivoRepository(db),
+            perfil, new PlanoEstrategicoFinanceiroRepository(db), new CompromissoFinanceiroRepository(db), CriarCalculadores());
+        var calculo = new MfScoreCalculoAppService(analise, new SaudeFinanceiraService(), new HistoricoMfScoreRepository(db), usuarios);
+        int[] esperados = [820, 640, 710, 870, 170, 460, 500, 30, 750, 130, 650, 300];
+        var encontrados = new SortedDictionary<string, int>();
+        foreach (var usuario in massa.UsuariosGerados)
+        {
+            var resultado = await calculo.CalcularAsync(usuario.UsuarioId, Corte);
+            Assert.NotNull(resultado);
+            Assert.Equal(VersaoOficial, resultado.PainelSaude.Resumo.MfScore.VersaoModelo);
+            encontrados.Add(usuario.CodigoCenario, resultado.PainelSaude.Resumo.MfScore.PontuacaoFinal);
+        }
+        Assert.Equal(Enumerable.Range(1, 12).Select(i => $"MF-CENARIO-{i:D2}"), encontrados.Keys);
+        Assert.Equal(esperados, encontrados.Values.ToArray());
+        Assert.Empty(db.HistoricoMfScore);
+    }
 
     [Fact]
     public async Task FronteirasDeRendaEAtivosNaoInvertemOPilar()
@@ -142,7 +188,7 @@ public class MfScoreIntegracaoTestes
     [Fact]
     public async Task AvisosCoerentesNaApiENasExportacoes()
     {
-        var (app, usuarios, _) = Configurar(Contexto(new Lancamento
+        var (app, usuarios, historico) = Configurar(Contexto(new Lancamento
         {
             Tipo = EnumTipoLancamento.Despesa, Valor = 100m, DataVencimento = Corte,
             StatusLancamento = EnumStatusLancamento.Pago
@@ -153,12 +199,16 @@ public class MfScoreIntegracaoTestes
         Assert.True(saude.GetProperty("dadosEssenciaisInsuficientes").GetBoolean());
         Assert.Contains("insuficientes", saude.GetProperty("descricao").GetString());
         Assert.Contains("sem data de efetivação", saude.GetProperty("descricao").GetString());
-        Assert.EndsWith("-candidata-matematica", saude.GetProperty("versaoModelo").GetString());
+        Assert.Equal(VersaoOficial, saude.GetProperty("versaoModelo").GetString());
+        var assistente = await Buscar(http, $"/api/ResumoFinanceiroIA/{Id}");
+        Assert.Equal(VersaoOficial, assistente.GetProperty("saudeFinanceira").GetProperty("mfScore").GetProperty("versaoModelo").GetString());
+        var laboratorio = await Buscar(http, $"/api/MfScoreLaboratorio/Usuarios/{Id}/Score");
+        Assert.Equal(VersaoOficial, laboratorio.GetProperty("versaoModelo").GetString());
         var markdown = await http.GetStringAsync("/api/MfScoreLaboratorio/Consolidado/Markdown");
         Assert.Contains("Não calculável", markdown);
         Assert.Contains("insuficientes", markdown, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("sem data de efetivação", markdown);
-        Assert.Contains("-candidata-matematica", markdown);
+        Assert.Contains($"**Modelo** — {VersaoOficial}", markdown);
         using var arquivo = new MemoryStream(await http.GetByteArrayAsync("/api/MfScoreLaboratorio/Consolidado/Excel"));
         using var planilha = new XLWorkbook(arquivo);
         var indicadores = planilha.Worksheet("Indicadores").RowsUsed().Skip(1);
@@ -173,8 +223,10 @@ public class MfScoreIntegracaoTestes
         var linhasMarkdown = markdown.Split('\n').Where(linha => linha.StartsWith("| ") && linha.Contains("| Não calculável |")).ToArray();
         Assert.Equal(semDenominador.Length, linhasMarkdown.Length);
         Assert.All(linhasMarkdown, linha => Assert.Contains("| Sem classificação |", linha));
-        Assert.Contains(planilha.Worksheet("Resumo").CellsUsed(), celula => celula.GetString().Contains("-candidata-matematica"));
+        Assert.Contains(planilha.Worksheet("Resumo").CellsUsed(), celula => celula.GetString() == VersaoOficial);
         Assert.Contains(planilha.Worksheet("Resumo").CellsUsed(), celula => celula.GetString().Contains("sem data de efetivação"));
+        historico.Verify(x => x.AdicionarAsync(It.IsAny<HistoricoMfScore>()), Times.Never);
+        historico.Verify(x => x.SalvarAlteracoesAsync(), Times.Never);
     }
 
     [Fact]
@@ -260,46 +312,41 @@ public class MfScoreIntegracaoTestes
     }
 
     [Fact]
-    public async Task JobRealBloqueiaCandidataAntesDeAcessarRepositorios()
+    public async Task JobRealGeraCompetenciaEncerradaSemDuplicarOuAlterarHistoricoAnterior()
     {
-        var (app, usuarios, historico) = Configurar(Contexto());
-        var logger = new Mock<ILogger<MfScoreJobs>>();
-        await new MfScoreJobs(app, logger.Object).GerarHistoricoMensalAsync();
-        Assert.Empty(usuarios.Invocations);
-        Assert.Empty(historico.Invocations);
-        Assert.Contains(logger.Invocations, x => x.Method.Name == "Log" &&
-            x.Arguments[2]?.ToString()?.Contains("não gera registros no histórico oficial") == true);
-    }
-
-    [Fact]
-    public async Task GeracaoOficialMantemIdempotenciaPorUsuarioCompetenciaEVersao()
-    {
-        var (app, usuarios, historico) = Configurar(Contexto());
+        var contexto = Contexto(
+            new Lancamento { Tipo = EnumTipoLancamento.Receita, Valor = 4000m, DataVencimento = Corte.AddDays(-5) },
+            new Lancamento { Tipo = EnumTipoLancamento.Despesa, Valor = 600m, DataVencimento = Corte.AddDays(-3),
+                StatusLancamento = EnumStatusLancamento.Pago, DataEfetivacao = Corte });
+        contexto.Ativos = [Ativo(5000m)];
+        var (app, usuarios, historico) = Configurar(contexto, relogio: new RelogioFixo(Corte.AddDays(1)));
         var existente = new HistoricoMfScore { UsuarioId = Id, CompetenciaAno = 2026, CompetenciaMes = 12,
-            VersaoModelo = "mf-score-v2.5-1000", MfScoreFinal = 420 };
-        var registros = new List<HistoricoMfScore> { existente };
+            VersaoModelo = "mf-score-v2.6-1000", MfScoreFinal = 420 };
+        var maisAntigo = new HistoricoMfScore { UsuarioId = Id, CompetenciaAno = 2026, CompetenciaMes = 11,
+            VersaoModelo = "mf-score-v2.5-1000", MfScoreFinal = 410 };
+        var registros = new List<HistoricoMfScore> { existente, maisAntigo };
+        var anterior = JsonSerializer.Serialize(registros);
         usuarios.Setup(x => x.BuscarIdsUsuariosAtivosAsync()).ReturnsAsync([Id]);
-        historico.Setup(x => x.BuscarPorCompetenciaAsync(Id, 2026, 12, MfScoreCalculoAppService.VersaoModeloAtual))
-            .ReturnsAsync(() => registros.SingleOrDefault(x => x.VersaoModelo == MfScoreCalculoAppService.VersaoModeloAtual));
+        historico.Setup(x => x.BuscarPorCompetenciaAsync(Id, 2026, 12, VersaoOficial))
+            .ReturnsAsync(() => registros.SingleOrDefault(x => x.UsuarioId == Id && x.CompetenciaAno == 2026
+                && x.CompetenciaMes == 12 && x.VersaoModelo == VersaoOficial));
         historico.Setup(x => x.AdicionarAsync(It.IsAny<HistoricoMfScore>())).Callback<HistoricoMfScore>(registros.Add).Returns(Task.CompletedTask);
         historico.Setup(x => x.SalvarAlteracoesAsync()).Returns(Task.CompletedTask);
-        Task<ResultadoCalculoMfScoreInternoDTO?> CalculoOficial(string usuario, DateTime? referencia)
-        {
-            Assert.Equal(new DateTime(2026,12,1), referencia);
-            return Task.FromResult<ResultadoCalculoMfScoreInternoDTO?>(new()
-            {
-                UsuarioId = usuario, DataReferencia = referencia!.Value,
-                PainelSaude = new() { Resumo = new() { MfScore = new() { PontuacaoFinal = 530 } } },
-                ContextoComplementar = new()
-            });
-        }
-        Assert.True((await app.GerarHistoricoOficialAsync(Corte, CalculoOficial)).Sucesso);
-        Assert.True((await app.GerarHistoricoOficialAsync(Corte, CalculoOficial)).Sucesso);
-        Assert.Equal(2, registros.Count);
-        Assert.Equal(420, existente.MfScoreFinal);
-        Assert.Equal(530, registros[1].MfScoreFinal);
-        Assert.Equal("mf-score-v2.6-1000", registros[1].VersaoModelo);
+        var esperado = (await app.CalcularAsync(Id, Corte))!.PainelSaude.Resumo.MfScore;
+        var job = new MfScoreJobs(app, Mock.Of<ILogger<MfScoreJobs>>());
+        await job.GerarHistoricoMensalAsync();
+        await job.GerarHistoricoMensalAsync();
+        Assert.Equal(3, registros.Count);
+        Assert.Equal(anterior, JsonSerializer.Serialize(registros.Take(2)));
+        var novo = registros[2];
+        Assert.Equal((Id, 2026, 12, VersaoOficial), (novo.UsuarioId, novo.CompetenciaAno, novo.CompetenciaMes, novo.VersaoModelo));
+        Assert.Equal(esperado.PontuacaoFinal, novo.MfScoreFinal);
+        Assert.Equal(esperado.PenalidadeTotal, novo.PenalidadeTotal);
+        using var resumo = JsonDocument.Parse(novo.JsonResumo);
+        Assert.Equal(Corte, resumo.RootElement.GetProperty("DataReferencia").GetDateTime());
+        Assert.False(resumo.RootElement.GetProperty("ContextoTemporal").GetProperty("PossuiInadimplencia").GetBoolean());
         historico.Verify(x => x.AdicionarAsync(It.IsAny<HistoricoMfScore>()), Times.Once);
+        historico.Verify(x => x.BuscarPorCompetenciaAsync(Id, 2026, 12, VersaoOficial), Times.Exactly(2));
     }
 
     private static ContextoAnaliseFinanceira Contexto(params Lancamento[] lancamentos) => new()
@@ -308,22 +355,28 @@ public class MfScoreIntegracaoTestes
         ConfiguracaoPerfilFinanceiro = PerfilFinanceiroInicialService.CriarConfiguracaoInicial(Guid.Empty, Corte)
     };
 
-    private static (MfScoreCalculoAppService, Mock<IUsuarioRepository>, Mock<IHistoricoMfScoreRepository>) Configurar(ContextoAnaliseFinanceira contexto, string? cenario = null)
+    private static (MfScoreCalculoAppService, Mock<IUsuarioRepository>, Mock<IHistoricoMfScoreRepository>) Configurar(
+        ContextoAnaliseFinanceira contexto, string? cenario = null, TimeProvider? relogio = null)
     {
         var analise = new Mock<IAnaliseFinanceiraAppService>(MockBehavior.Strict);
-        var indicadores = new IndicadoresFinanceirosService(typeof(ICalculadorIndicadorFinanceiro).Assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && typeof(ICalculadorIndicadorFinanceiro).IsAssignableFrom(t))
-            .Select(t => (ICalculadorIndicadorFinanceiro)Activator.CreateInstance(t)!));
+        var indicadores = CriarCalculadores();
         analise.Setup(x => x.BuscarContextoAnaliseInternoAsync(Id, null)).ReturnsAsync(contexto);
         analise.Setup(x => x.BuscarPainelIndicadoresInternoAsync(Id, null)).ReturnsAsync(() => indicadores.Calcular(contexto));
+        analise.Setup(x => x.BuscarContextoAnaliseInternoAsync(Id, contexto.DataReferencia)).ReturnsAsync(contexto);
+        analise.Setup(x => x.BuscarPainelIndicadoresInternoAsync(Id, contexto.DataReferencia)).ReturnsAsync(() => indicadores.Calcular(contexto));
         var historico = new Mock<IHistoricoMfScoreRepository>(MockBehavior.Strict);
         historico.Setup(x => x.BuscarRecentesPorUsuarioAsync(Id, 6)).ReturnsAsync([]);
         var usuarios = new Mock<IUsuarioRepository>(MockBehavior.Strict);
         var usuario = new Usuario { Id = Id, EhUsuarioSintetico = true, CodigoCenarioSimulacao = cenario };
         usuarios.Setup(x => x.BuscarResumoUsuarioAsync(Id)).ReturnsAsync(usuario);
         usuarios.Setup(x => x.BuscarUsuariosParaLaboratorioAsync()).ReturnsAsync([usuario]);
-        return (new MfScoreCalculoAppService(analise.Object, new SaudeFinanceiraService(), historico.Object, usuarios.Object), usuarios, historico);
+        return (new MfScoreCalculoAppService(analise.Object, new SaudeFinanceiraService(), historico.Object, usuarios.Object, relogio), usuarios, historico);
     }
+
+    private static IndicadoresFinanceirosService CriarCalculadores()
+        => new(typeof(ICalculadorIndicadorFinanceiro).Assembly.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract && typeof(ICalculadorIndicadorFinanceiro).IsAssignableFrom(t))
+            .Select(t => (ICalculadorIndicadorFinanceiro)Activator.CreateInstance(t)!));
 
     private static async Task<WebApplication> Iniciar(MfScoreCalculoAppService calculo, Mock<IUsuarioRepository> usuarios, bool lerBenchmark = false)
     {
@@ -335,6 +388,9 @@ public class MfScoreIntegracaoTestes
         builder.Services.AddSingleton(usuarios.Object);
         builder.Services.AddSingleton<IMfScoreCalculoAppService>(calculo);
         builder.Services.AddSingleton<ISaudeFinanceiraAppService, SaudeFinanceiraAppService>();
+        builder.Services.AddSingleton<IInteligenciaFinanceiraAppService, InteligenciaFinanceiraAppService>();
+        builder.Services.AddSingleton<IInsightsFinanceirosService, InsightsFinanceirosService>();
+        builder.Services.AddSingleton<IResumoFinanceiroIAService, ResumoFinanceiroIAService>();
         builder.Services.AddSingleton<IMfScoreLaboratorioAppService, MfScoreLaboratorioAppService>();
         if (lerBenchmark)
             builder.Services.AddSingleton<IBenchmarkMfScoreService, BenchmarkMfScoreService>();
@@ -354,6 +410,12 @@ public class MfScoreIntegracaoTestes
 
     private static async Task<JsonElement> Buscar(HttpClient http, string rota)
         => (await http.GetFromJsonAsync<JsonElement>(rota)).GetProperty("dados");
+
+    private sealed class RelogioFixo(DateTime data) : TimeProvider
+    {
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+        public override DateTimeOffset GetUtcNow() => new(data, TimeSpan.Zero);
+    }
 
     private sealed class AutenticacaoSintetica(IOptionsMonitor<AuthenticationSchemeOptions> opcoes,
         ILoggerFactory logger, UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(opcoes, logger, encoder)

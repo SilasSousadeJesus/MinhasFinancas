@@ -349,7 +349,7 @@ A IA apenas comunica o conhecimento produzido por esse motor.
 
 **Sprint `mf-score-v2.5` concluída:**
 
-- A candidata matemática reproduziu os resultados do experimento e passou pela validação integrada em host isolado. A revisão em homologação e a aprovação expressa seguem pendentes. [Auditoria da integração](MF_SCORE_AUDIT.md).
+- O pacote matemático foi adotado no código como `mf-score-v2.7-1000` após validação em ambiente isolado. A implantação em homologação permanece pendente. [Auditoria da integração](MF_SCORE_AUDIT.md).
 
 - Revisão 2 do [Benchmark Humano](MF_SCORE_BENCHMARK.md) oficializada em 31/12/2026 com os 12 cenários válidos.
 - `mf-score-v2.6-1000` oficializada após a [calibração e validação](MF_SCORE_AUDIT.md#v26--calibração-numérica-e-validação-final). A Revisão 2 registra 10/12 cenários dentro da faixa, com acompanhamento residual de 06 e 12. As condições para homologação final estão na [auditoria global de sensibilidade](MF_SCORE_AUDIT.md#auditoria-global-de-sensibilidade--31122026).
@@ -360,11 +360,9 @@ A IA apenas comunica o conhecimento produzido por esse motor.
 - auditoria comparativa posterior consolidada separando os 9 cenários válidos dos 3 inválidos
 - resultado oficial dessa auditoria válida: `1/9` para `3/9` cenários dentro da faixa, com `Liquidez e Reserva` como principal divergência residual e `MF-CENARIO-12` como única regressão líquida documentada
 
-**Próxima rodada oficial dentro da Fase 4.2.7:**
+**Encerramento da rodada inicial da Fase 4.2.7:**
 
-- amadurecer a base inferior da escala, principalmente em cenários com fluxo persistentemente negativo
-- recalibrar diferenças remanescentes de `Liquidez e Reserva` em perfis ainda recuperáveis
-- revisar cura e reincidência de inadimplência sem reabrir discussão estrutural do motor
+- A v2.7 encerra a rodada de correções e calibração inicial com 10/12 na faixa. A evolução segue como manutenção orientada pelo benchmark e por evidências, sem nova calibração programada.
 
 **Diretriz oficial da sprint `mf-score-v2.5`:**
 
@@ -523,8 +521,8 @@ Esta seção registra o estado oficial mais recente da evolução do Assistente 
 - a **Fase 4.2.3.3 — Consistência Estratégica** está **concluída**
 - a **Fase 4.2.5 — IA Estratégica** está **concluída**
 - a **Fase 4.2.6 — Especialistas Financeiros** está **concluída**
-- a **Fase 4.2.7 — Evolução e Calibração do MF Score** está **em andamento**
-- a **próxima etapa oficial** é a **Fase 4.2.8 — Simulador Inteligente**
+- a rodada inicial da **Fase 4.2.7 — Evolução e Calibração do MF Score** está **concluída no código**, com homologação pendente
+- a **Fase 4.2.8 — Simulador Inteligente** permanece planejada e não foi iniciada
 
 ### Entregas já consolidadas
 

@@ -206,9 +206,8 @@ export function SaudeFinanceiraManager() {
             <CardHeader>
               <CardTitle>MF Score</CardTitle>
               <CardDescription>
-                {saudeFinanceira?.resumo.mfScore.versaoModelo?.endsWith("-candidata-matematica")
-                  ? "Candidata matemática do MF Score. Referência oficial: v2.6."
-                  : "Modelo de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção."}
+                Modelo de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção.
+                {saudeFinanceira?.resumo.mfScore.versaoModelo && ` Modelo: ${saudeFinanceira.resumo.mfScore.versaoModelo}.`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
