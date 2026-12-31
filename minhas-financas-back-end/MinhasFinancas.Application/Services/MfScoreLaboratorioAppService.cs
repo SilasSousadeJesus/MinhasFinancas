@@ -201,7 +201,7 @@ namespace MinhasFinancas.Application.Services
             return new MfScoreLaboratorioDetalheDTO
             {
                 Usuario = MapearUsuario(usuario),
-                VersaoModelo = MfScoreCalculoAppService.VersaoModeloAtual,
+                VersaoModelo = MfScoreCalculoAppService.VersaoModeloConsulta,
                 MfScoreBase = mfScore.PontuacaoBase,
                 MfScoreFinal = mfScore.PontuacaoFinal,
                 Classificacao = mfScore.Classificacao,
@@ -246,6 +246,7 @@ namespace MinhasFinancas.Application.Services
                 Codigo = indicador.Codigo.ToString(),
                 Nome = indicador.Nome,
                 ValorAtual = indicador.ValorAtual,
+                ValorAtualNaoCalculavel = indicador.ValorAtualNaoCalculavel,
                 ValorIdeal = indicador.ValorIdeal,
                 Percentual = indicador.Percentual,
                 ValorObrigacoesPrevistas = indicador.ValorObrigacoesPrevistas,
@@ -399,6 +400,9 @@ namespace MinhasFinancas.Application.Services
             {
                 observacoes.Add("O motor identificou dados essenciais insuficientes para uma leitura totalmente confiável.");
             }
+
+            if (contexto.PossuiQuitacaoSemData)
+                observacoes.Add("Há despesas pagas sem data de efetivação. Esses pagamentos não comprovam atraso nem cura na data de referência.");
 
             if (!contexto.PerfilFinanceiroBasicoCompleto)
             {

@@ -25,6 +25,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
         public int QuantidadeCompromissosCancelados { get; set; }
         public int? NotaCompromissosFinanceiros { get; set; }
         public bool PossuiCuraRecenteInadimplencia { get; set; }
+        public bool PossuiQuitacaoSemData { get; set; }
         public int QuantidadeOcorrenciasAtrasoRecente { get; set; }
         public int QuantidadeMesesComOcorrenciaAtrasoRecente { get; set; }
         public bool PossuiDadosEssenciaisInsuficientes { get; set; }

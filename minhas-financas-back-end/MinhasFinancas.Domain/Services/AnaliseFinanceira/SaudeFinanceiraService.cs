@@ -107,6 +107,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             return new MfScoreFinanceiro
             {
                 PontuacaoBase = pontuacaoBase,
+                DadosEssenciaisInsuficientes = contextoComplementar?.PossuiDadosEssenciaisInsuficientes == true,
                 PontuacaoFinal = pontuacaoFinal,
                 Classificacao = classificacao,
                 Risco = risco,
@@ -116,7 +117,11 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 ResumoExecutivoDosPilares = resumoExecutivoDosPilares,
                 RegrasCriticasAplicadas = regrasCriticas,
                 PenalidadeTotal = penalidadeTotal,
-                Descricao = $"MF Score base {pontuacaoBase}/1000 com penalidade total de {penalidadeTotal:N0} ponto(s), resultando em {pontuacaoFinal}/1000."
+                Descricao = contextoComplementar?.PossuiDadosEssenciaisInsuficientes == true
+                    ? "Dados essenciais insuficientes para interpretar a pontuação como diagnóstico financeiro."
+                    : contextoComplementar?.PossuiQuitacaoSemData == true
+                        ? $"MF Score {pontuacaoFinal}/1000. Há pagamentos sem data de efetivação, o que limita a análise temporal."
+                        : $"MF Score base {pontuacaoBase}/1000 com penalidade total de {penalidadeTotal:N0} ponto(s), resultando em {pontuacaoFinal}/1000."
             };
         }
 
@@ -137,9 +142,9 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 ? economiaMensal.ValorAtual / economiaMensal.ValorIdeal
                 : 0m;
             int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaFluxoDeCaixa(
-                percentualEconomia?.ValorAtual ?? 0m,
+                percentualEconomia?.EntradaCurva ?? percentualEconomia?.ValorAtual ?? 0m,
                 relacaoEconomiaMeta,
-                comprometimentoRenda?.ValorAtual ?? 0m,
+                comprometimentoRenda?.EntradaCurva ?? comprometimentoRenda?.ValorAtual ?? 0m,
                 contextoComplementar?.PossuiFluxoMensalNegativoAtual == true,
                 contextoComplementar?.MesesConsecutivosFluxoNegativo ?? 0,
                 possuiAtraso);
@@ -170,15 +175,17 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             var economiaMensal = Buscar(indicadores, CodigoIndicadorFinanceiro.EconomiaMensal);
             var cobertura = reservaAtual?.CoberturaReservaEmMeses ?? 0m;
             // O piso adicional de cobertura exige adimplência efetiva.
+            var prazoFormacao = capacidadeFormacaoReserva?.EntradaCurva ?? capacidadeFormacaoReserva?.ValorAtual ?? 999m;
             int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaLiquidez(
                 reservaAtual?.Percentual ?? 0m,
-                capacidadeFormacaoReserva?.ValorAtual ?? 999m,
-                capacidadeFormacaoReserva is not null && capacidadeFormacaoReserva.ValorAtual < 999m,
+                prazoFormacao,
+                prazoFormacao < 999m,
                 contextoComplementar?.PossuiFluxoMensalNegativoAtual == true,
                 contextoComplementar?.MesesConsecutivosFluxoNegativo ?? 0,
                 possuiAtraso,
                 cobertura,
-                economiaMensal?.ValorAtual > 0m && gravidadeAtraso == 0m);
+                economiaMensal?.ValorAtual > 0m && gravidadeAtraso == 0m,
+                reservaAtual?.ValorIdeal > 0m);
             var notaLiquidez = AplicarGravidadeAtraso(CalcularNota, gravidadeAtraso);
 
             return new PilarMfScoreFinanceiro
@@ -210,7 +217,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 CodigoIndicadorFinanceiro.ComprometimentoFinanceiroFuturo365Dias);
 
             int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaEndividamento(
-                endividamento?.ValorAtual ?? 0m,
+                endividamento?.EntradaCurva ?? endividamento?.ValorAtual ?? 0m,
                 futuro30?.ValorAtual ?? 0m,
                 futuro90?.ValorAtual ?? 0m,
                 futuro180?.ValorAtual ?? 0m,
@@ -245,7 +252,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 (percentualPatrimonioAlvo, 0.15m)
             ]);
 
-            if (patrimonioLiquido?.ValorAtual == 0m && percentualPatrimonioAlvo?.ValorAtual == 0m)
+            if (patrimonioLiquido?.PontoPartidaPatrimonialNeutro == true && percentualPatrimonioAlvo?.ValorAtual == 0m)
             {
                 notaPatrimonio = Math.Max(notaPatrimonio, 60);
             }

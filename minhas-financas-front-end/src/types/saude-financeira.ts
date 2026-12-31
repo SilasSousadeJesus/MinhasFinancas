@@ -1,4 +1,5 @@
 export interface IndicadorFinanceiroSaude {
+  valorAtualNaoCalculavel?: boolean;
   codigo: number;
   nome: string;
   valorAtual: number;
@@ -37,6 +38,7 @@ export interface TendenciaMfScoreFinanceiro {
 }
 
 export interface MfScoreFinanceiro {
+  dadosEssenciaisInsuficientes?: boolean;
   pontuacaoBase: number;
   pontuacaoFinal: number;
   classificacao: string;

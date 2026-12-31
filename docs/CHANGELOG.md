@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Integrada em branch isolada a candidata matemática refinada do MF Score. A regressão executada no domínio preservou os dez cenários aprovados e eliminou as 59 inversões da grade monitorada. A v2.6 permanece oficial.
+
 - Refinado o pacote matemático experimental do MF Score. A grade passou de duas inversões no pacote anterior para zero no refinado, com dez cenários na faixa. A versão oficial permanece v2.6.
 
 - Reexecutada a auditoria de sensibilidade da v2.6 com 300 contextos adicionais. As variantes de data de quitação e piso patrimonial preservaram os 12 scores; a calibração ampla ficou registrada como hipótese rejeitada. O motor oficial foi mantido.

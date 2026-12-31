@@ -400,6 +400,11 @@ export function MfScoreLaboratorioManager() {
                   <EstadoVazio texto='Selecione um usuário e clique em "Analisar MF Score" para abrir o laboratório.' />
                 ) : (
                   <div className="space-y-6">
+                    {detalhe.dadosEntrada.possuiDadosEssenciaisInsuficientes && (
+                      <p role="status" className="rounded-xl border p-4 text-sm">
+                        {detalhe.descricao} Os valores abaixo servem para conferência técnica.
+                      </p>
+                    )}
                     <div className="rounded-xl border bg-background px-5 py-5">
                       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                         <div className="space-y-3">
@@ -734,7 +739,7 @@ export function MfScoreLaboratorioManager() {
                               ) : null}
                             </div>
                           </TableCell>
-                          <TableCell>{formatarValorIndicador(indicador, indicador.valorAtual)}</TableCell>
+                          <TableCell>{indicador.valorAtualNaoCalculavel ? "Não calculável" : formatarValorIndicador(indicador, indicador.valorAtual)}</TableCell>
                           <TableCell>{formatarValorIndicador(indicador, indicador.valorIdeal)}</TableCell>
                           <TableCell>
                             <Badge variant={obterVariantStatusIndicador(indicador.status)}>{formatarStatusIndicador(indicador.status)}</Badge>

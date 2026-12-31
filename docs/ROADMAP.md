@@ -349,7 +349,7 @@ A IA apenas comunica o conhecimento produzido por esse motor.
 
 **Sprint `mf-score-v2.5` concluída:**
 
-- O pacote matemático refinado da v2.6 foi validado em ambiente experimental. A eventual promoção depende de aprovação expressa e está documentada na [auditoria](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026).
+- A candidata matemática foi integrada em branch isolada e reproduziu os resultados do experimento. A eventual promoção depende de aprovação expressa. [Auditoria da integração](MF_SCORE_AUDIT.md).
 
 - Revisão 2 do [Benchmark Humano](MF_SCORE_BENCHMARK.md) oficializada em 31/12/2026 com os 12 cenários válidos.
 - `mf-score-v2.6-1000` oficializada após a [calibração e validação](MF_SCORE_AUDIT.md#v26--calibração-numérica-e-validação-final). A Revisão 2 registra 10/12 cenários dentro da faixa, com acompanhamento residual de 06 e 12. As condições para homologação final estão na [auditoria global de sensibilidade](MF_SCORE_AUDIT.md#auditoria-global-de-sensibilidade--31122026).

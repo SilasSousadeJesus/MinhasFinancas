@@ -47,6 +47,7 @@ export interface PilarMfScoreLaboratorio {
 }
 
 export interface IndicadorMfScoreLaboratorio {
+  valorAtualNaoCalculavel?: boolean;
   codigo: string;
   nome: string;
   valorAtual: number;

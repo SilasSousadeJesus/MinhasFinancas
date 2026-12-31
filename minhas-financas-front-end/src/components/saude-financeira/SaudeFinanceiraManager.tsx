@@ -212,7 +212,11 @@ export function SaudeFinanceiraManager() {
               <CardDescription>Modelo oficial de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
+              {saudeFinanceira?.resumo.mfScore.dadosEssenciaisInsuficientes ? (
+                <p role="status" className="rounded-xl border p-4 text-sm">
+                  {saudeFinanceira.resumo.mfScore.descricao}
+                </p>
+              ) : <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-2xl border border-border/70 bg-background/70 p-6">
                   <p className="text-sm text-muted-foreground">Pontuação base e final</p>
                   <p className="mt-2 text-5xl font-bold tracking-tight">
@@ -242,7 +246,7 @@ export function SaudeFinanceiraManager() {
                       "O score interpreta o risco financeiro pessoal a partir de fluxo de caixa, liquidez, obrigações, patrimônio e planejamento."}
                   </p>
                 </div>
-              </div>
+              </div>}
 
               <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -317,7 +321,7 @@ export function SaudeFinanceiraManager() {
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">Valor atual</p>
                     <p className="text-2xl font-semibold">
-                      {formatarValorIndicador(indicador.valorAtual, indicador.formato)}
+                      {indicador.valorAtualNaoCalculavel ? "Não calculável" : formatarValorIndicador(indicador.valorAtual, indicador.formato)}
                     </p>
                   </div>
 

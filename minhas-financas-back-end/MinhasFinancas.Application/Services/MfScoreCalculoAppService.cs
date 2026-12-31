@@ -11,6 +11,8 @@ namespace MinhasFinancas.Application.Services
     public class MfScoreCalculoAppService : IMfScoreCalculoAppService
     {
         public const string VersaoModeloAtual = "mf-score-v2.6-1000";
+        public const string VersaoModeloConsulta = VersaoModeloAtual + "-candidata-matematica";
+        private static bool ConsultaUsaVersaoOficial => VersaoModeloConsulta == VersaoModeloAtual;
 
         private readonly IAnaliseFinanceiraAppService _analiseFinanceiraAppService;
         private readonly ISaudeFinanceiraService _saudeFinanceiraService;
@@ -66,6 +68,12 @@ namespace MinhasFinancas.Application.Services
 
         public async Task<RetornoGenerico> GerarHistoricoMensalAsync(DateTime? competenciaReferencia = null)
         {
+            if (!ConsultaUsaVersaoOficial)
+            {
+                const string mensagem = "A candidata matemática não gera registros no histórico oficial do MF Score.";
+                return new RetornoGenerico(false, mensagem, mensagem, System.Net.HttpStatusCode.Conflict, null);
+            }
+
             var competencia = NormalizarCompetencia(competenciaReferencia ?? DateTime.Today.AddMonths(-1));
             var usuarios = await _usuarioRepository.BuscarIdsUsuariosAtivosAsync();
             var resultado = new ResultadoGeracaoHistoricoMfScoreDTO
