@@ -20,7 +20,7 @@ Na versão atual do motor, `mf-score-v2.5-1000`, o objetivo principal passou a s
 
 A auditoria oficial posterior ao benchmark concluiu que a arquitetura da `v2.4` deve ser preservada. A partir deste ponto, novas evoluções do MF Score devem priorizar calibração fina numérica, e não novos redesenhos estruturais, salvo se uma auditoria futura demonstrar falha conceitual relevante.
 
-A primeira rodada humana oficial do benchmark está consolidada em `docs/MF_SCORE_BENCHMARK.md`. Nela, apenas `MF-CENARIO-08` ficou aprovado sem ressalvas, enquanto `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram formalmente marcados como cenários inválidos e dependentes de reconstrução da massa sintética antes de servirem como referência definitiva.
+A referência humana vigente é a Revisão 2 de [MF_SCORE_BENCHMARK.md](MF_SCORE_BENCHMARK.md), que reconhece os 12 cenários como válidos após a reconstrução dos cenários 02, 07 e 09. Os resultados técnicos da calibração da v2.5 citados neste documento pertencem à rodada histórica anterior à Revisão 2.
 
 ## Filosofia oficial
 

@@ -1,5 +1,7 @@
 # Revisão Arquitetural do Framework Proposto para Evolução do MF Score
 
+> Este registro preserva a decisão conceitual. A referência humana vigente e as prioridades da futura v2.6 estão na [Revisão 2 do Benchmark Humano](MF_SCORE_BENCHMARK.md).
+
 Este documento registra a posição oficial do projeto sobre o framework conceitual usado para amadurecer o `MF Score`.
 
 ## Objetivo da revisão

@@ -2,6 +2,11 @@
 
 Registrar aqui apenas mudancas relevantes do sistema.
 
+## 31/12/2026
+
+- Oficializada a Revisão 2 do Benchmark Humano do MF Score. Os 12 cenários sintéticos foram conferidos no Laboratório com a v2.5, e as referências humanas vigentes foram sincronizadas com a fonte que o Laboratório utiliza.
+- Registradas as prioridades de investigação da futura v2.6 em `docs/MF_SCORE_BENCHMARK.md`.
+
 ## 30/12/2026
 
 - O Laboratório do MF Score ganhou uma tabela consolidada e exportações Excel e Markdown com o detalhamento de usuários reais e sintéticos, disponíveis em desenvolvimento com autenticação.

@@ -349,6 +349,9 @@ A IA apenas comunica o conhecimento produzido por esse motor.
 
 **Sprint `mf-score-v2.5` concluída:**
 
+- Revisão 2 do [Benchmark Humano](MF_SCORE_BENCHMARK.md) oficializada em 31/12/2026 com os 12 cenários válidos.
+- Futura v2.6 em planejamento. Investigar os cenários 12, 06, 07 e 03, nessa ordem, e revalidar os 12 cenários a cada proposta de calibração.
+
 - recalibração numérica executada em quatro blocos: `Liquidez e Reserva`, `Fluxo de Caixa`, `Endividamento e Obrigações` e penalizações
 - melhoria de `1/12` para `4/12` cenários dentro da faixa aceitável do benchmark
 - redução da diferença média absoluta de `205` para `102,5` pontos

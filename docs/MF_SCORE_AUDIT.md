@@ -1,5 +1,7 @@
 # Auditoria do MF Score
 
+> A [Revisão 2 do Benchmark Humano](MF_SCORE_BENCHMARK.md) registra a execução de 31/12/2026 com os 12 cenários válidos. As comparações abaixo preservam as condições das rodadas anteriores.
+
 ## Auditoria Comparativa da `mf-score-v2.5-1000`
 
 Esta seção consolida a auditoria comparativa oficial da `v2.5`.

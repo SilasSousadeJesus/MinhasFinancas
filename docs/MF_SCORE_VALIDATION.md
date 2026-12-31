@@ -73,7 +73,7 @@ Nesta rodada, eles devem ser usados para verificar se a versão `mf-score-v2.4-1
 - subprojeção de receitas recorrentes em `180` e `365` dias;
 - faixas qualitativas brandas demais em pressões acima de `100%`.
 
-Nesta rodada, os cenários `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram formalmente classificados como inválidos para calibração definitiva até que suas massas sintéticas sejam reconstruídas.
+Na primeira rodada, os cenários `MF-CENARIO-02`, `MF-CENARIO-07` e `MF-CENARIO-09` foram classificados como inválidos. Após a reconstrução das massas, a [Revisão 2 do Benchmark Humano](MF_SCORE_BENCHMARK.md) passou a reconhecer os 12 cenários como válidos. Use suas faixas e seus cenários de controle nas próximas validações.
 
 ## Casos que a validação precisa proteger
 

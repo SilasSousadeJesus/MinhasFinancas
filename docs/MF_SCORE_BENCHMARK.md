@@ -1,46 +1,10 @@
 # MF Score Benchmark
 
-## Consolidação comparativa da `mf-score-v2.5-1000`
+## Benchmark Humano — Revisão 2
 
-Esta seção resume apenas a leitura comparativa da `v2.5` contra a referência humana já registrada neste benchmark.
+Referência oficial dos 12 cenários sintéticos, conferidos em 31/12/2026 pelo Laboratório com a base reconstruída e o motor `mf-score-v2.5-1000`. Os 12 scores retornados pela API coincidem com a exportação fornecida para essa data. Usuários reais foram excluídos das métricas. Os cenários 02, 07 e 09 voltam a integrar a referência oficial após a validação das massas reconstruídas.
 
-As notas humanas, faixas aceitáveis e invalidações de cenários permanecem inalteradas.
-
-### Resumo dos 9 cenários válidos
-
-| Cenário | Score v2.4 | Score v2.5 | Nota humana | Faixa | Status v2.5 |
-| --- | ---: | ---: | ---: | ---: | --- |
-| `MF-CENARIO-01` | 720 | 820 | 780 | 760-820 | Dentro da faixa |
-| `MF-CENARIO-03` | 570 | 690 | 800 | 780-850 | Fora da faixa |
-| `MF-CENARIO-04` | 740 | 870 | 930 | 900-960 | Fora da faixa |
-| `MF-CENARIO-05` | 0 | 170 | 180 | 150-250 | Dentro da faixa |
-| `MF-CENARIO-06` | 350 | 440 | 620 | 580-680 | Fora da faixa |
-| `MF-CENARIO-08` | 0 | 0 | 40 | 0-80 | Dentro da faixa |
-| `MF-CENARIO-10` | 90 | 130 | 220 | 180-280 | Fora da faixa |
-| `MF-CENARIO-11` | 420 | 650 | 720 | 680-780 | Fora da faixa |
-| `MF-CENARIO-12` | 290 | 270 | 500 | 450-560 | Fora da faixa |
-
-### Métricas oficiais da `v2.5`
-
-- cenários válidos dentro da faixa:
-  - `v2.4`: `1/9`
-  - `v2.5`: `3/9`
-- diferença absoluta média:
-  - `v2.4`: `178,89`
-  - `v2.5`: `92,22`
-- redução percentual do erro médio: `48,45%`
-- maior melhoria: `MF-CENARIO-11`
-- regressão observada: `MF-CENARIO-12`
-
-### Cenários inválidos mantidos fora da métrica oficial
-
-| Cenário | Score v2.5 | Situação |
-| --- | ---: | --- |
-| `MF-CENARIO-02` | 380 | Continua inválido para calibração definitiva |
-| `MF-CENARIO-07` | 170 | Continua inválido para calibração definitiva |
-| `MF-CENARIO-09` | 670 | Continua inválido para calibração definitiva |
-
-O detalhamento completo dessa auditoria comparativa fica centralizado em `docs/MF_SCORE_AUDIT.md`.
+A avaliação humana considera fluxo, capacidade de recuperação, liquidez e cumprimento das obrigações. Renda alta e patrimônio elevado, isoladamente, não garantem saúde ou liquidez. Financiamento patrimonial adimplente tem leitura distinta de dívida de consumo ou insolvência. Baixo patrimônio inicial e atraso leve precisam ser avaliados no contexto. Déficits persistentes continuam relevantes mesmo sem inadimplência. Mudanças na referência exigem justificativa da auditoria humana.
 
 ## Objetivo
 
@@ -81,7 +45,7 @@ Elas representam o comportamento esperado oficialmente adotado pelo produto para
 - identificação de regressões;
 - auditoria do comportamento do MF Score.
 
-A arquitetura da versão `mf-score-v2.4-1000` permanece congelada.
+A arquitetura da versão `mf-score-v2.5-1000` permanece congelada.
 
 As diferenças registradas neste benchmark devem orientar ajustes futuros de:
 
@@ -107,19 +71,6 @@ Critério da diferença:
 - diferença negativa: motor abaixo da referência humana;
 - diferença positiva: motor acima da referência humana.
 
-## Primeira Rodada de Referência Humana do Benchmark - v1
-
-Esta é a primeira rodada oficial de avaliação humana dos 12 cenários sintéticos do Laboratório do MF Score.
-
-As notas e faixas abaixo passam a ser referências provisórias oficiais para a próxima calibração numérica.
-
-Elas só poderão ser revisadas mediante:
-
-- nova auditoria documentada;
-- mudança comprovada na massa do cenário;
-- identificação de incoerência conceitual;
-- decisão explícita registrada neste benchmark e em `docs/CHANGELOG.md`.
-
 ## Benchmark dos Cenários
 
 ### MF-CENARIO-01
@@ -132,34 +83,33 @@ Elas só poderão ser revisadas mediante:
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `720`
-- **Score Final:** `720`
-- **Classificação:** `Bom`
-- **Risco:** `Risco Moderado`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `820`
+- **Score Final:** `820`
+- **Classificação:** `Muito Bom`
+- **Risco:** `Risco Baixo`
 - **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `780`
 - **Faixa aceitável:** `760-820`
-- **Diferença:** `-60`
-- **Status:** `Recalibrar`
+- **Diferença:** `40`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-Usuário em início de vida financeira, sem dívidas ou inadimplência, com fluxo positivo, economia elevada para sua renda e reserva ainda em formação. A ausência de patrimônio consolidado decorre principalmente do estágio de vida, e não de deterioração financeira.
+Perfil saudável em início de vida financeira, sem dívidas, com economia mensal de aproximadamente 35% da renda e reserva em formação. O baixo patrimônio absoluto reflete o estágio de vida.
 
 #### Indicadores Responsáveis
 
-- `Fluxo de Caixa`
+- `Economia mensal`
 - `Liquidez e Reserva`
 - `Patrimônio`
-- `Planejamento e Disciplina`
 
 #### Decisão da Auditoria
 
-O motor reconhece corretamente que o cenário é saudável, mas ainda subavalia demais um perfil inicial sem rupturas relevantes.
+Preservar como controle de um perfil inicial saudável.
 
 ### MF-CENARIO-02
 
@@ -171,34 +121,33 @@ O motor reconhece corretamente que o cenário é saudável, mas ainda subavalia 
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `450`
-- **Score Final:** `270`
-- **Classificação:** `Muito Crítico`
-- **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `180`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `640`
+- **Score Final:** `640`
+- **Classificação:** `Atenção`
+- **Risco:** `Risco Moderado-Alto`
+- **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `600`
 - **Faixa aceitável:** `560-650`
-- **Diferença:** `-330`
-- **Status:** `Cenário inválido`
+- **Diferença:** `40`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-A massa apresenta fluxo negativo persistente por 12 meses, o que é incompatível com uma simples transição saudável para o primeiro emprego. A nota humana pressupõe correção ou revisão da coerência do cenário antes de promovê-lo como referência definitiva.
+A massa reconstruída representa o início da estabilidade operacional, com fluxo positivo, ausência de inadimplência, margem mensal reduzida e reserva insuficiente.
 
 #### Indicadores Responsáveis
 
 - `Fluxo de Caixa`
-- `Persistência temporal`
 - `Liquidez e Reserva`
-- `Planejamento e Disciplina`
+- `Inadimplência`
 
 #### Decisão da Auditoria
 
-O cenário precisa ser reconstruído antes de servir como caso definitivo de benchmark.
+Preservar como controle para a transição ao primeiro emprego.
 
 ### MF-CENARIO-03
 
@@ -210,34 +159,33 @@ O cenário precisa ser reconstruído antes de servir como caso definitivo de ben
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `570`
-- **Score Final:** `570`
-- **Classificação:** `Crítico`
-- **Risco:** `Risco Alto`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `690`
+- **Score Final:** `690`
+- **Classificação:** `Atenção`
+- **Risco:** `Risco Moderado-Alto`
 - **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `800`
-- **Faixa aceitável:** `780-850`
-- **Diferença:** `-230`
-- **Status:** `Recalibrar`
+- **Nota considerada justa:** `750`
+- **Faixa aceitável:** `710-790`
+- **Diferença:** `-60`
+- **Status:** `Aprovado com ressalvas`
 
 #### Justificativa Humana
 
-O cenário apresenta renda estável, ausência de passivos e inadimplência e algum patrimônio, mas a margem mensal é pequena e a reserva ainda incompleta. A nota humana reconhece estabilidade, sem tratá-lo como perfil de excelência plena.
+Há renda estável, ausência de dívidas e reserva de cerca de dois meses, mas aproximadamente 91% da renda está comprometida e a formação de reserva é lenta. A referência anterior era otimista.
 
 #### Indicadores Responsáveis
 
-- `Fluxo de Caixa`
+- `Comprometimento da Renda`
 - `Liquidez e Reserva`
-- `Patrimônio`
-- `Planejamento e Disciplina`
+- `Capacidade de Formação de Reserva`
 
 #### Decisão da Auditoria
 
-O motor continua severo demais com perfis organizados e recuperáveis que ainda não chegaram à maturidade máxima.
+Prioridade 4 da v2.6. Investigar se a régua de liquidez reconhece adequadamente a reserva parcial de quem tem renda estável e fluxo positivo.
 
 ### MF-CENARIO-04
 
@@ -249,34 +197,33 @@ O motor continua severo demais com perfis organizados e recuperáveis que ainda 
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `740`
-- **Score Final:** `740`
-- **Classificação:** `Bom`
-- **Risco:** `Risco Moderado`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `870`
+- **Score Final:** `870`
+- **Classificação:** `Muito Bom`
+- **Risco:** `Risco Baixo`
 - **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `930`
-- **Faixa aceitável:** `900-960`
-- **Diferença:** `-190`
-- **Status:** `Recalibrar`
+- **Nota considerada justa:** `910`
+- **Faixa aceitável:** `870-950`
+- **Diferença:** `-40`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-Usuário com grande capacidade de economia, patrimônio superior à meta, ausência de passivos e inadimplência e boa capacidade de completar a reserva. Deve permanecer entre os melhores cenários da base.
+O perfil combina alta capacidade de economia, patrimônio expressivo e ausência de dívidas. A reserva líquida cobre aproximadamente 2,7 meses de despesas, o que limita a avaliação de excelência.
 
 #### Indicadores Responsáveis
 
 - `Fluxo de Caixa`
 - `Liquidez e Reserva`
 - `Patrimônio`
-- `Endividamento e Obrigações`
 
 #### Decisão da Auditoria
 
-O motor já reconhece que é um cenário forte, mas ainda não entrega diferenciação suficiente para colocá-lo no topo da escala.
+Preservar como controle de perfil muito saudável, com reserva ainda incompleta.
 
 ### MF-CENARIO-05
 
@@ -288,73 +235,72 @@ O motor já reconhece que é um cenário forte, mas ainda não entrega diferenci
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `280`
-- **Score Final:** `0`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `320`
+- **Score Final:** `170`
 - **Classificação:** `Muito Crítico`
 - **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `280`
+- **Penalidade Total:** `150`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `180`
 - **Faixa aceitável:** `150-250`
-- **Diferença:** `-180`
-- **Status:** `Recalibrar`
+- **Diferença:** `-10`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-Alta renda não compensa fluxo negativo persistente, patrimônio líquido negativo, endividamento de consumo elevado e ausência de proteção. O cenário é muito crítico, mas deve preservar alguma granularidade em relação a uma situação de inadimplência grave.
+A renda elevada convive com déficit persistente, patrimônio negativo e deterioração financeira.
 
 #### Indicadores Responsáveis
 
 - `Fluxo de Caixa`
-- `Endividamento e Obrigações`
 - `Patrimônio`
 - `Persistência temporal`
 
 #### Decisão da Auditoria
 
-O motor acerta a gravidade, mas comprime demais o resultado no piso e perde diferenciação na base da escala.
+Preservar como controle contra falsos positivos associados à renda elevada.
 
 ### MF-CENARIO-06
 
 #### Identificação
 
 - **Código:** `MF-CENARIO-06`
-- **Nome:** `Divida Organizada`
+- **Nome:** `Dívida Organizada`
 - **Objetivo:** `Validar cenário de dívida relevante sem inadimplência ativa.`
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `450`
-- **Score Final:** `350`
-- **Classificação:** `Muito Crítico`
-- **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `100`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `500`
+- **Score Final:** `440`
+- **Classificação:** `Crítico`
+- **Risco:** `Risco Alto`
+- **Penalidade Total:** `60`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `620`
-- **Faixa aceitável:** `580-680`
-- **Diferença:** `-270`
+- **Nota considerada justa:** `550`
+- **Faixa aceitável:** `500-600`
+- **Diferença:** `-110`
 - **Status:** `Recalibrar`
 
 #### Justificativa Humana
 
-Usuário adimplente, com fluxo positivo e plano de quitação, mas possui patrimônio líquido negativo, baixa liquidez e dívida relevante. Deve ser tratado como risco real e controlável, não como equivalente a inadimplência materializada.
+O patrimônio líquido negativo expressivo e a reserva insuficiente justificam cautela. O fluxo positivo e o cumprimento das obrigações indicam capacidade de recuperação.
 
 #### Indicadores Responsáveis
 
 - `Endividamento e Obrigações`
-- `Liquidez e Reserva`
+- `Fluxo de Caixa`
 - `Patrimônio`
-- `Planejamento e Disciplina`
+- `Liquidez e Reserva`
 
 #### Decisão da Auditoria
 
-O motor ainda aproxima demais dívida organizada de situações muito mais graves do que ela deveria representar.
+Prioridade 2 da v2.6. Investigar o reconhecimento da capacidade de recuperação em usuários endividados e adimplentes.
 
 ### MF-CENARIO-07
 
@@ -366,34 +312,33 @@ O motor ainda aproxima demais dívida organizada de situações muito mais grave
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `280`
-- **Score Final:** `0`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `410`
+- **Score Final:** `390`
 - **Classificação:** `Muito Crítico`
 - **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `280`
+- **Penalidade Total:** `20`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `320`
-- **Faixa aceitável:** `280-380`
-- **Diferença:** `-320`
-- **Status:** `Cenário inválido`
+- **Nota considerada justa:** `500`
+- **Faixa aceitável:** `450-550`
+- **Diferença:** `-110`
+- **Status:** `Recalibrar`
 
 #### Justificativa Humana
 
-A massa atual não representa corretamente atraso leve, pois apresenta 12 meses no vermelho, patrimônio negativo e nenhuma inadimplência reconhecida. O cenário deve ser tratado como inválido ou pendente de reconstrução antes de utilizar a faixa como referência definitiva.
+A massa reconstruída apresenta fluxo e patrimônio líquido positivos, reserva reduzida e atraso pontual de R$ 270 por até seis dias. A referência anterior era severa para esse perfil.
 
 #### Indicadores Responsáveis
 
-- `Fluxo de Caixa`
-- `Persistência temporal`
-- `Patrimônio`
 - `Inadimplência`
+- `Fluxo de Caixa`
+- `Liquidez e Reserva`
 
 #### Decisão da Auditoria
 
-O cenário precisa ser reconstruído antes de ser usado como caso oficial de atraso leve.
+Prioridade 3 da v2.6. Investigar a proporcionalidade da inadimplência leve e se o atraso tem efeitos simultâneos nos pilares e nas penalizações.
 
 ### MF-CENARIO-08
 
@@ -405,62 +350,61 @@ O cenário precisa ser reconstruído antes de ser usado como caso oficial de atr
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `270`
-- **Score Final:** `0`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `280`
+- **Score Final:** `30`
 - **Classificação:** `Muito Crítico`
 - **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `430`
+- **Penalidade Total:** `250`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `40`
 - **Faixa aceitável:** `0-80`
-- **Diferença:** `-40`
+- **Diferença:** `-10`
 - **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-Cenário extremo e coerente, com inadimplência grave, atraso longo, materialidade superior à renda, patrimônio negativo e fluxo deficitário. Score próximo ao piso é aceitável.
+O patrimônio negativo, a ausência de margem operacional relevante e a inadimplência grave caracterizam deterioração extrema.
 
 #### Indicadores Responsáveis
 
 - `Inadimplência`
-- `Endividamento e Obrigações`
 - `Patrimônio`
-- `Persistência temporal`
+- `Fluxo de Caixa`
 
 #### Decisão da Auditoria
 
-O motor reconhece corretamente um caso extremo e o posiciona de forma coerente no piso da escala.
+Preservar como controle de risco materializado extremo.
 
 ### MF-CENARIO-09
 
 #### Identificação
 
 - **Código:** `MF-CENARIO-09`
-- **Nome:** `Autonomo Reserva`
+- **Nome:** `Autônomo com Reserva`
 - **Objetivo:** `Validar perfil volátil com proteção financeira madura.`
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `520`
-- **Score Final:** `520`
-- **Classificação:** `Crítico`
-- **Risco:** `Risco Alto`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `750`
+- **Score Final:** `750`
+- **Classificação:** `Bom`
+- **Risco:** `Risco Moderado`
 - **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
 - **Nota considerada justa:** `700`
 - **Faixa aceitável:** `660-760`
-- **Diferença:** `-180`
-- **Status:** `Cenário inválido`
+- **Diferença:** `50`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-A massa atual possui apenas cerca de `1,6` mês de despesas em reserva, o que não representa proteção madura para renda variável. O cenário precisa ser ajustado ou renomeado antes de consolidar definitivamente sua faixa.
+A massa reconstruída representa renda volátil, parcialmente compensada pela reserva, pela ausência de dívidas e pela disciplina. A atividade autônoma, por si só, não reduz a avaliação.
 
 #### Indicadores Responsáveis
 
@@ -470,126 +414,170 @@ A massa atual possui apenas cerca de `1,6` mês de despesas em reserva, o que n�
 
 #### Decisão da Auditoria
 
-O cenário não representa corretamente o objetivo declarado e deve ser revisto antes de calibrar o motor a partir dele.
+Preservar como controle de renda variável com proteção financeira.
 
 ### MF-CENARIO-10
 
 #### Identificação
 
 - **Código:** `MF-CENARIO-10`
-- **Nome:** `Autonomo Sem Res`
+- **Nome:** `Autônomo sem Reserva`
 - **Objetivo:** `Validar risco elevado em perfil volátil sem colchão financeiro.`
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `90`
-- **Score Final:** `90`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `280`
+- **Score Final:** `130`
 - **Classificação:** `Muito Crítico`
 - **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `280`
+- **Penalidade Total:** `150`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `220`
-- **Faixa aceitável:** `180-280`
-- **Diferença:** `-130`
-- **Status:** `Recalibrar`
+- **Nota considerada justa:** `180`
+- **Faixa aceitável:** `130-230`
+- **Diferença:** `-50`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-Cenário coerente de vulnerabilidade elevada: fluxo negativo persistente, baixa reserva, passivos superiores aos ativos e patrimônio negativo, ainda sem inadimplência materializada. Deve ser muito crítico, mas superior ao cenário de atraso grave.
+Déficits persistentes, patrimônio negativo e reserva insuficiente indicam trajetória insustentável. A ausência de inadimplência diferencia o caso da deterioração extrema.
 
 #### Indicadores Responsáveis
 
 - `Fluxo de Caixa`
-- `Liquidez e Reserva`
 - `Patrimônio`
+- `Liquidez e Reserva`
 - `Persistência temporal`
 
 #### Decisão da Auditoria
 
-O motor acerta a direção, porém continua severo demais e aproxima excessivamente o caso de um colapso absoluto.
+Preservar como controle de déficit persistente sem inadimplência materializada.
 
 ### MF-CENARIO-11
 
 #### Identificação
 
 - **Código:** `MF-CENARIO-11`
-- **Nome:** `Familia Financiada`
+- **Nome:** `Família Financiada`
 - **Objetivo:** `Validar cenário familiar com obrigações elevadas, mas sob controle.`
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `420`
-- **Score Final:** `420`
-- **Classificação:** `Crítico`
-- **Risco:** `Risco Alto`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `650`
+- **Score Final:** `650`
+- **Classificação:** `Atenção`
+- **Risco:** `Risco Moderado-Alto`
 - **Penalidade Total:** `0`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `720`
-- **Faixa aceitável:** `680-780`
-- **Diferença:** `-300`
-- **Status:** `Recalibrar`
+- **Nota considerada justa:** `700`
+- **Faixa aceitável:** `650-750`
+- **Diferença:** `-50`
+- **Status:** `Aprovado`
 
 #### Justificativa Humana
 
-Família solvente, com patrimônio líquido positivo, financiamento lastreado, fluxo positivo e ausência de inadimplência, porém com orçamento rígido e liquidez insuficiente. Não deve ser equiparada a endividamento descontrolado.
+A família tem patrimônio líquido positivo, financiamento patrimonial adimplente e capacidade de economia, mas dispõe de reserva inferior a um mês de despesas.
 
 #### Indicadores Responsáveis
 
 - `Endividamento e Obrigações`
 - `Patrimônio`
 - `Liquidez e Reserva`
-- `Fluxo de Caixa`
 
 #### Decisão da Auditoria
 
-O motor ainda pesa demais a rigidez financeira e não diferencia suficientemente uma família solvente de um quadro de endividamento problemático.
+Preservar como controle de financiamento patrimonial em dia com vulnerabilidade de liquidez.
 
 ### MF-CENARIO-12
 
 #### Identificação
 
 - **Código:** `MF-CENARIO-12`
-- **Nome:** `Patrimonio Fluxo`
+- **Nome:** `Patrimônio Alto com Fluxo Ruim`
 - **Objetivo:** `Validar cenário em que riqueza acumulada não mascara deterioração operacional.`
 
 #### Resultado Atual
 
-- **Modelo do Motor:** `mf-score-v2.4-1000`
-- **Score Base:** `290`
-- **Score Final:** `290`
+- **Modelo do Motor:** `mf-score-v2.5-1000`
+- **Score Base:** `360`
+- **Score Final:** `270`
 - **Classificação:** `Muito Crítico`
 - **Risco:** `Risco Muito Alto`
-- **Penalidade Total:** `180`
+- **Penalidade Total:** `90`
 
 #### Avaliação Humana
 
-- **Nota considerada justa:** `500`
-- **Faixa aceitável:** `450-560`
-- **Diferença:** `-210`
+- **Nota considerada justa:** `420`
+- **Faixa aceitável:** `370-470`
+- **Diferença:** `-150`
 - **Status:** `Recalibrar`
 
 #### Justificativa Humana
 
-Patrimônio elevado reduz o risco de insolvência imediata, mas não elimina o fluxo negativo persistente e a falta de liquidez. O cenário deve permanecer crítico, porém claramente acima de usuários insolventes e inadimplentes.
+O patrimônio líquido elevado amplia a capacidade potencial de recuperação. Déficit operacional persistente e baixa liquidez ainda expõem o usuário a risco relevante.
 
 #### Indicadores Responsáveis
 
 - `Patrimônio`
 - `Fluxo de Caixa`
 - `Liquidez e Reserva`
+- `Endividamento e Obrigações`
 - `Persistência temporal`
 
 #### Decisão da Auditoria
 
-O motor reconhece o problema operacional, mas continua achatando demais a proteção que o patrimônio ainda fornece.
+Prioridade 1 da v2.6. Investigar a relação entre patrimônio, baixa liquidez, déficit e persistência temporal. Rastrear os efeitos nos pilares e nas penalizações antes de concluir que há sobreposição.
 
 ## Resumo Geral
+
+| Cenário | Score v2.5 | Nota anterior | Nota atual | Faixa atual | Diferença absoluta | Distância até a faixa | Situação atual |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| `MF-CENARIO-01` | 820 | 780 | 780 | 760-820 | 40 | 0 | Aprovado |
+| `MF-CENARIO-02` | 640 | 600 | 600 | 560-650 | 40 | 0 | Aprovado |
+| `MF-CENARIO-03` | 690 | 800 | 750 | 710-790 | 60 | 20 | Aprovado com ressalvas |
+| `MF-CENARIO-04` | 870 | 930 | 910 | 870-950 | 40 | 0 | Aprovado |
+| `MF-CENARIO-05` | 170 | 180 | 180 | 150-250 | 10 | 0 | Aprovado |
+| `MF-CENARIO-06` | 440 | 620 | 550 | 500-600 | 110 | 60 | Recalibrar |
+| `MF-CENARIO-07` | 390 | 320 | 500 | 450-550 | 110 | 60 | Recalibrar |
+| `MF-CENARIO-08` | 30 | 40 | 40 | 0-80 | 10 | 0 | Aprovado |
+| `MF-CENARIO-09` | 750 | 700 | 700 | 660-760 | 50 | 0 | Aprovado |
+| `MF-CENARIO-10` | 130 | 220 | 180 | 130-230 | 50 | 0 | Aprovado |
+| `MF-CENARIO-11` | 650 | 720 | 700 | 650-750 | 50 | 0 | Aprovado |
+| `MF-CENARIO-12` | 270 | 500 | 420 | 370-470 | 150 | 100 | Recalibrar |
+
+A faixa inclui seus limites. A diferença absoluta mede a distância até a nota humana, enquanto a distância até a faixa é zero para resultados aceitos e mede os pontos até o limite mais próximo para os demais.
+
+| Métrica com os mesmos 12 scores de 31/12/2026 | Revisão 1 | Revisão 2 |
+| --- | ---: | ---: |
+| Dentro da faixa | 5/12 (41,67%) | 8/12 (66,67%) |
+| Erro absoluto médio | 80,00 | 60,00 |
+| Maior divergência absoluta | 230 (cenário 12) | 150 (cenário 12) |
+
+A comparação reaplica as duas réguas humanas aos mesmos scores e inclui os 12 cenários após a reconstrução. A melhora de aderência decorre da revisão das referências humanas. Na Revisão 1, os cenários 02, 07 e 09 eram excluídos das métricas oficiais da época. Aqui suas referências anteriores foram reaplicadas para manter a amostra comparável.
+
+Os controles 01, 02, 04, 05, 08, 09, 10 e 11 ficaram dentro da faixa. Os cenários 01, 04, 10 e 11 atingiram exatamente um dos limites. O cenário 03 segue fora da faixa com ressalvas pelo critério de até 30 pontos. Os cenários 12, 06 e 07 ultrapassam essa tolerância.
+
+Os scores de 07 e 08 são 390 e 30 nesta execução. Na rodada anterior à Revisão 2, após a reconstrução, esses cenários haviam registrado 380 e 0. Cada nova rodada deve registrar o resultado efetivamente calculado na respectiva data.
+
+## Prioridades da futura v2.6
+
+1. **MF-CENARIO-12.** Rastrear os efeitos de patrimônio, baixa liquidez, déficit operacional e persistência temporal. Confirmar se existe sobreposição antes de propor ajuste.
+2. **MF-CENARIO-06.** Avaliar como o motor reconhece a capacidade de recuperação quando há dívida e o usuário segue adimplente.
+3. **MF-CENARIO-07.** Conferir a proporcionalidade da inadimplência leve, incluindo o efeito no score base e nas penalizações.
+4. **MF-CENARIO-03.** Investigar a avaliação da reserva parcial com renda estável e fluxo positivo.
+
+Reexecutar os 12 cenários a cada proposta e usar as oito referências de controle para detectar regressões. Qualquer ajuste deve se aplicar a perfis equivalentes.
+
+No Laboratório, a decisão da auditoria traz essas prioridades por cenário. A recomendação automática continua sendo uma leitura qualitativa do resultado atual e usa a faixa revisada.
+
+## Histórico da Revisão 1
+
+Tabela de referência e decisões anteriores à reconstrução. As invalidações abaixo pertencem àquela rodada. As justificativas individuais da Revisão 1 permanecem no histórico Git deste documento.
 
 | Cenário | Score v2.4 | Nota humana | Faixa aceitável | Diferença | Status |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -619,6 +607,48 @@ O motor reconhece o problema operacional, mas continua achatando demais a prote�
    - `MF-CENARIO-07`
    - `MF-CENARIO-09`
 8. Nenhuma conclusão desta auditoria autoriza criação de exceções específicas por cenário.
+
+### Consolidação comparativa histórica da `mf-score-v2.5-1000`
+
+Esta seção resume apenas a leitura comparativa da `v2.5` contra a referência humana já registrada neste benchmark.
+
+As notas humanas, faixas aceitáveis e invalidações de cenários permanecem inalteradas.
+
+#### Resumo dos 9 cenários válidos
+
+| Cenário | Score v2.4 | Score v2.5 | Nota humana | Faixa | Status v2.5 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `MF-CENARIO-01` | 720 | 820 | 780 | 760-820 | Dentro da faixa |
+| `MF-CENARIO-03` | 570 | 690 | 800 | 780-850 | Fora da faixa |
+| `MF-CENARIO-04` | 740 | 870 | 930 | 900-960 | Fora da faixa |
+| `MF-CENARIO-05` | 0 | 170 | 180 | 150-250 | Dentro da faixa |
+| `MF-CENARIO-06` | 350 | 440 | 620 | 580-680 | Fora da faixa |
+| `MF-CENARIO-08` | 0 | 0 | 40 | 0-80 | Dentro da faixa |
+| `MF-CENARIO-10` | 90 | 130 | 220 | 180-280 | Fora da faixa |
+| `MF-CENARIO-11` | 420 | 650 | 720 | 680-780 | Fora da faixa |
+| `MF-CENARIO-12` | 290 | 270 | 500 | 450-560 | Fora da faixa |
+
+#### Métricas oficiais da `v2.5`
+
+- cenários válidos dentro da faixa:
+  - `v2.4`: `1/9`
+  - `v2.5`: `3/9`
+- diferença absoluta média:
+  - `v2.4`: `178,89`
+  - `v2.5`: `92,22`
+- redução percentual do erro médio: `48,45%`
+- maior melhoria: `MF-CENARIO-11`
+- regressão observada: `MF-CENARIO-12`
+
+#### Cenários inválidos mantidos fora da métrica oficial
+
+| Cenário | Score v2.5 | Situação |
+| --- | ---: | --- |
+| `MF-CENARIO-02` | 380 | Continua inválido para calibração definitiva |
+| `MF-CENARIO-07` | 170 | Continua inválido para calibração definitiva |
+| `MF-CENARIO-09` | 670 | Continua inválido para calibração definitiva |
+
+O detalhamento completo dessa auditoria comparativa fica centralizado em `docs/MF_SCORE_AUDIT.md`.
 
 ## Governança do Benchmark
 

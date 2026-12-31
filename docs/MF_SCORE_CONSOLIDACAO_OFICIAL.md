@@ -1,5 +1,7 @@
 # MF Score — Consolidação Oficial de Direção
 
+> A [Revisão 2 do Benchmark Humano](MF_SCORE_BENCHMARK.md) contém a rodada vigente de validação e as prioridades futuras de calibração, mantendo a direção conceitual registrada aqui.
+
 Este documento consolida a posição oficial do projeto após a leitura conjunta de:
 
 - `docs/MF_Score_Framework_Definitivo.md`
