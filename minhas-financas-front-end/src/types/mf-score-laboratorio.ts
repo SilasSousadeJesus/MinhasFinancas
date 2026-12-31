@@ -1,3 +1,9 @@
+export interface LinhaConsolidadoMfScoreLaboratorio {
+  usuario: UsuarioMfScoreLaboratorio;
+  detalhe: MfScoreLaboratorioDetalhe | null;
+  erro: string | null;
+}
+
 export interface UsuarioMfScoreLaboratorio {
   usuarioId: string;
   nome: string;

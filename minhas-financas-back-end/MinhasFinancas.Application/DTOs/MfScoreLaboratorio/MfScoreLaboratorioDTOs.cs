@@ -1,5 +1,8 @@
 namespace MinhasFinancas.Application.DTOs.MfScoreLaboratorio
 {
+    public record LinhaConsolidadoMfScoreLaboratorioDTO(
+        UsuarioMfScoreLaboratorioDTO Usuario, MfScoreLaboratorioDetalheDTO? Detalhe, string? Erro);
+
     public class UsuarioMfScoreLaboratorioDTO
     {
         public string UsuarioId { get; set; } = string.Empty;

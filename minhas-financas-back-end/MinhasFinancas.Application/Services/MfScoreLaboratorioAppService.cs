@@ -1,6 +1,7 @@
 using MinhasFinancas.Application.DTOs.MfScore;
 using MinhasFinancas.Application.DTOs.MfScoreLaboratorio;
 using MinhasFinancas.Application.Interfaces;
+using MinhasFinancas.CrossCutting.Reports;
 using MinhasFinancas.CrossCutting.Util.Enum;
 using MinhasFinancas.Domain.Entities;
 using MinhasFinancas.Domain.Services.AnaliseFinanceira.Enums;
@@ -16,17 +17,20 @@ namespace MinhasFinancas.Application.Services
         private readonly IMfScoreCalculoAppService _mfScoreCalculoAppService;
         private readonly IGeradorBaseSimulacaoMfScoreService _geradorBaseSimulacaoMfScoreService;
         private readonly IBenchmarkMfScoreService _benchmarkMfScoreService;
+        private readonly IExcelReport<MfScoreLaboratorioExcelDados> _relatorio;
 
         public MfScoreLaboratorioAppService(
             IUsuarioRepository usuarioRepository,
             IMfScoreCalculoAppService mfScoreCalculoAppService,
             IGeradorBaseSimulacaoMfScoreService geradorBaseSimulacaoMfScoreService,
-            IBenchmarkMfScoreService benchmarkMfScoreService)
+            IBenchmarkMfScoreService benchmarkMfScoreService,
+            IExcelReport<MfScoreLaboratorioExcelDados> relatorio)
         {
             _usuarioRepository = usuarioRepository;
             _mfScoreCalculoAppService = mfScoreCalculoAppService;
             _geradorBaseSimulacaoMfScoreService = geradorBaseSimulacaoMfScoreService;
             _benchmarkMfScoreService = benchmarkMfScoreService;
+            _relatorio = relatorio;
         }
 
         public async Task<RetornoGenerico> BuscarUsuariosAsync()
@@ -82,6 +86,50 @@ namespace MinhasFinancas.Application.Services
             catch (Exception ex)
             {
                 return CriarErro(ex, "Não foi possível calcular o MF Score do usuário selecionado.");
+            }
+        }
+
+        public async Task<RetornoGenerico> BuscarConsolidadoAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                var usuarios = await _usuarioRepository.BuscarUsuariosParaLaboratorioAsync();
+                var linhas = new List<LinhaConsolidadoMfScoreLaboratorioDTO>();
+                // O contexto do EF Core é compartilhado nesta requisição.
+                foreach (var usuario in usuarios.OrderBy(x => x.CodigoCenarioSimulacao).ThenBy(x => x.Nome).ThenBy(x => x.Id))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var retorno = await BuscarScoreUsuarioAsync(usuario.Id);
+                    linhas.Add(new(MapearUsuario(usuario), (object?)retorno.Dados as MfScoreLaboratorioDetalheDTO,
+                        retorno.Sucesso ? null : retorno.MensagemUsuario));
+                }
+
+                return new RetornoGenerico(true, "", "Consolidado carregado.", HttpStatusCode.OK, linhas);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return CriarErro(ex, "Não foi possível carregar o consolidado do MF Score.");
+            }
+        }
+
+        public async Task<RetornoGenerico> ExportarConsolidadoAsync(bool markdown, CancellationToken cancellationToken)
+        {
+            var consolidado = await BuscarConsolidadoAsync(cancellationToken);
+            if (!consolidado.Sucesso)
+                return consolidado;
+
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var linhas = (IReadOnlyList<LinhaConsolidadoMfScoreLaboratorioDTO>)consolidado.Dados;
+                var arquivo = markdown
+                    ? MfScoreLaboratorioMarkdown.Gerar(linhas)
+                    : _relatorio.Gerar(MfScoreLaboratorioExcelMapeador.Mapear(linhas));
+                return new RetornoGenerico(true, "", "Planilha gerada.", HttpStatusCode.OK, arquivo);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return CriarErro(ex, "Não foi possível gerar o arquivo do Laboratório.");
             }
         }
 

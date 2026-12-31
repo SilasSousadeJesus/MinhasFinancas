@@ -46,6 +46,8 @@ O `Laboratório do MF Score` agora também suporta a `Base Oficial de Simulaçã
 
 O `Laboratório do MF Score` agora também expõe uma seção de `Análise de Calibração`, construída sem alterar o algoritmo do motor. Essa seção cruza automaticamente o cenário sintético aberto com `docs/MF_SCORE_BENCHMARK.md` e explica nota esperada, faixa aceitável, diferença, leitura por pilar, principais indicadores negativos e positivos e um diagnóstico qualitativo para orientar a próxima calibração.
 
+O card **Consolidado do Laboratório** analisa usuários reais e sintéticos em lote com o mesmo serviço do painel individual. Os endpoints de consolidado e exportação exigem autenticação e ambiente de desenvolvimento. O Excel agrupa dados por assunto e o Markdown reúne a rodada em um arquivo com rótulos no lugar dos nomes dos usuários reais.
+
 `docs/MF_SCORE_AUDIT.md` deixou de ser apenas um resumo e passou a ser o documento oficial de governança técnica do Motor Financeiro, registrando cobertura, limitações conhecidas, achados de auditoria e dívida técnica.
 
 `docs/MF_SCORE_CONSOLIDACAO_OFICIAL.md` registra a decisão oficial mais recente sobre a direção do `MF Score`, separando framework conceitual, propostas matemáticas e escopo aprovado para a próxima implementação.

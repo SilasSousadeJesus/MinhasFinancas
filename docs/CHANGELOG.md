@@ -2,6 +2,10 @@
 
 Registrar aqui apenas mudancas relevantes do sistema.
 
+## 30/12/2026
+
+- O Laboratório do MF Score ganhou uma tabela consolidada e exportações Excel e Markdown com o detalhamento de usuários reais e sintéticos, disponíveis em desenvolvimento com autenticação.
+
 ## 03/09/2026
 
 - Adicionada a importação de lançamentos por planilha Excel na tela de lançamentos.

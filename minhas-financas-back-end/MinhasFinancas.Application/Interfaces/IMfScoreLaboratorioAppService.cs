@@ -11,6 +11,8 @@ namespace MinhasFinancas.Application.Interfaces
     {
         Task<RetornoGenerico> BuscarUsuariosAsync();
         Task<RetornoGenerico> BuscarScoreUsuarioAsync(string usuarioId);
+        Task<RetornoGenerico> BuscarConsolidadoAsync(CancellationToken cancellationToken);
+        Task<RetornoGenerico> ExportarConsolidadoAsync(bool markdown, CancellationToken cancellationToken);
         Task<RetornoGenerico> GerarBaseSimulacaoAsync();
         Task<RetornoGenerico> LimparBaseSimulacaoAsync();
     }

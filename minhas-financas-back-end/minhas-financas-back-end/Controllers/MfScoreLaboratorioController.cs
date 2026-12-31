@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MinhasFinancas.Application.Interfaces;
+using MinhasFinancas.CrossCutting.Reports;
 
 namespace minhas_financas_back_end.Controllers
 {
@@ -10,10 +11,12 @@ namespace minhas_financas_back_end.Controllers
     public class MfScoreLaboratorioController : ControllerBase
     {
         private readonly IMfScoreLaboratorioAppService _appService;
+        private readonly IWebHostEnvironment _ambiente;
 
-        public MfScoreLaboratorioController(IMfScoreLaboratorioAppService appService)
+        public MfScoreLaboratorioController(IMfScoreLaboratorioAppService appService, IWebHostEnvironment ambiente)
         {
             _appService = appService;
+            _ambiente = ambiente;
         }
 
         [HttpGet("Usuarios")]
@@ -28,6 +31,32 @@ namespace minhas_financas_back_end.Controllers
         {
             var retorno = await _appService.BuscarScoreUsuarioAsync(usuarioId);
             return StatusCode((int)retorno.HttpStatusCode, retorno);
+        }
+
+        [Authorize]
+        [HttpGet("Consolidado")]
+        public async Task<IActionResult> BuscarConsolidado(CancellationToken cancellationToken)
+        {
+            if (!_ambiente.IsDevelopment())
+                return NotFound();
+
+            var retorno = await _appService.BuscarConsolidadoAsync(cancellationToken);
+            return StatusCode((int)retorno.HttpStatusCode, retorno);
+        }
+
+        [Authorize]
+        [HttpGet("Consolidado/{formato:regex(^(Excel|Markdown)$)}")]
+        public async Task<IActionResult> ExportarConsolidado(string formato, CancellationToken cancellationToken)
+        {
+            if (!_ambiente.IsDevelopment())
+                return NotFound();
+
+            var markdown = string.Equals(formato, "Markdown", StringComparison.OrdinalIgnoreCase);
+            var retorno = await _appService.ExportarConsolidadoAsync(markdown, cancellationToken);
+            if (!retorno.Sucesso || (object?)retorno.Dados is not ArquivoRelatorioDTO arquivo)
+                return StatusCode((int)retorno.HttpStatusCode, retorno);
+
+            return File(arquivo.Conteudo, arquivo.ContentType, arquivo.NomeArquivo);
         }
 
         [HttpPost("GerarBaseSimulacao")]

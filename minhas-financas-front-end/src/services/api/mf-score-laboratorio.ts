@@ -1,10 +1,23 @@
-import { apiRequest } from "./http";
+import { apiRequest, downloadRequest } from "./http";
 import {
   MfScoreLaboratorioDetalhe,
+  LinhaConsolidadoMfScoreLaboratorio,
   ResultadoGeracaoBaseSimulacaoMfScore,
   ResultadoLimpezaBaseSimulacaoMfScore,
   UsuarioMfScoreLaboratorio,
 } from "@/types/mf-score-laboratorio";
+
+export function buscarConsolidadoMfScoreLaboratorio(token: string, signal: AbortSignal) {
+  return apiRequest<LinhaConsolidadoMfScoreLaboratorio[]>("/MfScoreLaboratorio/Consolidado", {
+    method: "GET",
+    token,
+    signal,
+  });
+}
+
+export function exportarConsolidadoMfScoreLaboratorio(formato: "excel" | "markdown", token: string, signal: AbortSignal) {
+  return downloadRequest(`/MfScoreLaboratorio/Consolidado/${formato}`, { method: "GET", token, signal });
+}
 
 export function listarUsuariosMfScoreLaboratorio(token: string) {
   return apiRequest<UsuarioMfScoreLaboratorio[]>("/MfScoreLaboratorio/Usuarios", {
