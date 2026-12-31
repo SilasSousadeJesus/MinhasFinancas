@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Registrada a auditoria global de sensibilidade da v2.6, com 5.940 casos de contexto, 1.200 comparações de pesos e propostas experimentais para as inversões e a data de quitação.
+
 - Oficializada a versão `mf-score-v2.6-1000` com calibração gradual da pressão futura, da inadimplência e da cobertura de reserva, além da penalidade patrimonial condicionada a superávit sustentado. A Revisão 2 passou de 8/12 para 10/12 cenários dentro da faixa e de 60,00 para 44,17 pontos de erro absoluto médio.
 
 - Registrada a investigação causal da etapa 1 da futura v2.6, com reprodução dos 12 cenários, contrafactuais em memória e quatro propostas numéricas para validação futura.

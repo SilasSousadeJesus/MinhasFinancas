@@ -350,7 +350,7 @@ A IA apenas comunica o conhecimento produzido por esse motor.
 **Sprint `mf-score-v2.5` concluída:**
 
 - Revisão 2 do [Benchmark Humano](MF_SCORE_BENCHMARK.md) oficializada em 31/12/2026 com os 12 cenários válidos.
-- `mf-score-v2.6-1000` oficializada após a [calibração e validação](MF_SCORE_AUDIT.md#v26--calibração-numérica-e-validação-final). A Revisão 2 registra 10/12 cenários dentro da faixa, com acompanhamento residual de 06 e 12.
+- `mf-score-v2.6-1000` oficializada após a [calibração e validação](MF_SCORE_AUDIT.md#v26--calibração-numérica-e-validação-final). A Revisão 2 registra 10/12 cenários dentro da faixa, com acompanhamento residual de 06 e 12. As condições para homologação final estão na [auditoria global de sensibilidade](MF_SCORE_AUDIT.md#auditoria-global-de-sensibilidade--31122026).
 
 - recalibração numérica executada em quatro blocos: `Liquidez e Reserva`, `Fluxo de Caixa`, `Endividamento e Obrigações` e penalizações
 - melhoria de `1/12` para `4/12` cenários dentro da faixa aceitável do benchmark
