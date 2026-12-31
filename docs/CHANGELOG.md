@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Implantada a estrutura SDD completa do AI Config Model, com mapa operacional, bootstrap, guias, preferências locais e templates. O [registro da implantação](../.sdd/features/2026-12-31-implantacao-sdd/RECORD.md) documenta o levantamento e a validação.
+
 - Concluído o cadastro de lançamentos por texto com interpretação estruturada, revisão editável, prévia de parcelas e confirmação protegida contra reenvio. O usuário confirmou o funcionamento da funcionalidade em teste manual.
 
 - Oficializada no código a versão `mf-score-v2.7-1000`, com as seis correções matemáticas validadas. O job mensal grava novos snapshots com corte no último dia da competência encerrada, sem duplicar ou alterar registros anteriores. A implantação permanece pendente.

@@ -1,2 +1,17 @@
 temp-perfil-fix-build/
 temp-build-*/
+
+# Preferências locais do SDD. O README compartilhado documenta o formato.
+/.sdd/local/*
+!/.sdd/local/README.md
+
+# Arquivos locais de ambiente e saídas comuns de ferramentas.
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+Thumbs.db

@@ -1,19 +1,47 @@
 # Contrato de execução
 
-## Leitura proporcional
+Este contrato vale para o trabalho assistido por IA no Minhas Finanças, qualquer que seja a ferramenta.
 
-A sequência de entrada em [AGENTS.md](../AGENTS.md) é percorrida uma vez por tarefa. Remissões servem para localizar informações. Prefira buscas dirigidas e saídas resumidas. Faça um levantamento amplo quando o mapa estiver materialmente desatualizado.
+## 1. Contexto antes de ação
 
-## Escopo e autorização
+Percorra a leitura de entrada de [AGENTS.md](../AGENTS.md) uma vez por tarefa. Leia este contrato, o [brief](PROJECT-BRIEF.md) e o [mapa](MAP.md), seguidos dos arquivos de [preferências locais](local/README.md). Para assunto especializado, use somente o [guia aplicável](knowledge/README.md) e as fontes que a tarefa exigir. Remissões servem para localizar a informação, sem reiniciar a sequência.
 
-Um pedido explícito de implementação autoriza as edições necessárias ao escopo. Compartilhe um plano curto na conversa quando ele ajudar a alinhar trabalho e validação. Esclareça ambiguidades materiais e solicite autorização para ações fora do escopo.
+O usuário pode editar o brief a qualquer momento. A intenção de produto registrada ali é fonte primária e prevalece sobre inferências do código.
 
-Ações destrutivas, migrações, alterações em dados reais, publicação e intervenções em produção exigem autorização apropriada. Identifique o alvo e o impacto antes de executá-las. Confira a branch e preserve alterações locais.
+## 2. Precedência de instruções
 
-Instruções explícitas do usuário para a tarefa prevalecem sobre preferências do template, respeitadas as regras da plataforma. Consulte preferências locais somente quando relevantes. Elas não devem conter segredos nem conceder permissões. Evite expor credenciais ou dados financeiros em comandos, logs e documentação.
+1. Segurança, leis, instruções da plataforma e instruções e autorizações explícitas do usuário.
+2. Este contrato e os arquivos versionados que regem o trabalho, inclusive as [regras permanentes](../PROJECT_RULES.md).
+3. O brief como fonte da intenção de produto.
+4. Preferências locais em `.sdd/local/`.
+5. Inferências do código e da conversa.
 
-## Evidência e continuidade
+Preferências locais preenchem escolhas em aberto e respeitam os requisitos do contrato. Mantenha segredos fora desses arquivos.
 
-Valide de modo proporcional à alteração e registre apenas resultados observados. Informe verificações pendentes. Distinga comportamento oficial, experimentos e planos futuros.
+## 3. Gatilho de escrita
 
-Use o diff, a fonte responsável pelo assunto e o [changelog](../docs/CHANGELOG.md) para registrar mudanças relevantes. Crie planos ou registros separados apenas quando a tarefa precisar deles. Atualize o ponto de retomada no mapa técnico quando mudar o estado ou a próxima atividade confirmada.
+Antes de criar, editar, mover ou apagar arquivos, apresente um plano conciso com escopo, arquivos esperados, validação e riscos relevantes. Aguarde aprovação explícita antes de escrever. Se o pedido já autorizar expressamente a execução de um escopo definido após a apresentação do plano, apresente-o e prossiga dentro dessa autorização. Uma autorização de execução no escopo não autoriza ações de alto risco por si só.
+
+Perguntas e investigações somente de leitura dispensam plano. Esclareça ambiguidades materiais antes de executar a ação que depende delas. Confira a branch e preserve alterações locais.
+
+## 4. Segurança e ações de alto risco
+
+Exija autorização expressa antes de executar migrations, alterar dados reais, remover arquivos, acessar ou revelar segredos, operar produção, publicar versões, acionar serviços externos ou contornar revisão, testes e controles existentes. Para ação com impacto irreversível, explique alvo, impacto e possibilidade de reversão antes de pedir autorização. Preserve credenciais e dados financeiros em comandos, logs e documentos.
+
+## 5. Artefatos de demanda
+
+Para mudança relevante, use `.sdd/features/<AAAA-MM-DD>-<slug>/`. Após a aprovação e antes da implementação, grave o [PLAN.md](features/template/PLAN.md) com problema, escopo, rastreabilidade, execução, validação e riscos. Depois da execução, preencha o [RECORD.md](features/template/RECORD.md) com o que mudou, verificações executadas, decisões, desvios e pendências. Registre apenas resultados observados.
+
+Atualize a fonte responsável, o [changelog](../docs/CHANGELOG.md) quando aplicável e o [ponto de retomada](../AI_CONTEXT.md) quando mudar o estado ou a próxima atividade confirmada.
+
+## 6. Validação
+
+Use os comandos do [mapa](MAP.md) e do guia do módulo. Valide proporcionalmente à mudança e explique verificações aplicáveis que ficaram pendentes. Use o diff e a intenção registrada ao revisar.
+
+## 7. Decisões e lacunas
+
+- **Evidência** — fato observado em arquivo, comando, teste ou fonte identificada.
+- **Hipótese** — interpretação a confirmar, sem efeito de regra vigente.
+- **PENDENTE** — informação que depende do usuário ou de outra fonte ainda indisponível.
+
+Distinga comportamento oficial, evidência histórica e propostas experimentais.

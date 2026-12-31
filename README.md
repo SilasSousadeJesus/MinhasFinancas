@@ -77,6 +77,16 @@ A documentação detalhada do projeto está na pasta [`docs/`](docs).
 - [ROADMAP.md](docs/ROADMAP.md): evolução planejada do produto.
 - [CHANGELOG.md](docs/CHANGELOG.md): histórico das implementações já realizadas.
 
+## Trabalho com IA
+
+O [AGENTS.md](AGENTS.md) indica a leitura inicial. O [brief](.sdd/PROJECT-BRIEF.md) registra a intenção de produto e o [mapa](.sdd/MAP.md) localiza módulos, comandos e fontes. O [AI_CONTEXT.md](AI_CONTEXT.md) mantém a retomada técnica. Consulte apenas os [guias](.sdd/knowledge/README.md) pertinentes à tarefa.
+
+Para inicializar ou atualizar o contexto, envie o pedido abaixo à ferramenta de IA.
+
+> Leia e execute `.sdd/commands/bootstrap-project-context.md`. Considere o brief e apresente evidências, hipóteses, lacunas e plano de preenchimento antes de editar.
+
+Para uma mudança relevante, descreva objetivo, escopo e critérios de validação. Revise e aprove o plano antes da escrita. A demanda usa `.sdd/features/<AAAA-MM-DD>-<slug>/`, com o [plano](.sdd/features/template/PLAN.md) antes da implementação e o [registro](.sdd/features/template/RECORD.md) depois da validação. Veja o [contrato](.sdd/EXECUTION-CONTRACT.md), o [guia de adoção](docs/ai-config-model-report.md) e as [preferências locais](.sdd/local/README.md).
+
 ## Status do Projeto
 
 O projeto está em desenvolvimento ativo.

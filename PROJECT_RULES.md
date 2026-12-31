@@ -124,10 +124,11 @@ Não registrar roadmap, histórico de funcionalidades ou changelog neste documen
 
 ## Manutenção com IA
 
-- Antes de implementar, siga a orientação de leitura de [AGENTS.md](AGENTS.md). Consulte o resumo e o mapa do contexto técnico e as seções destas regras pertinentes à tarefa.
+- Antes de implementar, siga a entrada SDD de [AGENTS.md](AGENTS.md). Use o [mapa operacional](.sdd/MAP.md) para localizar fontes e comandos, o [AI_CONTEXT.md](AI_CONTEXT.md) para retomada e os trechos pertinentes destas regras.
+- Siga o [contrato de execução](.sdd/EXECUTION-CONTRACT.md) para o gatilho de escrita, a aprovação do plano e os artefatos de demandas relevantes. Use o [bootstrap](.sdd/commands/bootstrap-project-context.md) para inicializar ou atualizar um mapa materialmente desatualizado.
 - Ao evoluir a inteligência do sistema, revisar primeiro a implementação já existente antes de criar novas classes, serviços, modelos ou cálculos.
 - Consolidar e completar a arquitetura atual sempre que possível, evitando duplicação desnecessária.
-- Ao alterar arquitetura, fluxo técnico, infraestrutura ou padrão estrutural, avaliar atualização do `AI_CONTEXT.md`.
+- Ao alterar arquitetura, fluxo técnico, infraestrutura ou padrão estrutural, avalie o impacto no mapa operacional e no contexto técnico.
 - Ao surgir nova regra permanente de desenvolvimento, atualizar `PROJECT_RULES.md`.
 - Ao final de cada implementação, informar se a documentação foi atualizada.
 

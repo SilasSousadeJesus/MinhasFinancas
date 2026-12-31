@@ -2,6 +2,8 @@
 
 ## Resumo e retomada
 
+**Fluxo de trabalho com IA.** O SDD foi implantado em 31/12/2026. Use o [mapa operacional](.sdd/MAP.md) para módulos, comandos e fontes por tarefa, e o [registro da implantação](.sdd/features/2026-12-31-implantacao-sdd/RECORD.md) para verificar a adoção. Este documento mantém a retomada e os detalhes técnicos.
+
 Backend ASP.NET Core separado em API, Application, Domain, Infra e CrossCutting. Frontend em Next.js, React e TypeScript. MySQL é o banco oficial, com EF Core e Pomelo. Consulte o [README](README.md) para execução local.
 
 O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as seis correções matemáticas validadas e habilita snapshots mensais com corte no último dia da competência encerrada. A [auditoria](docs/MF_SCORE_AUDIT.md) registra zero inversões em 1.224 pares observados, dez cenários na faixa, oito controles preservados e erro médio de 45 pontos.
@@ -9,27 +11,6 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 **Próxima atividade do MF Score.** Validar a implantação em homologação isolada com MySQL e storage do Hangfire. O código foi oficializado na branch de trabalho, sem implantação ou recálculo histórico. Os comandos e os limites dos testes estão em [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md).
 
 **Lançamentos por texto.** A tela de Lançamentos interpreta uma operação com saída estruturada, oferece revisão no formulário e confirma pelo cadastro existente. Para retomar a entrega, consulte o [guia de módulos](docs/MODULE_GUIDE.md) e o [fluxo da IA](docs/AI_DESIGN.md). A implementação foi concluída e o usuário confirmou o funcionamento em teste manual. Os 28 testes da funcionalidade passaram com IA simulada e SQLite isolado. Os builds do backend e do frontend passaram. A suíte completa teve uma falha no benchmark do MF Score, reproduzida também na versão anterior às alterações. A conferência com o provedor real e MySQL fica para homologação.
-
-## Mapa de conhecimento
-
-| Assunto | Fonte | Quando consultar |
-| --- | --- | --- |
-| Desenvolvimento | [PROJECT_RULES.md](PROJECT_RULES.md) | Regras permanentes aplicáveis à mudança. |
-| Prioridades | [ROADMAP.md](docs/ROADMAP.md) | Entregas previstas e estado das fases. Confirme entregas no código, nos testes ou no changelog. |
-| Produto | [PRODUCT_VISION.md](docs/PRODUCT_VISION.md) | Propósito, princípios e decisões de produto. |
-| Módulos | [MODULE_GUIDE.md](docs/MODULE_GUIDE.md) | Comportamento das telas e efeitos entre módulos. |
-| Domínio | [DOMAIN_GLOSSARY.md](docs/DOMAIN_GLOSSARY.md) | Terminologia e distinções de negócio. |
-| Assistente | [ASSISTANT_VISION.md](docs/ASSISTANT_VISION.md) | Papel do assistente e direção de produto. |
-| Integração de IA | [AI_DESIGN.md](docs/AI_DESIGN.md) | Contexto enviado, prompts, responsabilidades e limites. |
-| Indicadores | [INDICADORES_FINANCEIROS.md](docs/INDICADORES_FINANCEIROS.md) | Fórmulas, classificações e papel dos indicadores vigentes. |
-| Motor do MF Score | [MF_SCORE.md](docs/MF_SCORE.md) | Versão, arquitetura, cálculo e penalizações oficiais. |
-| Validação do MF Score | [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md) | Critérios e casos de regressão. |
-| Referência humana | [MF_SCORE_BENCHMARK.md](docs/MF_SCORE_BENCHMARK.md) | Notas e faixas vigentes, com resultados por rodada. |
-| Evidência do MF Score | [MF_SCORE_AUDIT.md](docs/MF_SCORE_AUDIT.md) | Métricas, contrafactuais, limitações e resultados de candidatas. Consulte a rodada relevante. |
-| Decisões de calibração | [MF_SCORE_CONSOLIDACAO_OFICIAL.md](docs/MF_SCORE_CONSOLIDACAO_OFICIAL.md) e [MF_SCORE_REVIEW.md](docs/MF_SCORE_REVIEW.md) | Motivos e escopo das decisões. Confira a versão e a etapa antes de tratar uma proposta como implementada. |
-| Apoio à calibração | [MF_SCORE_CALIBRATION_CONTEXT.md](docs/MF_SCORE_CALIBRATION_CONTEXT.md) | Contexto auxiliar para análise e propostas. |
-| Histórico | [CHANGELOG.md](docs/CHANGELOG.md) | Entregas por data e contexto de rodadas anteriores. |
-| Navegação | [Índice da documentação](docs/README.md) | Outras referências do projeto. |
 
 ## Referência técnica detalhada
 
