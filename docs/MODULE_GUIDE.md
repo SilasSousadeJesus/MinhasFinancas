@@ -228,6 +228,12 @@ Executar tarefas recorrentes de infraestrutura sem depender de um processo separ
 - exporta os resultados filtrados para Excel
 - gerencia parcelamentos em lote a partir de qualquer parcela vinculada ao grupo
 
+### Lançamento por texto
+
+Em **Lançamentos**, selecione **Descreva seu lançamento**, escreva uma receita, despesa ou compra no cartão e clique em **Interpretar**. Revise a descrição, as datas, o valor, o status e os vínculos no formulário. Preencha os campos pendentes e clique em **Confirmar lançamento**. Se houver mais de uma operação, envie cada uma em uma mensagem própria.
+
+Para uma compra parcelada, informe o valor total ou deixe explícito o valor de cada parcela. A prévia mostra o cartão, o total, os valores das parcelas e o primeiro vencimento calculado pelo sistema. A alteração dos dados recalcula a prévia. Categorias preenchidas pela interpretação aparecem como sugestões. O botão **Novo lançamento** continua disponível para cadastro manual.
+
 ### Dados gerados ou mantidos
 - receitas
 - despesas

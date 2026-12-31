@@ -8,6 +8,7 @@ namespace MinhasFinancas.Infra.IA.Modelos
         public string PromptCompleto { get; set; } = string.Empty;
         public string ModeloSugerido { get; set; } = string.Empty;
         public string VersaoPrompt { get; set; } = string.Empty;
+        public System.Text.Json.JsonElement? EsquemaRespostaJson { get; set; }
         public decimal Temperatura { get; set; }
     }
 }

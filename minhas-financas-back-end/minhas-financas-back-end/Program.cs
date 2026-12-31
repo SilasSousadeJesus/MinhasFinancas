@@ -96,7 +96,11 @@ namespace minhas_financas_back_end
             builder.Services.AddScoped<ICategoriaAppService, CategoriaAppService>();
             builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 
-            builder.Services.AddScoped<ILancamentoAppService, LancamentoAppService>();
+            builder.Services.AddScoped<LancamentoAppService>();
+            builder.Services.AddScoped<ILancamentoAppService>(sp => sp.GetRequiredService<LancamentoAppService>());
+            builder.Services.AddScoped<LancamentoPorTextoAppService>();
+            builder.Services.AddDataProtection();
+            builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddScoped<ILancamentoRepository, LancamentoRepository>();
             builder.Services.AddScoped<ICalculadorIndicadorFinanceiro, EconomiaMensalIndicador>();
             builder.Services.AddScoped<ICalculadorIndicadorFinanceiro, PercentualEconomiaIndicador>();

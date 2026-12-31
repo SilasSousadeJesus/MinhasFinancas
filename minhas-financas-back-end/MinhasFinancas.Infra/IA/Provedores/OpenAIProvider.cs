@@ -75,7 +75,7 @@ namespace MinhasFinancas.Infra.IA.Provedores
                     using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                     attemptCts.CancelAfter(timeout);
 
-                    using var requestMessage = CriarRequestMessage(modelo, promptTruncado);
+                    using var requestMessage = CriarRequestMessage(modelo, promptTruncado, requisicao);
                     using var response = await _httpClient.SendAsync(
                         requestMessage,
                         HttpCompletionOption.ResponseHeadersRead,
@@ -389,14 +389,28 @@ namespace MinhasFinancas.Infra.IA.Provedores
                 precoSaidaPorMilhaoTokensUsd: _configuracao.OutputPricePerMillionTokens);
         }
 
-        private HttpRequestMessage CriarRequestMessage(string modelo, string promptCompleto)
+        private HttpRequestMessage CriarRequestMessage(string modelo, string promptCompleto, RequisicaoIA requisicao)
         {
-            var payload = new
+            var payload = new Dictionary<string, object>
             {
-                model = modelo,
-                input = promptCompleto,
-                max_output_tokens = _configuracao.MaxTokens
+                ["model"] = modelo,
+                ["input"] = promptCompleto,
+                ["max_output_tokens"] = _configuracao.MaxTokens
             };
+            if (requisicao.EsquemaRespostaJson is JsonElement esquemaResposta)
+            {
+                payload["instructions"] = requisicao.PromptSistema;
+                payload["text"] = new
+                {
+                    format = new
+                    {
+                        type = "json_schema",
+                        name = "extracao_estruturada",
+                        strict = true,
+                        schema = esquemaResposta
+                    }
+                };
+            }
 
             var request = new HttpRequestMessage(HttpMethod.Post, "responses");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuracao.ApiKey);

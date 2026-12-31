@@ -22,7 +22,7 @@ export interface CadastrarLancamentoPayload {
   valor: number;
   descricao: string;
   observacao: string;
-  dataVencimento: string;
+  dataVencimento?: string;
   dataLancamento: string;
   dataEfetivacao: string | null;
   statusLancamento: number;

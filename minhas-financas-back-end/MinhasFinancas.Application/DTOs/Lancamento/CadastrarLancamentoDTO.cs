@@ -1,5 +1,4 @@
 ﻿using MinhasFinancas.CrossCutting.Util.Enum;
-using MinhasFinancas.Domain.Entities;
 
 namespace MinhasFinancas.Application.DTOs.Lancamento
 {
@@ -11,11 +10,31 @@ namespace MinhasFinancas.Application.DTOs.Lancamento
         public DateTime DataVencimento { get; set; }
         public DateTime DataLancamento { get; set; }
         public DateTime? DataEfetivacao { get; set; }
-        public EnumStatusLancamento StatusLancamento { get; set; } = EnumStatusLancamento.Pendente;
-        public EnumTipoFrequenciaLancamento FrequenciaLancamento { get; set; }
+
+        private EnumStatusLancamento? _statusLancamento;
+        private EnumTipoFrequenciaLancamento? _frequenciaLancamento;
+        private EnumTipoLancamento? _tipo;
+
+        internal bool PossuiClassificacaoInicial =>
+            _statusLancamento.HasValue && _frequenciaLancamento.HasValue && _tipo.HasValue;
+
+        public EnumStatusLancamento StatusLancamento
+        {
+            get => _statusLancamento ?? EnumStatusLancamento.Pendente;
+            set => _statusLancamento = value;
+        }
+        public EnumTipoFrequenciaLancamento FrequenciaLancamento
+        {
+            get => _frequenciaLancamento ?? EnumTipoFrequenciaLancamento.Pontual;
+            set => _frequenciaLancamento = value;
+        }
         public int? QuantidadeParcelas { get; set; }
         public int? NumeroDiaUtil { get; set; }
-        public EnumTipoLancamento Tipo { get; set; }
+        public EnumTipoLancamento Tipo
+        {
+            get => _tipo.GetValueOrDefault();
+            set => _tipo = value;
+        }
         public EnumVinculoLancamento Vinculo { get; set; }
         public Guid? ContaId { get; set; } = Guid.Empty;
         public Guid? CartaoId { get; set; } = Guid.Empty;
