@@ -8,6 +8,8 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Próxima atividade do MF Score.** Validar a implantação em homologação isolada com MySQL e storage do Hangfire. O código foi oficializado na branch de trabalho, sem implantação ou recálculo histórico. Os comandos e os limites dos testes estão em [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md).
 
+**Lançamentos por texto.** A tela de Lançamentos interpreta uma operação com saída estruturada, oferece revisão no formulário e confirma pelo cadastro existente. Para retomar a entrega, consulte o [guia de módulos](docs/MODULE_GUIDE.md) e o [fluxo da IA](docs/AI_DESIGN.md). A implementação foi concluída e o usuário confirmou o funcionamento em teste manual. Os 28 testes da funcionalidade passaram com IA simulada e SQLite isolado. Os builds do backend e do frontend passaram. A suíte completa teve uma falha no benchmark do MF Score, reproduzida também na versão anterior às alterações. A conferência com o provedor real e MySQL fica para homologação.
+
 ## Mapa de conhecimento
 
 | Assunto | Fonte | Quando consultar |

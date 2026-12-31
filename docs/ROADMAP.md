@@ -413,6 +413,8 @@ Permitir testar cenários futuros antes da decisão, usando o Motor Financeiro j
 - efetivaÃ§Ã£o rÃ¡pida de receitas e despesas
 - lanÃ§amentos Ãºnicos, parcelados, fixos e por dia Ãºtil
 
+- lançamentos por texto, com revisão editável e confirmação para uma receita, despesa ou compra parcelada no cartão por mensagem
+
 ### Leitura financeira
 
 - dashboard

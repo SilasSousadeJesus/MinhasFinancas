@@ -777,7 +777,13 @@ export function LancamentosManager() {
                     ciclo iniciado no modal de novo lançamento.
                   </CardDescription>
                 </div>
-                <NovoLancamentoModal onCreated={carregarLancamentos} />
+                <div className="flex flex-wrap gap-2">
+                  <NovoLancamentoModal porTexto onCreated={() => {
+                    setSuccessMessage("Lançamento cadastrado.");
+                    void carregarLancamentos();
+                  }} />
+                  <NovoLancamentoModal onCreated={carregarLancamentos} />
+                </div>
               </div>
             </CardHeader>
           </Card>
@@ -818,7 +824,7 @@ export function LancamentosManager() {
           ) : null}
 
           {successMessage ? (
-            <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
+            <div role="status" className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
               {successMessage}
             </div>
           ) : null}

@@ -127,3 +127,38 @@ export interface EditarParcelamentoEmLotePayload {
   dataInicialParcelamento: string;
   alterarParcelasEfetivadas: boolean;
 }
+
+export interface OpcaoVinculoLancamento {
+  id: string;
+  nome: string;
+}
+
+export interface PropostaLancamento {
+  textoOriginal: string;
+  chaveConfirmacao: string;
+  tipo: number | null;
+  descricao: string | null;
+  valorTotal: number | null;
+  parcelado: boolean | null;
+  quantidadeParcelas: number | null;
+  dataLancamento: string | null;
+  dataVencimento: string | null;
+  dataEfetivacao: string | null;
+  statusLancamento: number | null;
+  cartaoMencionado: string | null;
+  contaMencionada: string | null;
+  opcoesCartao: OpcaoVinculoLancamento[];
+  opcoesConta: OpcaoVinculoLancamento[];
+  categoriaSugeridaId: string | null;
+  categoriaSugerida: string | null;
+  usaCartao: boolean;
+  usaConta: boolean;
+  pendencias: string[];
+}
+
+export interface PreviaLancamento {
+  valorTotal: number;
+  cartao: string | null;
+  primeiroVencimento: string;
+  parcelas: { numero: number; valor: number; vencimento: string }[];
+}

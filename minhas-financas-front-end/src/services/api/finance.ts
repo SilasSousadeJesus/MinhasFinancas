@@ -1,3 +1,4 @@
+import { PreviaLancamento, PropostaLancamento } from "@/types/lancamentos";
 import {
   CadastrarLancamentoPayload,
   CartaoResumo,
@@ -27,10 +28,41 @@ export function buscarCategorias(usuarioId: string, token: string) {
   });
 }
 
-export function cadastrarLancamento(payload: CadastrarLancamentoPayload, token: string) {
+export function cadastrarLancamento(
+  payload: CadastrarLancamentoPayload,
+  token: string,
+  chaveConfirmacao?: string
+) {
   return apiRequest<null>("/Lancamento/CadastrarLancamento", {
     method: "POST",
     token,
+    headers: chaveConfirmacao ? { "X-Confirmacao-Lancamento": chaveConfirmacao } : undefined,
     body: JSON.stringify(payload),
+  });
+}
+
+
+export function interpretarLancamento(texto: string, token: string, signal: AbortSignal) {
+  return apiRequest<PropostaLancamento>("/Lancamento/InterpretarTexto", {
+    method: "POST",
+    token,
+    signal,
+    body: JSON.stringify({ texto }),
+  });
+}
+
+export function preverLancamento(
+  payload: string,
+  chaveConfirmacao: string,
+  token: string,
+  signal: AbortSignal
+) {
+  return apiRequest<PreviaLancamento>("/Lancamento/PreverLancamentoPorTexto", {
+    method: "POST",
+    token,
+    headers: { "X-Confirmacao-Lancamento": chaveConfirmacao },
+    signal,
+    body: payload,
+    loading: { enabled: false },
   });
 }

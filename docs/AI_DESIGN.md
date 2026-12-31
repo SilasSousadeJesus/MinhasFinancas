@@ -43,6 +43,14 @@ Esse fluxo garante separaÃ§Ã£o entre:
 - interpretaÃ§Ã£o baseada em regras
 - geraÃ§Ã£o textual por IA
 
+## Lançamentos por linguagem natural
+
+- `POST /api/Lancamento/InterpretarTexto` envia ao provedor configurado somente o texto da operação e as instruções de extração. A Responses API retorna JSON com esquema estrito. A aplicação valida o contrato e rejeita mensagens com múltiplas operações, hipóteses e operações fora do escopo.
+- A aplicação resolve nomes no cadastro do usuário autenticado, identifica sugestões de categoria e mantém ausentes os campos que precisam de revisão. Datas relativas usam o relógio local do backend. Datas absolutas extraídas precisam incluir o ano e aparecer na mensagem.
+- `POST /api/Lancamento/PreverLancamentoPorTexto` revalida o formulário editado e executa o gerador de lançamentos em memória. O primeiro vencimento no crédito usa os dias do cartão. Compras na data de fechamento passam ao ciclo seguinte, e dias acima do fim do mês são ajustados ao último dia desse mês. As parcelas seguintes usam a programação mensal já aplicada no cadastro.
+- A confirmação usa `POST /api/Lancamento/CadastrarLancamento` com o cabeçalho `X-Confirmacao-Lancamento`. A chave é protegida pela API, vinculada ao titular e válida por duas horas. O servidor revalida o vínculo, o status e as datas, confere o vencimento revisado e grava todas as parcelas na mesma operação. A chave primária do lançamento ou da primeira parcela impede duplicação da mesma confirmação. Em instalações com várias instâncias, o chaveiro do ASP.NET Core Data Protection precisa ser compartilhado.
+- A entrada aceita até mil caracteres e o parcelamento aceita de duas a 120 parcelas. O teste automatizado substitui o provedor de IA e usa um banco SQLite isolado.
+
 ## Responsabilidades
 
 ### Backend
