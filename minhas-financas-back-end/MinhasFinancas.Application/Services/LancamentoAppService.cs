@@ -858,14 +858,7 @@ namespace MinhasFinancas.Application.Services
                     await AplicarImpactosFinanceirosSeNecessarioAsync(lancamento);
                 }
 
-                if (lancamentos.Count == 1)
-                {
-                    await _lancamentoRepository.CadastrarElementoAsync(lancamentos[0]);
-                }
-                else
-                {
-                    await _lancamentoRepository.CadastrarElementosAsync(lancamentos);
-                }
+                await PersistirLancamentosAsync(lancamentos);
 
                 retorno.Sucesso = true;
                 retorno.HttpStatusCode = HttpStatusCode.OK;
@@ -889,10 +882,42 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
-        private List<Lancamento> GerarLancamentosProgramados(CadastrarLancamentoDTO elementoDTO)
+        internal async Task<bool> CadastroPorTextoExisteAsync(string usuarioId, Guid id) =>
+            await _lancamentoRepository.BuscarUmElementoAsync(usuarioId, id) is not null
+            || (await _lancamentoRepository.BuscarPorGrupoParcelamentoAsync(usuarioId, id)).Count > 0;
+
+        internal async Task PersistirCadastroPorTextoAsync(
+            string usuarioId, Guid id, List<Lancamento> lancamentos)
+        {
+            // A chave primária protege inclusive reenvios concorrentes em instâncias diferentes.
+            lancamentos[0].Id = id;
+            if (lancamentos.Count > 1)
+            {
+                foreach (var parcela in lancamentos)
+                    parcela.GrupoParcelamentoId = id;
+            }
+
+            try
+            {
+                await PersistirLancamentosAsync(lancamentos);
+            }
+            catch (DbUpdateException)
+            {
+                if (!await CadastroPorTextoExisteAsync(usuarioId, id))
+                    throw;
+            }
+        }
+
+        private Task PersistirLancamentosAsync(List<Lancamento> lancamentos) =>
+            lancamentos.Count == 1
+                ? _lancamentoRepository.CadastrarElementoAsync(lancamentos[0])
+                : _lancamentoRepository.CadastrarElementosAsync(lancamentos);
+
+        internal List<Lancamento> GerarLancamentosProgramados(CadastrarLancamentoDTO elementoDTO, bool porTexto = false)
         {
             ValidarRecorrencia(elementoDTO);
-            PrepararCadastroInicial(elementoDTO);
+            if (!porTexto)
+                PrepararCadastroInicial(elementoDTO);
 
             return elementoDTO.FrequenciaLancamento switch
             {
@@ -1033,6 +1058,7 @@ namespace MinhasFinancas.Application.Services
             lancamento.Valor = valor ?? elementoDTO.Valor;
             lancamento.DataVencimento = elementoDTO.DataVencimento.AddMonths(mesesParaAdicionar);
             lancamento.DataLancamento = elementoDTO.DataLancamento;
+            ValidarStatusLancamento(lancamento);
 
             return lancamento;
         }

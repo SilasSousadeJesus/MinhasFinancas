@@ -4,6 +4,8 @@ using MinhasFinancas.Application.DTOs.Lancamento;
 using MinhasFinancas.Application.Interfaces;
 using MinhasFinancas.CrossCutting.Reports;
 using System.Globalization;
+using System.Security.Claims;
+using MinhasFinancas.Application.Services;
 
 namespace MinhasFinancas.API.Controllers
 {
@@ -19,9 +21,19 @@ namespace MinhasFinancas.API.Controllers
         }
         [Authorize]
         [HttpPost("CadastrarLancamento")]
-        public async Task<IActionResult> CadastrarCartao([FromBody] CadastrarLancamentoDTO cadastrarLancamento)
+        public async Task<IActionResult> CadastrarCartao(
+            [FromBody] CadastrarLancamentoDTO cadastrarLancamento,
+            [FromServices] LancamentoPorTextoAppService porTexto,
+            [FromHeader(Name = "X-Confirmacao-Lancamento")] string? chave = null)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            if (chave is not null)
+            {
+                var usuarioId = UsuarioAutenticado();
+                if (usuarioId is null) return Unauthorized();
+                return Responder(await porTexto.PrepararAsync(usuarioId, chave, cadastrarLancamento, confirmar: true));
+            }
 
             var dados = await _appService.CadastrarElementoAsync(cadastrarLancamento);
 
@@ -39,6 +51,36 @@ namespace MinhasFinancas.API.Controllers
 
             return Ok(dados);
         }
+        [Authorize]
+        [HttpPost("InterpretarTexto")]
+        public async Task<IActionResult> InterpretarTexto(
+            [FromBody] InterpretarLancamentoDTO dto,
+            [FromServices] LancamentoPorTextoAppService porTexto,
+            CancellationToken cancellationToken)
+        {
+            var usuarioId = UsuarioAutenticado();
+            if (usuarioId is null) return Unauthorized();
+            return Responder(await porTexto.InterpretarAsync(usuarioId, dto.Texto, cancellationToken));
+        }
+
+        [Authorize]
+        [HttpPost("PreverLancamentoPorTexto")]
+        public async Task<IActionResult> PreverLancamentoPorTexto(
+            [FromBody] CadastrarLancamentoDTO dto,
+            [FromServices] LancamentoPorTextoAppService porTexto,
+            [FromHeader(Name = "X-Confirmacao-Lancamento")] string chave)
+        {
+            var usuarioId = UsuarioAutenticado();
+            if (usuarioId is null) return Unauthorized();
+            return Responder(await porTexto.PrepararAsync(usuarioId, chave, dto, confirmar: false));
+        }
+
+        private string? UsuarioAutenticado() =>
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
+        private IActionResult Responder(RetornoGenerico retorno) =>
+            StatusCode((int)retorno.HttpStatusCode, retorno);
+
         [Authorize]
         [HttpGet("BuscarTodosOsLancamento/{usuarioId}")]
         public async Task<IActionResult> BuscarTodosOsCartoes([FromRoute] string usuarioId, [FromQuery] FiltroListagemLancamentoDTO filtro)

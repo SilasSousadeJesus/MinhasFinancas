@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Adicionado cadastro de lançamentos por texto com interpretação estruturada, revisão editável, prévia de parcelas e confirmação protegida contra reenvio.
+
 - Oficializada no código a versão `mf-score-v2.7-1000`, com as seis correções matemáticas validadas. O job mensal grava novos snapshots com corte no último dia da competência encerrada, sem duplicar ou alterar registros anteriores. A implantação permanece pendente.
 
 - Revisada a apresentação da candidata do MF Score: prazo indisponível de formação de reserva sem sentinela numérico nas exportações, indicadores não calculáveis sem classificação visual e referência histórica separada do cálculo atual do Laboratório. A v2.6 permanece oficial.
