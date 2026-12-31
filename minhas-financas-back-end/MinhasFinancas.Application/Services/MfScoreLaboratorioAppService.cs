@@ -201,7 +201,7 @@ namespace MinhasFinancas.Application.Services
             return new MfScoreLaboratorioDetalheDTO
             {
                 Usuario = MapearUsuario(usuario),
-                VersaoModelo = MfScoreCalculoAppService.VersaoModeloAtual,
+                VersaoModelo = mfScore.VersaoModelo,
                 MfScoreBase = mfScore.PontuacaoBase,
                 MfScoreFinal = mfScore.PontuacaoFinal,
                 Classificacao = mfScore.Classificacao,
@@ -246,6 +246,8 @@ namespace MinhasFinancas.Application.Services
                 Codigo = indicador.Codigo.ToString(),
                 Nome = indicador.Nome,
                 ValorAtual = indicador.ValorAtual,
+                ValorAtualNaoCalculavel = indicador.ValorAtualNaoCalculavel,
+                ValorAtualTexto = indicador.ValorAtualTexto,
                 ValorIdeal = indicador.ValorIdeal,
                 Percentual = indicador.Percentual,
                 ValorObrigacoesPrevistas = indicador.ValorObrigacoesPrevistas,
@@ -338,6 +340,13 @@ namespace MinhasFinancas.Application.Services
             Usuario usuario,
             ResultadoCalculoMfScoreInternoDTO calculo)
         {
+            if (calculo.ContextoComplementar.PossuiDadosEssenciaisInsuficientes)
+                return new AnaliseCalibracaoMfScoreLaboratorioDTO
+                {
+                    Disponivel = false,
+                    Mensagem = "Dados essenciais insuficientes para comparar a pontuação com o benchmark."
+                };
+
             if (!usuario.EhUsuarioSintetico || string.IsNullOrWhiteSpace(usuario.CodigoCenarioSimulacao))
             {
                 return new AnaliseCalibracaoMfScoreLaboratorioDTO
@@ -399,6 +408,9 @@ namespace MinhasFinancas.Application.Services
             {
                 observacoes.Add("O motor identificou dados essenciais insuficientes para uma leitura totalmente confiável.");
             }
+
+            if (contexto.PossuiQuitacaoSemData)
+                observacoes.Add("Há despesas pagas sem data de efetivação. Esses pagamentos não comprovam atraso nem cura na data de referência.");
 
             if (!contexto.PerfilFinanceiroBasicoCompleto)
             {
@@ -511,7 +523,8 @@ namespace MinhasFinancas.Application.Services
             IReadOnlyCollection<PilarMfScoreFinanceiro> pilares)
         {
             return indicadores
-                .Where(indicador => indicador.Status == StatusIndicadorFinanceiro.Excelente || indicador.Status == StatusIndicadorFinanceiro.Bom)
+                .Where(indicador => !indicador.ValorAtualNaoCalculavel
+                    && indicador.Status is StatusIndicadorFinanceiro.Excelente or StatusIndicadorFinanceiro.Bom)
                 .OrderByDescending(indicador => ObterPesoStatusPositivo(indicador.Status))
                 .ThenByDescending(indicador => ObterNotaPilar(indicador.Codigo, pilares))
                 .ThenByDescending(indicador => Math.Abs(indicador.Percentual))

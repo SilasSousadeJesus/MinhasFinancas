@@ -12,7 +12,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
         {
             var dataReferencia = contexto.DataReferencia.Date;
             var mesAtual = new DateTime(dataReferencia.Year, dataReferencia.Month, 1);
-            var lancamentos = contexto.Lancamentos
+            var lancamentos = LerLancamentosNaReferencia(contexto.Lancamentos, dataReferencia)
                 .Where(x => x.StatusLancamento != EnumStatusLancamento.Cancelado)
                 .ToList();
 
@@ -52,6 +52,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 QuantidadeCompromissosCancelados = avaliacaoCompromissos.QuantidadeCancelados,
                 NotaCompromissosFinanceiros = avaliacaoCompromissos.Nota,
                 PossuiCuraRecenteInadimplencia = avaliacaoHistoricoAtrasos.PossuiCuraRecente,
+                PossuiQuitacaoSemData = lancamentos.Any(x => x.Tipo == EnumTipoLancamento.Despesa &&
+                    x.StatusLancamento == EnumStatusLancamento.Pago && !x.DataEfetivacao.HasValue),
                 QuantidadeOcorrenciasAtrasoRecente = avaliacaoHistoricoAtrasos.QuantidadeOcorrencias,
                 QuantidadeMesesComOcorrenciaAtrasoRecente = avaliacaoHistoricoAtrasos.QuantidadeMesesDistintos,
                 PossuiDadosEssenciaisInsuficientes =
@@ -59,6 +61,19 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                     (!contexto.Ativos.Any() && !contexto.Passivos.Any()),
                 HistoricoPontuacoesFinais = historicoPontuacoesFinais?.ToList() ?? []
             };
+        }
+
+        internal static IEnumerable<Lancamento> LerLancamentosNaReferencia(
+            IEnumerable<Lancamento> lancamentos, DateTime dataReferencia)
+        {
+            foreach (var lancamento in lancamentos)
+            {
+                yield return lancamento.Tipo == EnumTipoLancamento.Despesa &&
+                    lancamento.StatusLancamento == EnumStatusLancamento.Pago &&
+                    lancamento.DataEfetivacao?.Date > dataReferencia.Date
+                    ? lancamento.CopiarComoPendente()
+                    : lancamento;
+            }
         }
 
         public static AvaliacaoInadimplenciaMfScoreFinanceiro AvaliarInadimplencia(
@@ -256,7 +271,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                     x.StatusLancamento == EnumStatusLancamento.Pago &&
                     x.DataEfetivacao.HasValue &&
                     x.DataEfetivacao.Value.Date > x.DataVencimento.Date &&
-                    x.DataEfetivacao.Value.Date >= janelaCura)
+                    x.DataEfetivacao.Value.Date >= janelaCura &&
+                    x.DataEfetivacao.Value.Date <= dataReferencia)
                 .ToList();
 
             var referenciasMensais = pendentesEmAtraso

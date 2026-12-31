@@ -12,7 +12,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             int mesesConsecutivosFluxoNegativo,
             bool possuiInadimplencia,
             decimal coberturaReservaEmMeses = 0m,
-            bool possuiSuperavitMensal = false)
+            bool possuiSuperavitMensal = false,
+            bool possuiBaseReserva = true)
         {
             var scoreReservaFormada = InterpolarCrescente(
                 percentualReservaFormada,
@@ -58,6 +59,12 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             else if (percentualReservaFormada <= 0m && possuiCapacidadeFormacaoReserva && scoreCapacidade >= 75m)
             {
                 nota = Math.Max(nota, 50m);
+            }
+
+            if (possuiCapacidadeFormacaoReserva && possuiBaseReserva)
+            {
+                var pisoFormacaoRapida = InterpolarCrescente(scoreCapacidade, (65m, 0m), (75m, 50m));
+                nota = Math.Max(nota, pisoFormacaoRapida);
             }
 
             if (!possuiCapacidadeFormacaoReserva && percentualReservaFormada < 25m)
@@ -108,7 +115,9 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 (40m, 100m));
 
             var scoreRelacaoMeta = relacaoEconomiaMeta <= 0m
-                ? (percentualEconomiaAtual > 0m ? 70m : 30m)
+                ? percentualEconomiaAtual < 0m
+                    ? InterpolarCrescente(percentualEconomiaAtual, (-40m, 0m), (-25m, 30m))
+                    : percentualEconomiaAtual > 0m ? 70m : 30m
                 : percentualEconomiaAtual < 0m
                     ? 10m
                     : InterpolarCrescente(
@@ -193,6 +202,28 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             bool possuiInadimplencia,
             bool possuiFluxoNegativoAtual,
             decimal patrimonioLiquidoAtual)
+        {
+            decimal Calcular(decimal exposicao) => CalcularNotaEndividamentoSemEnvelope(
+                exposicao, comprometimentoFuturo30Dias, pressao90Dias, pressao180Dias, pressao365Dias,
+                possuiInadimplencia, possuiFluxoNegativoAtual, patrimonioLiquidoAtual);
+
+            var nota = Calcular(exposicaoPassivosAtual);
+            if (!possuiInadimplencia)
+            {
+                // Cruzar um marco de exposição não pode devolver pontos retirados pelo teto.
+                if (exposicaoPassivosAtual > 5m)
+                    nota = Math.Min(nota, Calcular(5m));
+                if (exposicaoPassivosAtual > 25m)
+                    nota = Math.Min(nota, Calcular(25m));
+            }
+
+            return NormalizarNota(nota);
+        }
+
+        private static decimal CalcularNotaEndividamentoSemEnvelope(
+            decimal exposicaoPassivosAtual, decimal comprometimentoFuturo30Dias, decimal pressao90Dias,
+            decimal pressao180Dias, decimal pressao365Dias, bool possuiInadimplencia,
+            bool possuiFluxoNegativoAtual, decimal patrimonioLiquidoAtual)
         {
             var scoreExposicaoPassivos = InterpolarDecrescente(
                 exposicaoPassivosAtual,
@@ -307,7 +338,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 nota = Math.Min(nota, 30m);
             }
 
-            return NormalizarNota(nota);
+            return nota;
         }
 
         internal static decimal CalcularGravidadeAtraso(ContextoComplementarMfScoreFinanceiro? contexto)

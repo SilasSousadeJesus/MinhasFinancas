@@ -1,12 +1,22 @@
 # MF Score Validation
 
+## Testes integrados da v2.7
+
+Na raiz do repositório, execute:
+
+```powershell
+dotnet test minhas-financas-back-end/MinhasFinancas.Testes/MinhasFinancas.Testes.csproj -c Release
+```
+
+A suíte usa data fixa e dados sintéticos. O host HTTP verifica versão, avisos, exportações e ausência de escrita no histórico. O método real do job usa o motor integrado e um repositório de teste para validar corte, idempotência e preservação de snapshots. Os 12 resultados são conferidos no corte de 31/12/2026 em SQLite em memória, com a massa reproduzida pelo gerador oficial. Não exige MySQL ou agendador. Consulte os limites no [relatório de auditoria](MF_SCORE_AUDIT.md).
+
 O [refinamento experimental](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026) compara as seis correções isoladas e os três pacotes. Na próxima revisão, verificar também a largura dos platôs de Endividamento e a grade cruzada de exposição, pressão e patrimônio.
 
 A continuidade experimental de 31/12/2026 preservou o benchmark vigente. Para reproduzir a próxima revisão, confira no [relatório](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) os pares adjacentes de renda, reserva, exposição, patrimônio e data de quitação, além dos dez cenários dentro da faixa.
 
 Para homologação após a v2.6, use também a [auditoria global de sensibilidade](MF_SCORE_AUDIT.md#auditoria-global-de-sensibilidade--31122026). Ela registra a grade de fronteiras, a comparação de pesos e as inversões a cobrir, além dos 12 resultados do benchmark.
 
-> A referência atual é a [Revisão 2](MF_SCORE_BENCHMARK.md), com 12 cenários válidos. A v2.6 atingiu 10/12 dentro da faixa. O [relatório de auditoria](MF_SCORE_AUDIT.md) registra os testes de fronteira, as oito referências de controle preservadas e os dois casos residuais (06 e 12).
+> A referência humana continua sendo a [Revisão 2](MF_SCORE_BENCHMARK.md), com 12 cenários válidos. A v2.7 preserva 10/12 dentro da faixa. O [relatório de auditoria](MF_SCORE_AUDIT.md) registra os testes de fronteira, as oito referências de controle preservadas e os dois casos residuais (06 e 12).
 
 Este documento registra como validamos se o `MF Score` continua coerente ao longo do tempo.
 

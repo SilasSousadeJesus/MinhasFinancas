@@ -39,11 +39,7 @@ function formatarValorIndicador(valor: number, formato: number) {
   }
 
   if (formato === FORMATO_MESES) {
-    if (valor >= 999) {
-      return "Não projetável no ritmo atual";
-    }
-
-    return `${valor.toFixed(1)} mes(es)`;
+    return `${valor.toFixed(1)} meses`;
   }
 
   return new Intl.NumberFormat("pt-BR", {
@@ -209,10 +205,17 @@ export function SaudeFinanceiraManager() {
           <Card>
             <CardHeader>
               <CardTitle>MF Score</CardTitle>
-              <CardDescription>Modelo oficial de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção.</CardDescription>
+              <CardDescription>
+                Modelo de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção.
+                {saudeFinanceira?.resumo.mfScore.versaoModelo && ` Modelo: ${saudeFinanceira.resumo.mfScore.versaoModelo}.`}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
+              {saudeFinanceira?.resumo.mfScore.dadosEssenciaisInsuficientes ? (
+                <p role="status" className="rounded-xl border p-4 text-sm">
+                  {saudeFinanceira.resumo.mfScore.descricao}
+                </p>
+              ) : <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-2xl border border-border/70 bg-background/70 p-6">
                   <p className="text-sm text-muted-foreground">Pontuação base e final</p>
                   <p className="mt-2 text-5xl font-bold tracking-tight">
@@ -242,7 +245,7 @@ export function SaudeFinanceiraManager() {
                       "O score interpreta o risco financeiro pessoal a partir de fluxo de caixa, liquidez, obrigações, patrimônio e planejamento."}
                   </p>
                 </div>
-              </div>
+              </div>}
 
               <div className="rounded-2xl border border-border/70 bg-background/70 p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -309,7 +312,11 @@ export function SaudeFinanceiraManager() {
                 <CardHeader className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <CardTitle className="text-base leading-snug">{indicador.nome}</CardTitle>
-                    <Badge variant={obterVariantBadge(indicador.status)}>{obterTextoStatus(indicador.status)}</Badge>
+                    {indicador.valorAtualNaoCalculavel ? (
+                      <Badge variant="outline">Sem classificação</Badge>
+                    ) : (
+                      <Badge variant={obterVariantBadge(indicador.status)}>{obterTextoStatus(indicador.status)}</Badge>
+                    )}
                   </div>
                   <CardDescription>{indicador.descricao}</CardDescription>
                 </CardHeader>
@@ -317,7 +324,7 @@ export function SaudeFinanceiraManager() {
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">Valor atual</p>
                     <p className="text-2xl font-semibold">
-                      {formatarValorIndicador(indicador.valorAtual, indicador.formato)}
+                      {indicador.valorAtualNaoCalculavel ? "Não calculável" : indicador.valorAtualTexto ?? formatarValorIndicador(indicador.valorAtual, indicador.formato)}
                     </p>
                   </div>
 
@@ -330,7 +337,9 @@ export function SaudeFinanceiraManager() {
                     </div>
                     <div className="rounded-lg border border-border/60 bg-background/70 p-3">
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">Progresso</p>
-                      <p className="mt-1 font-medium">{indicador.percentual.toFixed(1)}%</p>
+                      <p className="mt-1 font-medium">
+                        {indicador.valorAtualNaoCalculavel ? "Não calculável" : `${indicador.percentual.toFixed(1)}%`}
+                      </p>
                     </div>
                   </div>
 
@@ -359,10 +368,8 @@ export function SaudeFinanceiraManager() {
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-muted-foreground">Comprometimento calculado</span>
                           <span className="font-medium">
-                            {formatarValorIndicador(
-                              indicador.percentualComprometimento ?? 0,
-                              FORMATO_PERCENTUAL
-                            )}
+                            {indicador.percentualComprometimento == null ? "Não calculável" :
+                              formatarValorIndicador(indicador.percentualComprometimento, FORMATO_PERCENTUAL)}
                           </span>
                         </div>
                       </div>

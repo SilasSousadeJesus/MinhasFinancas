@@ -23,6 +23,49 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 .OrderBy(indicador => indicador.Codigo)
                 .ToList();
 
+            IndicadorFinanceiro MarcarNaoCalculavel(CodigoIndicadorFinanceiro codigo, string motivo, decimal? entradaCurva = null)
+            {
+                var indicador = BuscarIndicador(indicadores, codigo);
+                indicador.ValorAtualNaoCalculavel = true;
+                indicador.ValorAtualTexto = null;
+                indicador.ValorAtual = 0m;
+                indicador.Percentual = 0m;
+                indicador.EntradaCurva = entradaCurva;
+                indicador.Observacao = motivo;
+                return indicador;
+            }
+
+            if (dadosReferencia.ReceitaMensalAtual <= 0m)
+            {
+                const string motivo = "Percentual não calculável sem receita positiva registrada na competência.";
+                var possuiDespesas = dadosReferencia.DespesaMensalAtual > 0m;
+                var economia = MarcarNaoCalculavel(CodigoIndicadorFinanceiro.PercentualEconomia, motivo, possuiDespesas ? -40m : null);
+                var comprometimento = MarcarNaoCalculavel(CodigoIndicadorFinanceiro.ComprometimentoRenda, motivo, possuiDespesas ? 150m : null);
+                if (possuiDespesas)
+                {
+                    economia.Status = StatusIndicadorFinanceiro.Critico;
+                    comprometimento.Status = StatusIndicadorFinanceiro.Critico;
+                }
+            }
+            if (dadosReferencia.TotalAtivos <= 0m)
+                MarcarNaoCalculavel(CodigoIndicadorFinanceiro.Endividamento, "Exposição percentual não calculável sem ativos positivos registrados.",
+                    dadosReferencia.EndividamentoAtual > 0m ? 180m : null);
+
+            foreach (var indicador in indicadores.Where(x => x.ValorReceitaPrevista is <= 0m))
+            {
+                MarcarNaoCalculavel(indicador.Codigo, "Comprometimento não calculável sem receita prevista positiva.",
+                    indicador.ValorAtual);
+                indicador.PercentualComprometimento = null;
+            }
+
+            if (dadosReferencia.ReservaEmergenciaIdealConfigurada <= 0m)
+            {
+                MarcarNaoCalculavel(CodigoIndicadorFinanceiro.CapacidadeFormacaoReserva,
+                    "Prazo não calculável sem uma meta de reserva positiva baseada em despesas.", 999m);
+            }
+            BuscarIndicador(indicadores, CodigoIndicadorFinanceiro.PatrimonioLiquidoAtual).PontoPartidaPatrimonialNeutro =
+                dadosReferencia.PontoPartidaPatrimonialNeutro;
+
             return new PainelIndicadoresFinanceiros
             {
                 EconomiaMensal = BuscarIndicador(indicadores, CodigoIndicadorFinanceiro.EconomiaMensal),
@@ -52,7 +95,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
         private static DadosReferenciaAnaliseFinanceira ConstruirDadosReferencia(ContextoAnaliseFinanceira contexto)
         {
             var dataReferencia = contexto.DataReferencia == default ? DateTime.Today : contexto.DataReferencia.Date;
-            var lancamentosValidos = contexto.Lancamentos
+            var lancamentosValidos = ConstrutorContextoComplementarMfScoreFinanceiro.LerLancamentosNaReferencia(contexto.Lancamentos, dataReferencia)
                 .Where(lancamento => lancamento.StatusLancamento != EnumStatusLancamento.Cancelado)
                 .ToList();
 
@@ -116,7 +159,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
             var comprometimentoRendaAtual = receitaMensalAtual > 0
                 ? (despesaMensalAtual / receitaMensalAtual) * 100m
-                : (despesaMensalAtual > 0 ? 100m : 0m);
+                : 0m;
 
             var obrigacoesFinanceirasFuturas30Dias = CalcularObrigacoesFinanceirasFuturas(lancamentosValidos, dataReferencia, 30);
             var obrigacoesFinanceirasFuturas90Dias = CalcularObrigacoesFinanceirasFuturas(lancamentosValidos, dataReferencia, 90);

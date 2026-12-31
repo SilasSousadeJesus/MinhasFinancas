@@ -4,6 +4,16 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Oficializada no código a versão `mf-score-v2.7-1000`, com as seis correções matemáticas validadas. O job mensal grava novos snapshots com corte no último dia da competência encerrada, sem duplicar ou alterar registros anteriores. A implantação permanece pendente.
+
+- Revisada a apresentação da candidata do MF Score: prazo indisponível de formação de reserva sem sentinela numérico nas exportações, indicadores não calculáveis sem classificação visual e referência histórica separada do cálculo atual do Laboratório. A v2.6 permanece oficial.
+
+- Validada a integração da candidata matemática do MF Score com testes reproduzíveis de API, exportação, regressões e histórico. Ajustados os avisos de identificação, ausência de denominador e dados insuficientes.
+
+- Adaptado o AI Config Model com leitura por tarefa, contrato de execução e brief. O AI_CONTEXT concentra o índice de fontes e a retomada da candidata do MF Score.
+
+- Integrada em branch isolada a candidata matemática refinada do MF Score. A regressão executada no domínio preservou os dez cenários aprovados e eliminou as 59 inversões da grade monitorada. A v2.6 permanece oficial.
+
 - Refinado o pacote matemático experimental do MF Score. A grade passou de duas inversões no pacote anterior para zero no refinado, com dez cenários na faixa. A versão oficial permanece v2.6.
 
 - Reexecutada a auditoria de sensibilidade da v2.6 com 300 contextos adicionais. As variantes de data de quitação e piso patrimonial preservaram os 12 scores; a calibração ampla ficou registrada como hipótese rejeitada. O motor oficial foi mantido.

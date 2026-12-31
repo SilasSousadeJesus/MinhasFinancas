@@ -696,6 +696,7 @@ export function AssistenteFinanceiroManager() {
 
                 <p className="max-w-md text-sm text-muted-foreground">
                   O detalhamento completo dos indicadores e gráficos fica centralizado em Saúde Financeira.
+                  {resumo?.saudeFinanceira.mfScore.versaoModelo && ` Modelo: ${resumo.saudeFinanceira.mfScore.versaoModelo}.`}
                 </p>
               </div>
             </CardHeader>

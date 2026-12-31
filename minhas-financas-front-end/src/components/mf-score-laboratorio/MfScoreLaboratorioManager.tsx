@@ -400,6 +400,11 @@ export function MfScoreLaboratorioManager() {
                   <EstadoVazio texto='Selecione um usuário e clique em "Analisar MF Score" para abrir o laboratório.' />
                 ) : (
                   <div className="space-y-6">
+                    {detalhe.dadosEntrada.possuiDadosEssenciaisInsuficientes && (
+                      <p role="status" className="rounded-xl border p-4 text-sm">
+                        {detalhe.descricao} Os valores abaixo servem para conferência técnica.
+                      </p>
+                    )}
                     <div className="rounded-xl border bg-background px-5 py-5">
                       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                         <div className="space-y-3">
@@ -462,7 +467,7 @@ export function MfScoreLaboratorioManager() {
                                       : "O cenário ficou fora da faixa humana esperada."}
                                   </p>
                                   <p className="text-sm text-muted-foreground">
-                                    O laboratório apenas compara a leitura atual do motor com a referência oficial do benchmark.
+                                    O cálculo atual é comparado com a nota humana. O status histórico pertence à rodada registrada no benchmark.
                                   </p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
@@ -486,15 +491,15 @@ export function MfScoreLaboratorioManager() {
                                 valor={detalhe.analiseCalibracao.benchmark.faixaAceitavelTexto}
                               />
                               <ResumoNumero
-                                titulo="Diferença atual"
+                                titulo="Diferença do cálculo atual"
                                 valor={formatarDiferenca(detalhe.analiseCalibracao.diferencaAtual ?? 0)}
                               />
                               <ResumoNumero
-                                titulo="Diferença registrada"
+                                titulo="Diferença histórica do benchmark"
                                 valor={formatarDiferenca(detalhe.analiseCalibracao.benchmark.diferencaRegistrada)}
                               />
                               <ResumoNumero
-                                titulo="Status do benchmark"
+                                titulo="Status histórico do benchmark"
                                 valor={detalhe.analiseCalibracao.benchmark.status}
                                 variante="texto"
                               />
@@ -614,7 +619,7 @@ export function MfScoreLaboratorioManager() {
                               <CardHeader className="pb-3">
                                 <CardTitle className="text-base">Diagnóstico final</CardTitle>
                                 <CardDescription>
-                                  Parecer automático do laboratório para orientar a próxima rodada de calibração da v2.5.
+                                  Parecer automático do laboratório sobre o cálculo atual, sem alterar a avaliação histórica do benchmark.
                                 </CardDescription>
                               </CardHeader>
                               <CardContent className="space-y-3 text-sm">
@@ -729,15 +734,21 @@ export function MfScoreLaboratorioManager() {
                                 <p className="text-xs text-muted-foreground">
                                   Obrigações: {moeda.format(indicador.valorObrigacoesPrevistas ?? 0)} | Receita:{" "}
                                   {moeda.format(indicador.valorReceitaPrevista ?? 0)} | Comprometimento:{" "}
-                                  {numero.format(indicador.percentualComprometimento ?? 0)}%
+                                  {indicador.percentualComprometimento == null
+                                    ? "Não calculável"
+                                    : `${numero.format(indicador.percentualComprometimento)}%`}
                                 </p>
                               ) : null}
                             </div>
                           </TableCell>
-                          <TableCell>{formatarValorIndicador(indicador, indicador.valorAtual)}</TableCell>
+                          <TableCell>{indicador.valorAtualNaoCalculavel ? "Não calculável" : indicador.valorAtualTexto ?? formatarValorIndicador(indicador, indicador.valorAtual)}</TableCell>
                           <TableCell>{formatarValorIndicador(indicador, indicador.valorIdeal)}</TableCell>
                           <TableCell>
-                            <Badge variant={obterVariantStatusIndicador(indicador.status)}>{formatarStatusIndicador(indicador.status)}</Badge>
+                            {indicador.valorAtualNaoCalculavel ? (
+                              <span className="text-muted-foreground">Sem classificação</span>
+                            ) : (
+                              <Badge variant={obterVariantStatusIndicador(indicador.status)}>{formatarStatusIndicador(indicador.status)}</Badge>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -970,10 +981,6 @@ function formatarValorIndicador(indicador: IndicadorMfScoreLaboratorio, valor: n
     case "Percentual":
       return `${numero.format(valor)}%`;
     case "Meses":
-      if (valor >= 999) {
-        return "Não projetável no ritmo atual";
-      }
-
       return `${numero.format(valor)} meses`;
     default:
       return moeda.format(valor);

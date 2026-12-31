@@ -52,6 +52,8 @@ namespace MinhasFinancas.Application.DTOs.MfScoreLaboratorio
 
     public class IndicadorMfScoreLaboratorioDTO
     {
+        public bool ValorAtualNaoCalculavel { get; set; }
+        public string? ValorAtualTexto { get; set; }
         public string Codigo { get; set; } = string.Empty;
         public string Nome { get; set; } = string.Empty;
         public decimal ValorAtual { get; set; }

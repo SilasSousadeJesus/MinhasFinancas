@@ -1,8 +1,8 @@
 # Indicadores Financeiros Oficiais
 
-Na [auditoria experimental de denominadores zerados](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026), a projeção diagnóstica marca percentuais sem denominador como não calculáveis. Os valores de saturação são insumos da curva candidata. Os indicadores oficiais continuam conforme descritos neste documento.
+Na v2.7, percentuais sem denominador são não calculáveis e não recebem classificação visual. Os valores de saturação são insumos internos das curvas. Sem capacidade de formação de reserva, a apresentação não exibe o sentinela como prazo. Consulte a [auditoria](MF_SCORE_AUDIT.md) para as fronteiras verificadas.
 
-Na v2.6, a cobertura em meses já calculada por **Reserva de Emergência Atual** passou a alimentar o piso progressivo de Liquidez entre um e dois meses, quando há superávit e adimplência. O cálculo, as unidades e as faixas dos indicadores foram preservados. Para os tetos de pressão e atraso e as penalidades na composição do score, consulte [MF_SCORE.md](MF_SCORE.md#versão-vigente-mf-score-v26-1000).
+Na v2.6, a cobertura em meses já calculada por **Reserva de Emergência Atual** passou a alimentar o piso progressivo de Liquidez entre um e dois meses, quando há superávit e adimplência. O cálculo, as unidades e as faixas dos indicadores foram preservados. Para os tetos de pressão e atraso e as penalidades na composição do score, consulte [MF_SCORE.md](MF_SCORE.md).
 
 Este documento registra a referência oficial da camada `AnaliseFinanceira`.
 

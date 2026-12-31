@@ -16,6 +16,14 @@ namespace MinhasFinancas.Domain.Entities
         public DateTime DataVencimento { get; set; }
         public DateTime DataLancamento { get; set; }
         public DateTime? DataEfetivacao { get; set; }
+
+        internal Lancamento CopiarComoPendente()
+        {
+            var copia = (Lancamento)MemberwiseClone();
+            copia.StatusLancamento = EnumStatusLancamento.Pendente;
+            copia.DataEfetivacao = null;
+            return copia;
+        }
         public Guid? GrupoParcelamentoId { get; set; }
         public int? NumeroParcela { get; set; }
         public int? TotalParcelas { get; set; }

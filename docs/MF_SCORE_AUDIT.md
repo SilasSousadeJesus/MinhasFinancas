@@ -1,5 +1,47 @@
 # Auditoria do MF Score
 
+## Adoção da v2.7 no código — 31/12/2026
+
+A branch de trabalho passou a identificar o motor como `mf-score-v2.7-1000` e a gravar snapshots dessa versão no fluxo mensal. Foram adotadas as seis correções da integração descrita abaixo, sem nova calibração. Foi corrigida a divergência de corte do job: o mês anterior já era selecionado, mas avaliado no dia 1 do próprio mês; agora o corte é seu último dia. O agendamento não mudou.
+
+A validação isolada reconstruiu a massa pelo gerador oficial em SQLite em memória e recalculou os 12 resultados esperados em 31/12/2026. O host HTTP conferiu Saúde Financeira, Assistente, Laboratório, Excel e Markdown sem gravar histórico. Duas chamadas ao método real do job, com o motor integrado e repositório de teste, geraram um único snapshot v2.7 para a mesma competência e preservaram os registros v2.5 e v2.6.
+
+O [benchmark](MF_SCORE_BENCHMARK.md) mantém dez cenários na faixa e erro absoluto médio de 45 pontos. O 06 continua em 460, abaixo da faixa de 500–600; o 12 vai de 310 a 300, abaixo de 370–470. Oito controles foram preservados na auditoria anterior. A grade finita registrou zero inversões nos pares monitorados, sem demonstrar monotonicidade universal. Não foi reexecutada nesta adoção.
+
+A validação em memória não comprova concorrência no MySQL nem execução pelo storage real do Hangfire. Não houve implantação, migrations, processamento da base habitual, nem gravação ou atualização de históricos reais.
+
+## Validação integrada da candidata — 31/12/2026
+
+As rotas existentes de Saúde Financeira, Laboratório e exportação foram executadas em um host ASP.NET Core de teste com os controllers, serviços de aplicação e motor reais. A autenticação e os repositórios foram substituídos por dependências sintéticas, e a data de referência foi fixada em 31/12/2026 na fonte de contexto. O startup de produção, o storage do Hangfire e o MySQL habitual ficaram fora do teste.
+
+- A Saúde Financeira identifica a candidata. A API, as telas e as exportações distinguem zero medido de percentual sem denominador, inclusive nos horizontes futuros. O insumo numérico usado pelas fórmulas não mudou.
+- Dados essenciais insuficientes impedem a comparação diagnóstica com o benchmark. A Saúde Financeira mostra a limitação e o Laboratório mantém os valores para conferência. O aviso temporal permanece disponível mesmo quando as duas limitações ocorrem juntas.
+- Foram testadas quitações antes, no dia e depois do corte, quitação sem data, despesa pendente, as fronteiras D−90/D−91 e contagem de reincidência por mês distinto. Os lançamentos originais mantiveram status e data. As exportações Markdown e Excel foram baixadas pelo HTTP de teste e tiveram seu conteúdo conferido.
+- O job real `MfScoreJobs` retornou pelo bloqueio da candidata antes de invocar os repositórios e registrou a mensagem no logger. A rotina de geração oficial foi exercitada separadamente com resultado de cálculo controlado e repositório em memória. Duas chamadas na mesma competência e versão gravaram um único snapshot v2.6 e preservaram o registro v2.5. Esse teste cobre a regra de gravação, sem executar o motor oficial em um segundo checkout ou validar concorrência no MySQL.
+- Os 16 testes passaram, incluindo as regressões das seis correções. A API compilou como dependência do projeto de testes e o build do frontend passou. A apresentação foi verificada pelos componentes, contratos e build. A revisão visual em navegador e a integração com o storage real do Hangfire ficam para homologação. A v2.6 segue oficial.
+
+## Integração isolada da candidata matemática — 31/12/2026
+
+A branch `codex/mf-score-candidata-matematica` incorpora as seis correções de `41c0abe` às classes de domínio. A consulta do Laboratório e o relatório de auditoria exibem o identificador da candidata. A geração mensal é bloqueada antes de consultar usuários ou gravar snapshots. A versão oficial continua `mf-score-v2.6-1000`.
+
+- **Quitação:** a leitura de despesas pagas depois do corte usa uma cópia pendente. A cura exige efetivação entre D−90 e D. Os testes cobriram pagamento anterior, no dia, posterior e sem data. Pagamento sem data conserva o estado pago, gera aviso de limitação temporal e não conta como inadimplência ou cura por si só.
+- **Patrimônio:** o piso neutro recebe a condição do domínio de saldo e totais patrimoniais zerados. Ativos e passivos que se compensam seguem a avaliação normal.
+- **Denominadores:** ausência de renda com despesa injeta −40 e 150 apenas nas curvas. Sem ativos positivos e com passivo, a curva usa 180. O valor exibido utiliza o marcador de indisponibilidade e os relatórios do Laboratório deixam as células correspondentes vazias. Dados essenciais insuficientes acionam o aviso existente em vez de uma classificação conclusiva na Saúde Financeira. A ausência de registro ainda não confirma um saldo econômico real.
+- **Reserva e Endividamento:** a rampa de formação inicial e a rampa da meta no déficit seguem o refinamento. O envelope de Endividamento aplica as notas dos marcos 5% e 25% já atravessados, com as demais entradas fixas.
+
+O console carregou a base sintética sem rastreamento. Nos **6.240 contextos**, os cinco pilares, o score e a penalidade total coincidiram com a candidata de referência. Os **1.224 pares** da grade monitorada não apresentaram inversões, ante 59 na v2.6 oficial. As 12 repetições de baseline foram determinísticas.
+
+| Cenário | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| v2.6 oficial | 820 | 640 | 710 | 870 | 170 | 460 | 500 | 30 | 750 | 130 | 650 | 310 |
+| Candidata integrada | 820 | 640 | 710 | 870 | 170 | 460 | 500 | 30 | 750 | 130 | 650 | 300 |
+
+Os dez cenários aprovados e os oito controles preservaram os resultados. O erro médio ficou em 45,00 ante 44,17. A queda do 12 é a esperada pela rampa de déficit e não altera a penalidade.
+
+Na grade complementar foram **128.352 avaliações** de exposição de 0% a 180%, cruzadas com pressões de 30 e 90 dias, sinal patrimonial e presença de déficit. Nenhuma sequência inverteu pela exposição. O maior platô observado foi de **0% a 108%** de exposição, com nota 32, pressões de 135% em 30 e 90 dias e patrimônio negativo. Esse ponto já aciona o teto oficial de pressão grave, inclusive na exposição zero, e deve ser considerado na leitura de sensibilidade. A grade não demonstra monotonicidade universal entre todas as variáveis.
+
+Os builds de API e frontend passaram. Os ensaios foram executados pelo console existente, pois não foi localizado projeto automatizado de testes para incorporar a grade. A validação não iniciou a API ou o Hangfire nem gravou histórico. Recomenda-se revisar a apresentação e o comportamento temporal no ambiente de homologação antes de aprovar a adoção definitiva.
+
 ## Refinamento do pacote matemático experimental — 31/12/2026
 
 Referência: v2.6 oficial e pacote do commit `14c3fbe`. Foram executados 6.240 contextos (5.940 anteriores mais 300 dirigidos), cada um no motor oficial e em nove variantes: seis correções isoladas, pacote restrito, pacote anterior e pacote refinado. São 62.400 avaliações de contexto, mais 1.200 verificações da rodada de pesos da referência (25 vetores preservam os oito controles), sem recalibrar pesos. A base foi lida sem rastreamento pelo console temporário. Os 12 pares repetidos coincidiram e as notas do motor e das variantes ficaram nas escalas esperadas.

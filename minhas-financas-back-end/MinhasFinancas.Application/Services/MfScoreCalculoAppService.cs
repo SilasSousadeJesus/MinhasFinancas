@@ -10,23 +10,26 @@ namespace MinhasFinancas.Application.Services
 {
     public class MfScoreCalculoAppService : IMfScoreCalculoAppService
     {
-        public const string VersaoModeloAtual = "mf-score-v2.6-1000";
+        public const string VersaoModeloAtual = "mf-score-v2.7-1000";
 
         private readonly IAnaliseFinanceiraAppService _analiseFinanceiraAppService;
         private readonly ISaudeFinanceiraService _saudeFinanceiraService;
         private readonly IHistoricoMfScoreRepository _historicoMfScoreRepository;
         private readonly IUsuarioRepository _usuarioRepository;
+        private readonly TimeProvider _relogio;
 
         public MfScoreCalculoAppService(
             IAnaliseFinanceiraAppService analiseFinanceiraAppService,
             ISaudeFinanceiraService saudeFinanceiraService,
             IHistoricoMfScoreRepository historicoMfScoreRepository,
-            IUsuarioRepository usuarioRepository)
+            IUsuarioRepository usuarioRepository,
+            TimeProvider? relogio = null)
         {
             _analiseFinanceiraAppService = analiseFinanceiraAppService;
             _saudeFinanceiraService = saudeFinanceiraService;
             _historicoMfScoreRepository = historicoMfScoreRepository;
             _usuarioRepository = usuarioRepository;
+            _relogio = relogio ?? TimeProvider.System;
         }
 
         public async Task<ResultadoCalculoMfScoreInternoDTO?> CalcularAsync(string usuarioId, DateTime? dataReferencia = null)
@@ -52,6 +55,7 @@ namespace MinhasFinancas.Application.Services
                     .Select(x => x.MfScoreFinal)
                     .ToList());
             var painelSaude = _saudeFinanceiraService.GerarPainel(painelIndicadores, contextoComplementar);
+            painelSaude.Resumo.MfScore.VersaoModelo = VersaoModeloAtual;
 
             return new ResultadoCalculoMfScoreInternoDTO
             {
@@ -66,7 +70,8 @@ namespace MinhasFinancas.Application.Services
 
         public async Task<RetornoGenerico> GerarHistoricoMensalAsync(DateTime? competenciaReferencia = null)
         {
-            var competencia = NormalizarCompetencia(competenciaReferencia ?? DateTime.Today.AddMonths(-1));
+            var referencia = competenciaReferencia ?? _relogio.GetLocalNow().Date.AddMonths(-1);
+            var competencia = new DateTime(referencia.Year, referencia.Month, DateTime.DaysInMonth(referencia.Year, referencia.Month));
             var usuarios = await _usuarioRepository.BuscarIdsUsuariosAtivosAsync();
             var resultado = new ResultadoGeracaoHistoricoMfScoreDTO
             {
@@ -151,9 +156,5 @@ namespace MinhasFinancas.Application.Services
             };
         }
 
-        private static DateTime NormalizarCompetencia(DateTime data)
-        {
-            return new DateTime(data.Year, data.Month, 1);
-        }
     }
 }
