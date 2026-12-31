@@ -118,7 +118,8 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 RegrasCriticasAplicadas = regrasCriticas,
                 PenalidadeTotal = penalidadeTotal,
                 Descricao = contextoComplementar?.PossuiDadosEssenciaisInsuficientes == true
-                    ? "Dados essenciais insuficientes para interpretar a pontuação como diagnóstico financeiro."
+                    ? "Dados essenciais insuficientes para interpretar a pontuação como diagnóstico financeiro." +
+                        (contextoComplementar.PossuiQuitacaoSemData ? " Há pagamentos sem data de efetivação, o que limita a análise temporal." : "")
                     : contextoComplementar?.PossuiQuitacaoSemData == true
                         ? $"MF Score {pontuacaoFinal}/1000. Há pagamentos sem data de efetivação, o que limita a análise temporal."
                         : $"MF Score base {pontuacaoBase}/1000 com penalidade total de {penalidadeTotal:N0} ponto(s), resultando em {pontuacaoFinal}/1000."
@@ -218,10 +219,10 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
             int CalcularNota(bool possuiAtraso) => CalibradorNumericoMfScore.CalcularNotaEndividamento(
                 endividamento?.EntradaCurva ?? endividamento?.ValorAtual ?? 0m,
-                futuro30?.ValorAtual ?? 0m,
-                futuro90?.ValorAtual ?? 0m,
-                futuro180?.ValorAtual ?? 0m,
-                futuro365?.ValorAtual ?? 0m,
+                futuro30?.EntradaCurva ?? futuro30?.ValorAtual ?? 0m,
+                futuro90?.EntradaCurva ?? futuro90?.ValorAtual ?? 0m,
+                futuro180?.EntradaCurva ?? futuro180?.ValorAtual ?? 0m,
+                futuro365?.EntradaCurva ?? futuro365?.ValorAtual ?? 0m,
                 possuiAtraso,
                 contextoComplementar?.PossuiFluxoMensalNegativoAtual == true,
                 Buscar(indicadores, CodigoIndicadorFinanceiro.PatrimonioLiquidoAtual)?.ValorAtual ?? 0m);

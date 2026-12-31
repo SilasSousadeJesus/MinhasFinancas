@@ -54,6 +54,7 @@ namespace MinhasFinancas.Application.Services
                     .Select(x => x.MfScoreFinal)
                     .ToList());
             var painelSaude = _saudeFinanceiraService.GerarPainel(painelIndicadores, contextoComplementar);
+            painelSaude.Resumo.MfScore.VersaoModelo = VersaoModeloConsulta;
 
             return new ResultadoCalculoMfScoreInternoDTO
             {
@@ -74,7 +75,13 @@ namespace MinhasFinancas.Application.Services
                 return new RetornoGenerico(false, mensagem, mensagem, System.Net.HttpStatusCode.Conflict, null);
             }
 
-            var competencia = NormalizarCompetencia(competenciaReferencia ?? DateTime.Today.AddMonths(-1));
+            return await GerarHistoricoOficialAsync(competenciaReferencia ?? DateTime.Today.AddMonths(-1), CalcularAsync);
+        }
+
+        internal async Task<RetornoGenerico> GerarHistoricoOficialAsync(
+            DateTime referencia, Func<string, DateTime?, Task<ResultadoCalculoMfScoreInternoDTO?>> calcularOficial)
+        {
+            var competencia = NormalizarCompetencia(referencia);
             var usuarios = await _usuarioRepository.BuscarIdsUsuariosAtivosAsync();
             var resultado = new ResultadoGeracaoHistoricoMfScoreDTO
             {
@@ -100,7 +107,7 @@ namespace MinhasFinancas.Application.Services
                         continue;
                     }
 
-                    var calculo = await CalcularAsync(usuarioId, competencia);
+                    var calculo = await calcularOficial(usuarioId, competencia);
                     if (calculo is null)
                     {
                         resultado.Falhas.Add($"Usuário {usuarioId}: não foi possível calcular o MF Score.");

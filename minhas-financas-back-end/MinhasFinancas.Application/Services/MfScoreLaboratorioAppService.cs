@@ -339,6 +339,13 @@ namespace MinhasFinancas.Application.Services
             Usuario usuario,
             ResultadoCalculoMfScoreInternoDTO calculo)
         {
+            if (calculo.ContextoComplementar.PossuiDadosEssenciaisInsuficientes)
+                return new AnaliseCalibracaoMfScoreLaboratorioDTO
+                {
+                    Disponivel = false,
+                    Mensagem = "Dados essenciais insuficientes para comparar a pontuação com o benchmark."
+                };
+
             if (!usuario.EhUsuarioSintetico || string.IsNullOrWhiteSpace(usuario.CodigoCenarioSimulacao))
             {
                 return new AnaliseCalibracaoMfScoreLaboratorioDTO

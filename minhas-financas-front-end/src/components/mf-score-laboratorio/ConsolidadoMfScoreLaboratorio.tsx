@@ -101,15 +101,22 @@ export function ConsolidadoMfScoreLaboratorio({ token, bloqueado }: { token: str
               {linhas.map(({ usuario, detalhe, erro: erroLinha }) => {
                 const calibracao = detalhe?.analiseCalibracao;
                 const benchmark = calibracao?.benchmark;
+                const dadosInsuficientes = detalhe?.dadosEntrada.possuiDadosEssenciaisInsuficientes;
                 const valores = [
-                  detalhe?.versaoModelo, detalhe?.mfScoreBase, detalhe?.mfScoreFinal, detalhe?.classificacao,
-                  detalhe?.risco, detalhe?.penalidadeTotal, benchmark?.notaHumanaReferencia, benchmark?.faixaAceitavelTexto,
+                  detalhe?.versaoModelo, detalhe?.mfScoreBase, detalhe?.mfScoreFinal,
+                  dadosInsuficientes ? "Dados insuficientes" : detalhe?.classificacao,
+                  dadosInsuficientes ? null : detalhe?.risco, detalhe?.penalidadeTotal, benchmark?.notaHumanaReferencia, benchmark?.faixaAceitavelTexto,
                   calibracao?.diferencaAtual, benchmark ? calibracao?.situacaoFaixa : "Sem referência",
                   ...pilares.map(([codigo]) => detalhe?.pilares.find((pilar) => pilar.codigo === codigo)?.nota),
                 ];
                 return (
                   <TableRow key={usuario.usuarioId}>
-                    <TableCell className="min-w-40 font-medium">{usuario.nome}</TableCell>
+                    <TableCell className="min-w-40 font-medium">
+                      {usuario.nome}
+                      {detalhe?.observacoesLimitacoes.filter((texto) => texto.includes("sem data de efetivação")).map((texto) => (
+                        <p key={texto} className="mt-1 text-xs text-muted-foreground">{texto}</p>
+                      ))}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{usuario.codigoCenario || "—"}</TableCell>
                     <TableCell>{usuario.ehUsuarioSintetico ? "Sintético" : "Real"}</TableCell>
                     {erroLinha ? (

@@ -6,7 +6,7 @@ Backend ASP.NET Core separado em API, Application, Domain, Infra e CrossCutting.
 
 O **MF Score oficial permanece na v2.6**. As seis correções matemáticas estão integradas na branch `codex/mf-score-candidata-matematica` (commit `54370fe`), com consultas identificadas como candidatas e bloqueio de geração de snapshots no histórico oficial. A [auditoria da integração](docs/MF_SCORE_AUDIT.md#integração-isolada-da-candidata-matemática--31122026) registrou **zero inversões em 1.224 pares**, dez cenários dentro das faixas e oito controles preservados. Na candidata, o cenário 12 vai de **310 para 300**.
 
-**Próxima atividade do MF Score.** Validar em homologação a apresentação dos avisos, o fluxo temporal pela API e o bloqueio do histórico pelo Hangfire. Incorporar verificações reproduzíveis ao repositório. O bloqueio foi conferido no código, e a auditoria de integração não executou a API nem o Hangfire. A promoção depende de decisão posterior.
+**Próxima atividade do MF Score.** Revisar em homologação a apresentação em navegador e o comportamento no ambiente de implantação. A API, as exportações e o método real do job já foram exercitados com dependências isoladas. Os testes reproduzíveis e seus limites estão em [MF_SCORE_VALIDATION.md](docs/MF_SCORE_VALIDATION.md) e [MF_SCORE_AUDIT.md](docs/MF_SCORE_AUDIT.md). A promoção depende de decisão posterior.
 
 ## Mapa de conhecimento
 

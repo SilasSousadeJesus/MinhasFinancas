@@ -38,6 +38,7 @@ export interface TendenciaMfScoreFinanceiro {
 }
 
 export interface MfScoreFinanceiro {
+  versaoModelo?: string;
   dadosEssenciaisInsuficientes?: boolean;
   pontuacaoBase: number;
   pontuacaoFinal: number;

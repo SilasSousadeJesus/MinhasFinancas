@@ -1,5 +1,15 @@
 # Auditoria do MF Score
 
+## Validação integrada da candidata — 31/12/2026
+
+As rotas existentes de Saúde Financeira, Laboratório e exportação foram executadas em um host ASP.NET Core de teste com os controllers, serviços de aplicação e motor reais. A autenticação e os repositórios foram substituídos por dependências sintéticas, e a data de referência foi fixada em 31/12/2026 na fonte de contexto. O startup de produção, o storage do Hangfire e o MySQL habitual ficaram fora do teste.
+
+- A Saúde Financeira identifica a candidata. A API, as telas e as exportações distinguem zero medido de percentual sem denominador, inclusive nos horizontes futuros. O insumo numérico usado pelas fórmulas não mudou.
+- Dados essenciais insuficientes impedem a comparação diagnóstica com o benchmark. A Saúde Financeira mostra a limitação e o Laboratório mantém os valores para conferência. O aviso temporal permanece disponível mesmo quando as duas limitações ocorrem juntas.
+- Foram testadas quitações antes, no dia e depois do corte, quitação sem data, despesa pendente, as fronteiras D−90/D−91 e contagem de reincidência por mês distinto. Os lançamentos originais mantiveram status e data. As exportações Markdown e Excel foram baixadas pelo HTTP de teste e tiveram seu conteúdo conferido.
+- O job real `MfScoreJobs` retornou pelo bloqueio da candidata antes de invocar os repositórios e registrou a mensagem no logger. A rotina de geração oficial foi exercitada separadamente com resultado de cálculo controlado e repositório em memória. Duas chamadas na mesma competência e versão gravaram um único snapshot v2.6 e preservaram o registro v2.5. Esse teste cobre a regra de gravação, sem executar o motor oficial em um segundo checkout ou validar concorrência no MySQL.
+- Os 16 testes passaram, incluindo as regressões das seis correções. A API compilou como dependência do projeto de testes e o build do frontend passou. A apresentação foi verificada pelos componentes, contratos e build. A revisão visual em navegador e a integração com o storage real do Hangfire ficam para homologação. A v2.6 segue oficial.
+
 ## Integração isolada da candidata matemática — 31/12/2026
 
 A branch `codex/mf-score-candidata-matematica` incorpora as seis correções de `41c0abe` às classes de domínio. A consulta do Laboratório e o relatório de auditoria exibem o identificador da candidata. A geração mensal é bloqueada antes de consultar usuários ou gravar snapshots. A versão oficial continua `mf-score-v2.6-1000`.

@@ -1,5 +1,15 @@
 # MF Score Validation
 
+## Testes integrados da candidata matemática
+
+Na raiz do repositório, execute:
+
+```powershell
+dotnet test minhas-financas-back-end/MinhasFinancas.Testes/MinhasFinancas.Testes.csproj
+```
+
+A suíte usa data fixa, dados sintéticos, host HTTP em memória e repositórios substituídos. Ela verifica a API e as exportações existentes, as seis correções da candidata e a idempotência da rotina de histórico. Não exige MySQL ou agendador. Consulte os limites da validação no [relatório de auditoria](MF_SCORE_AUDIT.md).
+
 O [refinamento experimental](MF_SCORE_AUDIT.md#refinamento-do-pacote-matemático-experimental--31122026) compara as seis correções isoladas e os três pacotes. Na próxima revisão, verificar também a largura dos platôs de Endividamento e a grade cruzada de exposição, pressão e patrimônio.
 
 A continuidade experimental de 31/12/2026 preservou o benchmark vigente. Para reproduzir a próxima revisão, confira no [relatório](MF_SCORE_AUDIT.md#continuidade-experimental-da-v26--31122026) os pares adjacentes de renda, reserva, exposição, patrimônio e data de quitação, além dos dez cenários dentro da faixa.

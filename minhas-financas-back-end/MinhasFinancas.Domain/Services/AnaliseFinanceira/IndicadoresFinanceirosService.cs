@@ -50,6 +50,13 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 MarcarNaoCalculavel(CodigoIndicadorFinanceiro.Endividamento, "Exposição percentual não calculável sem ativos positivos registrados.",
                     dadosReferencia.EndividamentoAtual > 0m ? 180m : null);
 
+            foreach (var indicador in indicadores.Where(x => x.ValorReceitaPrevista is <= 0m))
+            {
+                MarcarNaoCalculavel(indicador.Codigo, "Comprometimento não calculável sem receita prevista positiva.",
+                    indicador.ValorAtual);
+                indicador.PercentualComprometimento = null;
+            }
+
             if (dadosReferencia.ReservaEmergenciaIdealConfigurada <= 0m)
             {
                 MarcarNaoCalculavel(CodigoIndicadorFinanceiro.CapacidadeFormacaoReserva,

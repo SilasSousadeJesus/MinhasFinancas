@@ -734,7 +734,9 @@ export function MfScoreLaboratorioManager() {
                                 <p className="text-xs text-muted-foreground">
                                   Obrigações: {moeda.format(indicador.valorObrigacoesPrevistas ?? 0)} | Receita:{" "}
                                   {moeda.format(indicador.valorReceitaPrevista ?? 0)} | Comprometimento:{" "}
-                                  {numero.format(indicador.percentualComprometimento ?? 0)}%
+                                  {indicador.percentualComprometimento == null
+                                    ? "Não calculável"
+                                    : `${numero.format(indicador.percentualComprometimento)}%`}
                                 </p>
                               ) : null}
                             </div>

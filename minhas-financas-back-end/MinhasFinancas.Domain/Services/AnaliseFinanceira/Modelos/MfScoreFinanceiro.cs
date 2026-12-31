@@ -4,6 +4,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
 {
     public class MfScoreFinanceiro
     {
+        public string VersaoModelo { get; set; } = string.Empty;
         public bool DadosEssenciaisInsuficientes { get; set; }
         public int PontuacaoBase { get; set; }
         public int PontuacaoFinal { get; set; }

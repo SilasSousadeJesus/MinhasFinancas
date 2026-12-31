@@ -209,7 +209,11 @@ export function SaudeFinanceiraManager() {
           <Card>
             <CardHeader>
               <CardTitle>MF Score</CardTitle>
-              <CardDescription>Modelo oficial de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção.</CardDescription>
+              <CardDescription>
+                {saudeFinanceira?.resumo.mfScore.versaoModelo?.endsWith("-candidata-matematica")
+                  ? "Candidata matemática do MF Score. Referência oficial: v2.6."
+                  : "Modelo de risco financeiro pessoal, com pilares, classificação, risco e pontos de atenção."}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {saudeFinanceira?.resumo.mfScore.dadosEssenciaisInsuficientes ? (
@@ -363,10 +367,8 @@ export function SaudeFinanceiraManager() {
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-muted-foreground">Comprometimento calculado</span>
                           <span className="font-medium">
-                            {formatarValorIndicador(
-                              indicador.percentualComprometimento ?? 0,
-                              FORMATO_PERCENTUAL
-                            )}
+                            {indicador.percentualComprometimento == null ? "Não calculável" :
+                              formatarValorIndicador(indicador.percentualComprometimento, FORMATO_PERCENTUAL)}
                           </span>
                         </div>
                       </div>
