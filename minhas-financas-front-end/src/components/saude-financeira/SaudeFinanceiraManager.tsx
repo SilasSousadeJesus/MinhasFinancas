@@ -39,11 +39,7 @@ function formatarValorIndicador(valor: number, formato: number) {
   }
 
   if (formato === FORMATO_MESES) {
-    if (valor >= 999) {
-      return "Não projetável no ritmo atual";
-    }
-
-    return `${valor.toFixed(1)} mes(es)`;
+    return `${valor.toFixed(1)} meses`;
   }
 
   return new Intl.NumberFormat("pt-BR", {
@@ -317,7 +313,11 @@ export function SaudeFinanceiraManager() {
                 <CardHeader className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <CardTitle className="text-base leading-snug">{indicador.nome}</CardTitle>
-                    <Badge variant={obterVariantBadge(indicador.status)}>{obterTextoStatus(indicador.status)}</Badge>
+                    {indicador.valorAtualNaoCalculavel ? (
+                      <Badge variant="outline">Sem classificação</Badge>
+                    ) : (
+                      <Badge variant={obterVariantBadge(indicador.status)}>{obterTextoStatus(indicador.status)}</Badge>
+                    )}
                   </div>
                   <CardDescription>{indicador.descricao}</CardDescription>
                 </CardHeader>
@@ -325,7 +325,7 @@ export function SaudeFinanceiraManager() {
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">Valor atual</p>
                     <p className="text-2xl font-semibold">
-                      {indicador.valorAtualNaoCalculavel ? "Não calculável" : formatarValorIndicador(indicador.valorAtual, indicador.formato)}
+                      {indicador.valorAtualNaoCalculavel ? "Não calculável" : indicador.valorAtualTexto ?? formatarValorIndicador(indicador.valorAtual, indicador.formato)}
                     </p>
                   </div>
 
@@ -338,7 +338,9 @@ export function SaudeFinanceiraManager() {
                     </div>
                     <div className="rounded-lg border border-border/60 bg-background/70 p-3">
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">Progresso</p>
-                      <p className="mt-1 font-medium">{indicador.percentual.toFixed(1)}%</p>
+                      <p className="mt-1 font-medium">
+                        {indicador.valorAtualNaoCalculavel ? "Não calculável" : `${indicador.percentual.toFixed(1)}%`}
+                      </p>
                     </div>
                   </div>
 

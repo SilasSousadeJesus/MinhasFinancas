@@ -8,6 +8,8 @@ A avaliação humana considera fluxo, capacidade de recuperação, liquidez e cu
 
 ## Objetivo
 
+Os resultados históricos e as diferenças registrados nas fichas pertencem à versão indicada em cada cenário. Eles não são recalculados ao consultar a candidata: o Laboratório mostra separadamente a diferença entre o cálculo atual e a mesma nota humana.
+
 Este documento existe para validar o comportamento do Motor Financeiro diante dos cenários oficiais previamente auditados.
 
 Ele não é:
@@ -81,7 +83,7 @@ Critério da diferença:
 - **Nome:** `Estudante Base`
 - **Objetivo:** `Validar perfil inicial com baixa renda, baixo patrimônio e despesas controladas sem ruptura.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `820`
@@ -119,7 +121,7 @@ Preservar como controle de um perfil inicial saudável.
 - **Nome:** `Primeiro Emprego`
 - **Objetivo:** `Validar transição entre vida financeira inicial e começo de estabilidade operacional.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `640`
@@ -157,7 +159,7 @@ Preservar como controle para a transição ao primeiro emprego.
 - **Nome:** `CLT Organizado`
 - **Objetivo:** `Validar perfil saudável de média renda com disciplina consistente.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `710`
@@ -195,7 +197,7 @@ O piso gradual de cobertura levou o resultado a 710, limite inferior da faixa. M
 - **Nome:** `Alta Renda Forte`
 - **Objetivo:** `Validar cenário de baixo risco e alta maturidade financeira.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `870`
@@ -233,7 +235,7 @@ Preservar como controle de perfil muito saudável, com reserva ainda incompleta.
 - **Nome:** `Alta Renda Caos`
 - **Objetivo:** `Validar risco moderado-alto em perfil de renda alta com disciplina fraca.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `320`
@@ -271,7 +273,7 @@ Preservar como controle contra falsos positivos associados à renda elevada.
 - **Nome:** `Dívida Organizada`
 - **Objetivo:** `Validar cenário de dívida relevante sem inadimplência ativa.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `500`
@@ -310,7 +312,7 @@ O resultado subiu a 460 com a redução condicionada da penalidade. Avaliar sepa
 - **Nome:** `Atraso Leve`
 - **Objetivo:** `Validar inadimplência leve sem colapso completo do score.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `520`
@@ -348,7 +350,7 @@ A calibração gradual do atraso levou o cenário a 500. Manter como controle de
 - **Nome:** `Atraso Grave`
 - **Objetivo:** `Validar cenário de risco alto por inadimplência grave e pouca proteção.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `280`
@@ -386,7 +388,7 @@ Preservar como controle de risco materializado extremo.
 - **Nome:** `Autônomo com Reserva`
 - **Objetivo:** `Validar perfil volátil com proteção financeira madura.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `750`
@@ -424,7 +426,7 @@ Preservar como controle de renda variável com proteção financeira.
 - **Nome:** `Autônomo sem Reserva`
 - **Objetivo:** `Validar risco elevado em perfil volátil sem colchão financeiro.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `280`
@@ -463,7 +465,7 @@ Preservar como controle de déficit persistente sem inadimplência materializada
 - **Nome:** `Família Financiada`
 - **Objetivo:** `Validar cenário familiar com obrigações elevadas, mas sob controle.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `650`
@@ -501,7 +503,7 @@ Preservar como controle de financiamento patrimonial em dia com vulnerabilidade 
 - **Nome:** `Patrimônio Alto com Fluxo Ruim`
 - **Objetivo:** `Validar cenário em que riqueza acumulada não mascara deterioração operacional.`
 
-#### Resultado Atual
+#### Resultado histórico registrado
 
 - **Modelo do Motor:** `mf-score-v2.6-1000`
 - **Score Base:** `400`

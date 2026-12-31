@@ -8,6 +8,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
         internal decimal? EntradaCurva { get; set; }
         internal bool PontoPartidaPatrimonialNeutro { get; set; }
         public bool ValorAtualNaoCalculavel { get; set; }
+        public string? ValorAtualTexto { get; set; }
         public CodigoIndicadorFinanceiro Codigo { get; set; }
         public string Nome { get; set; } = string.Empty;
         public decimal ValorAtual { get; set; }

@@ -27,6 +27,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             {
                 var indicador = BuscarIndicador(indicadores, codigo);
                 indicador.ValorAtualNaoCalculavel = true;
+                indicador.ValorAtualTexto = null;
                 indicador.ValorAtual = 0m;
                 indicador.Percentual = 0m;
                 indicador.EntradaCurva = entradaCurva;

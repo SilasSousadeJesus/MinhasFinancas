@@ -35,6 +35,11 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Indicadores
                 Codigo = Codigo,
                 Nome = "Capacidade de formação de reserva",
                 ValorAtual = mesesParaFormarReserva,
+                ValorAtualTexto = dadosReferencia.PossuiCapacidadeFormacaoReserva
+                    ? null
+                    : dadosReferencia.ReservaIdealRestante <= 0m
+                        ? "Reserva ideal já atingida"
+                        : "Sem capacidade de formação no fluxo atual",
                 ValorIdeal = MesesExcelente,
                 Percentual = percentual,
                 Status = status,

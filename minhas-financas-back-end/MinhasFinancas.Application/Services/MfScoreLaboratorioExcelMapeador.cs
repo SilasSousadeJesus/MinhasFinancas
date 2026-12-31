@@ -13,7 +13,7 @@ namespace MinhasFinancas.Application.Services
                 new("Resumo",
                     ["Usuário", "Cenário", "Origem", "Base sintética", "Geração da base", "Descrição do cenário", "Objetivo",
                      "Data de referência", "Modelo", "Score base", "Score final", "Classificação", "Risco", "Penalidade total",
-                     "Nota humana", "Faixa aceitável", "Diferença atual", "Situação", "Descrição", "Tendência",
+                     "Nota humana", "Faixa aceitável", "Diferença do cálculo atual", "Situação do cálculo atual", "Descrição", "Tendência",
                      "Leitura da tendência", "Histórico de notas", "Resumo dos pilares", "Regras críticas", "Limitações", "Erro"],
                     linhas.Select(x =>
                     {
@@ -36,16 +36,17 @@ namespace MinhasFinancas.Application.Services
                 new("Indicadores",
                     ["Usuário", "Cenário", "Indicador", "Valor atual", "Valor ideal", "Percentual", "Formato",
                      "Obrigações previstas", "Receita prevista", "Comprometimento (%)", "Status", "Descrição", "Observação"],
-                    detalhes.SelectMany(d => d.Indicadores.Select(i => Linha(d, i.Nome, i.ValorAtualNaoCalculavel ? "Não calculável" : i.ValorAtual, i.ValorIdeal,
+                    detalhes.SelectMany(d => d.Indicadores.Select(i => Linha(d, i.Nome, i.ValorAtualNaoCalculavel ? "Não calculável" : (object?)i.ValorAtualTexto ?? i.ValorAtual, i.ValorIdeal,
                         i.ValorAtualNaoCalculavel ? null : (decimal?)i.Percentual, i.Formato, i.ValorObrigacoesPrevistas, i.ValorReceitaPrevista,
-                        i.PercentualComprometimento, i.Status, i.Descricao, i.Observacao)))),
+                        i.ValorAtualNaoCalculavel ? null : i.PercentualComprometimento,
+                        i.ValorAtualNaoCalculavel ? "Sem classificação" : i.Status, i.Descricao, i.Observacao)))),
                 new("Penalizações", ["Usuário", "Cenário", "Penalização", "Pilar", "Pontos", "Motivo"],
                     detalhes.SelectMany(d => d.Penalizacoes.Select(p => Linha(d, p.Nome, p.PilarRelacionado, p.Penalidade, p.Motivo)))),
                 new("Indicadores críticos", ["Usuário", "Cenário", "Indicador", "Pilar", "Penalidade", "Motivo"],
                     detalhes.SelectMany(d => d.IndicadoresCriticos.Select(i => Linha(d, i.Nome, i.PilarRelacionado, i.Penalidade, i.Motivo)))),
                 new("Dados de entrada", ["Usuário", "Cenário", "Campo", "Valor"], detalhes.SelectMany(MapearDadosEntrada)),
                 new("Calibração",
-                    ["Usuário", "Cenário", "Status do benchmark", "Diferença registrada", "Justificativa humana", "Indicadores responsáveis",
+                    ["Usuário", "Cenário", "Status histórico do benchmark", "Diferença histórica do benchmark", "Justificativa humana", "Indicadores responsáveis",
                      "Decisão da auditoria", "Pontos negativos", "Pontos positivos", "Diagnóstico", "Recomendação", "Mensagem"],
                     detalhes.Select(d =>
                     {

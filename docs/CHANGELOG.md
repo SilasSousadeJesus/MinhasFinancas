@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 31/12/2026
 
+- Revisada a apresentação da candidata do MF Score: prazo indisponível de formação de reserva sem sentinela numérico nas exportações, indicadores não calculáveis sem classificação visual e referência histórica separada do cálculo atual do Laboratório. A v2.6 permanece oficial.
+
 - Validada a integração da candidata matemática do MF Score com testes reproduzíveis de API, exportação, regressões e histórico. Ajustados os avisos de identificação, ausência de denominador e dados insuficientes.
 
 - Adaptado o AI Config Model com leitura por tarefa, contrato de execução e brief. O AI_CONTEXT concentra o índice de fontes e a retomada da candidata do MF Score.

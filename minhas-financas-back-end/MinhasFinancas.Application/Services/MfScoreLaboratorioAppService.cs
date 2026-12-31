@@ -247,6 +247,7 @@ namespace MinhasFinancas.Application.Services
                 Nome = indicador.Nome,
                 ValorAtual = indicador.ValorAtual,
                 ValorAtualNaoCalculavel = indicador.ValorAtualNaoCalculavel,
+                ValorAtualTexto = indicador.ValorAtualTexto,
                 ValorIdeal = indicador.ValorIdeal,
                 Percentual = indicador.Percentual,
                 ValorObrigacoesPrevistas = indicador.ValorObrigacoesPrevistas,
@@ -522,7 +523,8 @@ namespace MinhasFinancas.Application.Services
             IReadOnlyCollection<PilarMfScoreFinanceiro> pilares)
         {
             return indicadores
-                .Where(indicador => indicador.Status == StatusIndicadorFinanceiro.Excelente || indicador.Status == StatusIndicadorFinanceiro.Bom)
+                .Where(indicador => !indicador.ValorAtualNaoCalculavel
+                    && indicador.Status is StatusIndicadorFinanceiro.Excelente or StatusIndicadorFinanceiro.Bom)
                 .OrderByDescending(indicador => ObterPesoStatusPositivo(indicador.Status))
                 .ThenByDescending(indicador => ObterNotaPilar(indicador.Codigo, pilares))
                 .ThenByDescending(indicador => Math.Abs(indicador.Percentual))

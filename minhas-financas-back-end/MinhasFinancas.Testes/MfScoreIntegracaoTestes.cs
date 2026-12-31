@@ -24,6 +24,7 @@ using MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos;
 using MinhasFinancas.Infra.Data.Interfaces;
 using MinhasFinancas.Infra.Reports.Excel;
 using minhas_financas_back_end.Controllers;
+using minhas_financas_back_end.Services;
 using Moq;
 using Xunit;
 
@@ -160,9 +161,63 @@ public class MfScoreIntegracaoTestes
         Assert.Contains("-candidata-matematica", markdown);
         using var arquivo = new MemoryStream(await http.GetByteArrayAsync("/api/MfScoreLaboratorio/Consolidado/Excel"));
         using var planilha = new XLWorkbook(arquivo);
-        Assert.Contains(planilha.Worksheet("Indicadores").CellsUsed(), celula => celula.GetString() == "Não calculável");
+        var indicadores = planilha.Worksheet("Indicadores").RowsUsed().Skip(1);
+        var semDenominador = indicadores.Where(linha => linha.Cell(4).GetString() == "Não calculável").ToArray();
+        Assert.NotEmpty(semDenominador);
+        Assert.All(semDenominador, linha =>
+        {
+            Assert.True(linha.Cell(6).IsEmpty());
+            Assert.True(linha.Cell(10).IsEmpty());
+            Assert.Equal("Sem classificação", linha.Cell(11).GetString());
+        });
+        var linhasMarkdown = markdown.Split('\n').Where(linha => linha.StartsWith("| ") && linha.Contains("| Não calculável |")).ToArray();
+        Assert.Equal(semDenominador.Length, linhasMarkdown.Length);
+        Assert.All(linhasMarkdown, linha => Assert.Contains("| Sem classificação |", linha));
         Assert.Contains(planilha.Worksheet("Resumo").CellsUsed(), celula => celula.GetString().Contains("-candidata-matematica"));
         Assert.Contains(planilha.Worksheet("Resumo").CellsUsed(), celula => celula.GetString().Contains("sem data de efetivação"));
+    }
+
+    [Fact]
+    public async Task ExportacoesSeparamPrazoIndisponivelEReferenciaHistoricaNoCenario12()
+    {
+        const string cenario = "MF-CENARIO-12";
+        const string semCapacidade = "Sem capacidade de formação no fluxo atual";
+        var contexto = Contexto(
+            new Lancamento { Tipo = EnumTipoLancamento.Receita, Valor = 7200m, DataVencimento = Corte },
+            new Lancamento { Tipo = EnumTipoLancamento.Despesa, Valor = 8500m, DataVencimento = Corte,
+                StatusLancamento = EnumStatusLancamento.Pago, DataEfetivacao = Corte });
+        contexto.Ativos = [Ativo(25000m, EnumBemPatrimonial.DinheiroEmConta)];
+        contexto.ConfiguracaoPerfilFinanceiro!.PercentualReservaEmergenciaDesejado = 100m;
+        contexto.ConfiguracaoPerfilFinanceiro!.MesesReservaEmergenciaDesejados = 6;
+        var (app, usuarios, _) = Configurar(contexto, cenario);
+        await using var host = await Iniciar(app, usuarios, lerBenchmark: true);
+        using var http = host.GetTestClient();
+
+        var detalhe = await Buscar(http, $"/api/MfScoreLaboratorio/Usuarios/{Id}/Score");
+        var analise = detalhe.GetProperty("analiseCalibracao");
+        var diferencaAtual = detalhe.GetProperty("mfScoreFinal").GetInt32() - 420;
+        Assert.Equal(diferencaAtual, analise.GetProperty("diferencaAtual").GetInt32());
+        Assert.Equal(-110, analise.GetProperty("benchmark").GetProperty("diferencaRegistrada").GetInt32());
+
+        var markdown = await http.GetStringAsync("/api/MfScoreLaboratorio/Consolidado/Markdown");
+        Assert.Contains($"## {cenario}", markdown);
+        Assert.Contains($"| Capacidade de formação de reserva | {semCapacidade} |", markdown);
+        Assert.DoesNotContain("999", markdown.Split('\n').Single(linha => linha.StartsWith("| Capacidade de formação de reserva |")));
+        Assert.Contains($"**Diferença do cálculo atual** — {diferencaAtual}", markdown);
+        Assert.Contains("**Diferença histórica do benchmark** — -110", markdown);
+        Assert.Contains("**Status histórico do benchmark** — Recalibrar", markdown);
+
+        using var arquivo = new MemoryStream(await http.GetByteArrayAsync("/api/MfScoreLaboratorio/Consolidado/Excel"));
+        using var planilha = new XLWorkbook(arquivo);
+        var reserva = planilha.Worksheet("Indicadores").RowsUsed().Single(linha => linha.Cell(3).GetString() == "Capacidade de formação de reserva");
+        Assert.Equal(cenario, reserva.Cell(2).GetString());
+        Assert.Equal(semCapacidade, reserva.Cell(4).GetString());
+        Assert.Equal(diferencaAtual, LerCelula(planilha, "Resumo", "Diferença do cálculo atual").GetValue<int>());
+        Assert.Equal(-110, LerCelula(planilha, "Calibração", "Diferença histórica do benchmark").GetValue<int>());
+        Assert.Equal("Recalibrar", LerCelula(planilha, "Calibração", "Status histórico do benchmark").GetString());
+
+        static IXLCell LerCelula(XLWorkbook planilha, string aba, string cabecalho)
+            => planilha.Worksheet(aba).Row(1).CellsUsed().Single(c => c.GetString() == cabecalho).CellBelow();
     }
 
     [Fact]
@@ -253,7 +308,7 @@ public class MfScoreIntegracaoTestes
         ConfiguracaoPerfilFinanceiro = PerfilFinanceiroInicialService.CriarConfiguracaoInicial(Guid.Empty, Corte)
     };
 
-    private static (MfScoreCalculoAppService, Mock<IUsuarioRepository>, Mock<IHistoricoMfScoreRepository>) Configurar(ContextoAnaliseFinanceira contexto)
+    private static (MfScoreCalculoAppService, Mock<IUsuarioRepository>, Mock<IHistoricoMfScoreRepository>) Configurar(ContextoAnaliseFinanceira contexto, string? cenario = null)
     {
         var analise = new Mock<IAnaliseFinanceiraAppService>(MockBehavior.Strict);
         var indicadores = new IndicadoresFinanceirosService(typeof(ICalculadorIndicadorFinanceiro).Assembly.GetTypes()
@@ -264,13 +319,13 @@ public class MfScoreIntegracaoTestes
         var historico = new Mock<IHistoricoMfScoreRepository>(MockBehavior.Strict);
         historico.Setup(x => x.BuscarRecentesPorUsuarioAsync(Id, 6)).ReturnsAsync([]);
         var usuarios = new Mock<IUsuarioRepository>(MockBehavior.Strict);
-        var usuario = new Usuario { Id = Id, EhUsuarioSintetico = true };
+        var usuario = new Usuario { Id = Id, EhUsuarioSintetico = true, CodigoCenarioSimulacao = cenario };
         usuarios.Setup(x => x.BuscarResumoUsuarioAsync(Id)).ReturnsAsync(usuario);
         usuarios.Setup(x => x.BuscarUsuariosParaLaboratorioAsync()).ReturnsAsync([usuario]);
         return (new MfScoreCalculoAppService(analise.Object, new SaudeFinanceiraService(), historico.Object, usuarios.Object), usuarios, historico);
     }
 
-    private static async Task<WebApplication> Iniciar(MfScoreCalculoAppService calculo, Mock<IUsuarioRepository> usuarios)
+    private static async Task<WebApplication> Iniciar(MfScoreCalculoAppService calculo, Mock<IUsuarioRepository> usuarios, bool lerBenchmark = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -281,7 +336,10 @@ public class MfScoreIntegracaoTestes
         builder.Services.AddSingleton<IMfScoreCalculoAppService>(calculo);
         builder.Services.AddSingleton<ISaudeFinanceiraAppService, SaudeFinanceiraAppService>();
         builder.Services.AddSingleton<IMfScoreLaboratorioAppService, MfScoreLaboratorioAppService>();
-        builder.Services.AddSingleton(Mock.Of<IBenchmarkMfScoreService>());
+        if (lerBenchmark)
+            builder.Services.AddSingleton<IBenchmarkMfScoreService, BenchmarkMfScoreService>();
+        else
+            builder.Services.AddSingleton(Mock.Of<IBenchmarkMfScoreService>());
         builder.Services.AddSingleton(new Mock<IGeradorBaseSimulacaoMfScoreService>(MockBehavior.Strict).Object);
         builder.Services.AddSingleton<ExcelWorkbookFactory>();
         builder.Services.AddSingleton<ExcelStyleHelper>();

@@ -1,5 +1,6 @@
 export interface IndicadorFinanceiroSaude {
   valorAtualNaoCalculavel?: boolean;
+  valorAtualTexto?: string | null;
   codigo: number;
   nome: string;
   valorAtual: number;

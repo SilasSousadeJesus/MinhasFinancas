@@ -92,7 +92,7 @@ export function ConsolidadoMfScoreLaboratorio({ token, bloqueado }: { token: str
             <TableHeader>
               <TableRow>
                 {["Usuário", "Cenário", "Origem", "Modelo", "Score base", "Score final", "Classificação", "Risco", "Penalidade",
-                  "Nota humana", "Faixa", "Diferença", "Situação", ...pilares.map(([, nome]) => nome)].map((titulo) => (
+                  "Nota humana", "Faixa", "Diferença do cálculo atual", "Situação do cálculo atual", ...pilares.map(([, nome]) => nome)].map((titulo) => (
                   <TableHead key={titulo} className="whitespace-nowrap">{titulo}</TableHead>
                 ))}
               </TableRow>
