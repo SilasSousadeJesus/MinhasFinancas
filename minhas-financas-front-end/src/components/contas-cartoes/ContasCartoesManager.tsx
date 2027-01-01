@@ -15,7 +15,6 @@ import {
   editarCartao,
   editarConta,
 } from "@/services/api/contas-cartoes";
-import { Sidebar } from "@/components/Sidebar/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -287,10 +286,9 @@ export function ContasCartoesManager() {
 
   return (
     <div className="flex flex-row">
-      <Sidebar />
-      <div className="flex-1 px-6 py-8 md:px-8">
+      <div className="min-w-0 flex-1 px-6 py-8 md:px-8">
         <div className="mx-auto max-w-6xl space-y-6">
-          <Card className="border-0 shadow-none">
+          <Card className="border-0 bg-transparent shadow-none">
             <CardHeader className="px-0 pt-0">
               <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div>

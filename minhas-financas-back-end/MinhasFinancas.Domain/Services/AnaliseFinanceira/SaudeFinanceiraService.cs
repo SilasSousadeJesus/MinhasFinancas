@@ -111,6 +111,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
                 PontuacaoFinal = pontuacaoFinal,
                 Classificacao = classificacao,
                 Risco = risco,
+                Faixa = ObterFaixa(pontuacaoFinal),
                 Tendencia = tendencia,
                 Pilares = pilares,
                 IndicadoresCriticos = indicadoresCriticos,
@@ -695,6 +696,25 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             }
 
             return "Muito Crítico";
+        }
+
+        public static FaixaMfScoreFinanceiro ObterFaixa(int pontuacao)
+        {
+            const int maximo = 1000;
+            var classificacao = ObterClassificacao(pontuacao);
+            var inicio = pontuacao;
+            var fim = pontuacao;
+
+            while (inicio > 0 && ObterClassificacao(inicio - 1) == classificacao) inicio--;
+            while (fim < maximo && ObterClassificacao(fim + 1) == classificacao) fim++;
+
+            return new FaixaMfScoreFinanceiro
+            {
+                Inicio = inicio,
+                Fim = fim,
+                ProximaClassificacao = fim < maximo ? ObterClassificacao(fim + 1) : null,
+                PontosParaProxima = fim < maximo ? fim + 1 - pontuacao : null
+            };
         }
 
         private static string ObterRisco(string classificacao)

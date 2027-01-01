@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { useEfetivacao } from "@/components/lancamentos/useEfetivacao";
 import { useAuth } from "@/providers/auth-provider";
 import { ApiError } from "@/types/api";
 import { FiltroLancamentosParams, LancamentoResumo } from "@/types/lancamentos";
@@ -9,13 +10,11 @@ import {
   buscarLancamentos,
   baixarModeloImportacaoLancamentosExcel,
   deletarLancamento,
-  efetivarLancamento,
   exportarLancamentosExcel,
   importarLancamentosExcel,
 } from "@/services/api/lancamentos";
 import { buscarCategorias } from "@/services/api/categories";
 import { buscarCartoes, buscarContas } from "@/services/api/finance";
-import { Sidebar } from "@/components/Sidebar/Sidebar";
 import { NovoLancamentoModal } from "@/components/lancamentos/NovoLancamentoModal";
 import { EditarLancamentoModal } from "@/components/lancamentos/EditarLancamentoModal";
 import { GerenciarParcelamentoModal } from "@/components/lancamentos/GerenciarParcelamentoModal";
@@ -325,7 +324,12 @@ export function LancamentosManager() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [efetivandoId, setEfetivandoId] = useState<string | null>(null);
+  const efetivacao = useEfetivacao(async (alvo) => {
+    setSuccessMessage(
+      alvo.receita ? "Lançamento marcado como recebido." : "Lançamento marcado como pago."
+    );
+    await carregarLancamentos();
+  });
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [selectedLancamentoId, setSelectedLancamentoId] = useState<string | null>(null);
@@ -558,31 +562,20 @@ export function LancamentosManager() {
   }
 
   async function efetivarRapidamente(lancamento: LancamentoResumo) {
-    if (!session?.usuario.id || !session.token || !podeEfetivarRapido(lancamento)) {
+    if (!podeEfetivarRapido(lancamento)) {
       return;
     }
 
-    try {
-      setEfetivandoId(lancamento.id);
-      setErrorMessage("");
-      setSuccessMessage("");
+    setErrorMessage("");
+    setSuccessMessage("");
 
-      await efetivarLancamento(session.usuario.id, lancamento.id, session.token);
-      setSuccessMessage(
-        lancamento.tipo === 0
-          ? "Lancamento marcado como pago."
-          : "Lancamento marcado como recebido."
-      );
-      await carregarLancamentos();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível efetivar o lançamento.");
-      }
-    } finally {
-      setEfetivandoId(null);
-    }
+    await efetivacao.efetivar({
+      lancamentoIds: [lancamento.id],
+      descricao: lancamento.descricao,
+      valor: lancamento.valor,
+      receita: lancamento.tipo === 1,
+      contaId: lancamento.contaId,
+    });
   }
 
   function abrirEdicao(lancamentoId: string) {
@@ -764,10 +757,9 @@ export function LancamentosManager() {
 
   return (
     <div className="flex flex-row">
-      <Sidebar />
-      <div className="flex-1 px-6 py-8 md:px-8">
+      <div className="min-w-0 flex-1 px-6 py-8 md:px-8">
         <div className="mx-auto max-w-6xl space-y-6">
-          <Card className="border-0 shadow-none">
+          <Card className="border-0 bg-transparent shadow-none">
             <CardHeader className="px-0 pt-0">
               <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div>
@@ -817,9 +809,9 @@ export function LancamentosManager() {
             </Card>
           </div>
 
-          {errorMessage ? (
+          {errorMessage || efetivacao.erro ? (
             <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {errorMessage}
+              {errorMessage || efetivacao.erro}
             </div>
           ) : null}
 
@@ -1243,10 +1235,10 @@ export function LancamentosManager() {
                                 size="sm"
                                 className="min-w-[7.5rem] justify-center"
                                 onClick={() => efetivarRapidamente(lancamento)}
-                                disabled={efetivandoId === lancamento.id}
+                                disabled={efetivacao.emAndamento === lancamento.id}
                               >
                                 <Check className="mr-2 h-4 w-4" />
-                                {efetivandoId === lancamento.id
+                                {efetivacao.emAndamento === lancamento.id
                                   ? "Salvando..."
                                   : getAcaoEfetivacaoLabel(lancamento)}
                               </Button>
@@ -1423,6 +1415,7 @@ export function LancamentosManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {efetivacao.dialogo}
     </div>
   );
 }

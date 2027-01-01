@@ -75,6 +75,16 @@ Ato de registrar que a movimentação realmente ocorreu.
 - receita: `Pendente -> Recebido`
 - despesa: `Pendente -> Pago`
 
+A efetivação altera o saldo da conta usada e registra no lançamento qual foi a conta e o valor aplicado, para que possa ser desfeita.
+
+## Saldo previsto
+
+Saldo das contas em uma data futura, somando ao saldo de hoje as receitas e despesas pendentes até lá. Despesas atrasadas entram. Receitas atrasadas não entram. É uma estimativa e não faz parte do MF Score.
+
+## Ponto mais baixo do mês
+
+Menor saldo entre hoje e o último dia do mês, considerando o saldo previsto.
+
 ## Conta
 
 Meio financeiro do usuário usado para organizar saldo e lançamentos.

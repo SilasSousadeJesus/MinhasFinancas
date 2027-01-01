@@ -2,6 +2,14 @@
 
 Registrar aqui apenas mudancas relevantes do sistema.
 
+## 01/01/2027
+
+- Novo Dashboard com saldo previsto para o fim do mês, saldo de cada dia, contas atrasadas e dos próximos 7 dias e MF Score. O cálculo fica na camada `AnaliseFinanceira`. Saíram da tela o filtro de período, o cartão Resultado e o gráfico mensal de receitas e despesas.
+
+- Marcar um lançamento como pago ou recebido passou a atualizar o saldo da conta, com opção de desfazer. Pagamentos anteriores não são recalculados. A mudança inclui a migration `saldo_aplicado_lancamento`, com duas colunas opcionais, aplicada quando a API é iniciada.
+
+- Adotado o [design system](DESIGN_SYSTEM.md), com novas cores, fontes, tema claro e escuro e menu lateral único para todas as rotas autenticadas. O [registro da entrega](../.sdd/features/2027-01-01-novo-dashboard/RECORD.md) documenta a validação e as pendências.
+
 ## 31/12/2026
 
 - Implantada a estrutura SDD completa do AI Config Model, com mapa operacional, bootstrap, guias, preferências locais e templates. O [registro da implantação](../.sdd/features/2026-12-31-implantacao-sdd/RECORD.md) documenta o levantamento e a validação.

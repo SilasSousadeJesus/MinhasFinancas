@@ -17,5 +17,7 @@ Estrutura atual da documentação:
   - evolução futura do sistema
 - `CHANGELOG.md`
   - mudanças relevantes já entregues
+- [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)
+  - cores, fontes, peças de interface e regras de uso
 - `DOMAIN_GLOSSARY.md`
   - conceitos oficiais do domínio

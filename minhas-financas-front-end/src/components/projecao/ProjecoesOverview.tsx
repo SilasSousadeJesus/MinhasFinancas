@@ -182,14 +182,14 @@ export function ProjecoesOverview() {
   }
 
   return (
-    <main className="relative flex-1 px-6 py-8 md:px-8">
+    <main className="relative min-w-0 flex-1 px-6 py-8 md:px-8">
       <ProjecaoLoadingOverlay
         visible={isLoading || isSubmitting}
         message={isLoading ? "Carregando projeções..." : "Salvando projeção..."}
       />
 
       <div className="mx-auto max-w-7xl space-y-6">
-        <Card className="border-0 shadow-none">
+        <Card className="border-0 bg-transparent shadow-none">
           <CardHeader className="px-0 pt-0">
             <CardTitle className="text-3xl">Projeções</CardTitle>
             <CardDescription className="mt-2 max-w-3xl text-base">

@@ -21,6 +21,20 @@ Este arquivo nÃ£o substitui:
 ### Finalidade
 Ã‰ a visÃ£o geral da situaÃ§Ã£o financeira do usuÃ¡rio. O dashboard existe para transformar dados espalhados em uma leitura rÃ¡pida do momento atual, dos riscos prÃ³ximos e dos principais nÃºmeros de acompanhamento.
 
+### Como a tela funciona
+
+O Dashboard abre com o saldo previsto para o fim do mês e o saldo de cada dia. Dias passados e hoje aparecem sólidos. Dias previstos aparecem hachurados. A tela mostra também receitas, despesas e investimentos do mês, contas atrasadas e dos próximos 7 dias, despesas pagas por categoria e o MF Score.
+
+O cálculo fica em `VisaoMensalService`, na camada `AnaliseFinanceira`, e segue estas regras:
+
+- o saldo de hoje é a soma dos saldos das contas cadastradas;
+- receitas e despesas pendentes entram no dia do vencimento;
+- despesa atrasada ou que vence hoje entra amanhã. Receita atrasada fica fora até ser recebida;
+- compras do cartão são somadas por vencimento, como uma única conta a pagar;
+- dias passados são reconstituídos pela data de efetivação e são aproximados, porque transferências e ajustes manuais de saldo não são considerados.
+
+Os botões **Marcar como pago** e **Desfazer** usam a mesma regra de saldo descrita em Lançamentos.
+
 ### O que o usuÃ¡rio faz aqui
 - visualiza os principais agregados financeiros
 - acompanha grÃ¡ficos e comparativos
@@ -48,7 +62,6 @@ Este arquivo nÃ£o substitui:
 
 ### EvoluÃ§Ãµes futuras
 - patrimÃ´nio lÃ­quido e evoluÃ§Ã£o patrimonial no dashboard
-- saldo projetado
 - metas em risco
 - resumo financeiro inteligente
 
@@ -233,6 +246,16 @@ Executar tarefas recorrentes de infraestrutura sem depender de um processo separ
 Em **Lançamentos**, selecione **Descreva seu lançamento**, escreva uma receita, despesa ou compra no cartão e clique em **Interpretar**. Revise a descrição, as datas, o valor, o status e os vínculos no formulário. Preencha os campos pendentes e clique em **Confirmar lançamento**. Se houver mais de uma operação, envie cada uma em uma mensagem própria.
 
 Para uma compra parcelada, informe o valor total ou deixe explícito o valor de cada parcela. A prévia mostra o cartão, o total, os valores das parcelas e o primeiro vencimento calculado pelo sistema. A alteração dos dados recalcula a prévia. Categorias preenchidas pela interpretação aparecem como sugestões. O botão **Novo lançamento** continua disponível para cadastro manual.
+
+### Pagamento, recebimento e saldo da conta
+
+Marcar uma despesa como paga desconta o valor do saldo da conta. Marcar uma receita como recebida soma. Quando o lançamento não tem conta vinculada, como nas compras do cartão, a tela pergunta qual foi usada. Também é possível escolher não alterar saldo algum. Quem não tem conta cadastrada continua podendo pagar e receber.
+
+- Desfazer ou excluir devolve o valor à mesma conta.
+- Editar um lançamento já pago ajusta a diferença ou move o valor para a nova conta.
+- Ao mudar o status para pago ou recebido pelo formulário de edição, vale a conta do formulário. Sem conta nele, nenhum saldo muda.
+- A regra vale para o que for marcado a partir dela. Pagamentos anteriores não têm a conta e o valor registrados e nunca alteram saldo, nem quando editados, desfeitos ou excluídos.
+- O valor de “Dinheiro em conta” do Patrimônio não acompanha essa mudança.
 
 ### Dados gerados ou mantidos
 - receitas
@@ -558,6 +581,8 @@ Organiza os meios financeiros utilizados pelo usuÃ¡rio. Esse mÃ³dulo dÃ¡ e
 - Ã© consumido diretamente pelos lanÃ§amentos
 - pode ser explorado no dashboard em anÃ¡lises por conta e cartÃ£o
 - poderÃ¡ influenciar patrimÃ´nio e relatÃ³rios futuros
+
+- pagamentos e recebimentos marcados em Lançamentos e no Dashboard atualizam o saldo da conta escolhida
 
 ### O que jÃ¡ estÃ¡ funcional
 - CRUD de contas

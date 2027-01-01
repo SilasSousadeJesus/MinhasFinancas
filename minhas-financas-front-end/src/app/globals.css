@@ -2,68 +2,129 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Valores e regras de uso em docs/DESIGN_SYSTEM.md. */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --fundo: 120 12.5% 96.9%;
+    --superficie: 0 0% 100%;
+    --superficie-suave: 162.9 18.9% 92.7%;
+    --linha: 166.2 15.7% 83.7%;
+    --linha-forte: 175.6 11.3% 46.9%;
+    --tinta: 189.7 62.7% 11.6%;
+    --tinta-suave: 192.4 19.1% 34.9%;
+    --marca: 185.3 87.7% 25.5%;
+    --sobre-marca: 0 0% 100%;
+    --marca-suave: 177.7 44.8% 88.6%;
+    --profundo: 189.1 79.1% 13.1%;
+    --sobre-profundo: 0 0% 100%;
+    --sobre-profundo-suave: 183.4 31% 77.8%;
+    --sol: 42.9 100% 60%;
+    --sobre-sol: 46 100% 8.4%;
+    --entrada: 214.9 76% 42.5%;
+    --entrada-suave: 214.6 76.5% 93.3%;
+    --saida: 12.8 79.6% 40.4%;
+    --sobre-saida: 0 0% 100%;
+    --saida-suave: 16.6 87.9% 93.5%;
+    --investimento: 272.1 37.4% 45.1%;
+    --investimento-suave: 273.3 56.2% 93.7%;
+    --atencao: 37.9 100% 26.1%;
+    --atencao-suave: 43.9 100% 89%;
+    --foco: 185.3 87.7% 25.5%;
+    --categoria-1: 185.3 87.7% 25.5%;
+    --categoria-2: 38.7 100% 37.6%;
+    --categoria-3: 272.1 37.4% 45.1%;
+    --categoria-4: 13.8 65.7% 50.8%;
+    --categoria-5: 211.4 61.3% 52.4%;
+    --categoria-6: 176.8 7.9% 47.3%;
+    --sombra-flutuante: 0 12px 32px rgba(7, 52, 60, 0.18);
+
+    /* Nomes usados pelos componentes do shadcn/ui. */
+    --background: var(--fundo);
+    --foreground: var(--tinta);
+    --card: var(--superficie);
+    --card-foreground: var(--tinta);
+    --popover: var(--superficie);
+    --popover-foreground: var(--tinta);
+    --primary: var(--marca);
+    --primary-foreground: var(--sobre-marca);
+    --secondary: var(--superficie-suave);
+    --secondary-foreground: var(--tinta);
+    --muted: var(--superficie-suave);
+    --muted-foreground: var(--tinta-suave);
+    --accent: var(--marca-suave);
+    --accent-foreground: var(--tinta);
+    --destructive: var(--saida);
+    --destructive-foreground: var(--sobre-saida);
+    --border: var(--linha);
+    --input: var(--linha-forte);
+    --ring: var(--foco);
+    --chart-1: var(--categoria-1);
+    --chart-2: var(--categoria-2);
+    --chart-3: var(--categoria-3);
+    --chart-4: var(--categoria-4);
+    --chart-5: var(--categoria-5);
+    --radius: 10px;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --fundo: 189.2 65% 7.8%;
+    --superficie: 189.1 55.9% 11.6%;
+    --superficie-suave: 191.2 50.6% 16.7%;
+    --linha: 191.8 39.5% 25.3%;
+    --linha-forte: 187.8 18.7% 51.8%;
+    --tinta: 165 30.8% 94.9%;
+    --tinta-suave: 184.3 19.4% 71.8%;
+    --marca: 183.1 54.5% 58.6%;
+    --sobre-marca: 188.1 75.5% 9.6%;
+    --marca-suave: 187.4 61.3% 18.2%;
+    --profundo: 189.2 68.4% 18.6%;
+    --sobre-profundo: 0 0% 100%;
+    --sobre-profundo-suave: 183.5 34% 80.4%;
+    --sol: 42.9 100% 60%;
+    --sobre-sol: 46 100% 8.4%;
+    --entrada: 214.7 100% 77.3%;
+    --entrada-suave: 213.4 63.6% 21.6%;
+    --saida: 14.8 100% 74.5%;
+    --sobre-saida: 12.9 78.5% 12.7%;
+    --saida-suave: 13.2 56.2% 20.6%;
+    --investimento: 273.4 67.3% 79.6%;
+    --investimento-suave: 268.5 32.3% 24.3%;
+    --atencao: 42 100% 68%;
+    --atencao-suave: 43.8 79.7% 15.5%;
+    --foco: 183.1 54.5% 58.6%;
+    --categoria-1: 183.1 54.5% 58.6%;
+    --categoria-2: 42.9 100% 60%;
+    --categoria-3: 273.4 67.3% 79.6%;
+    --categoria-4: 14.8 100% 74.5%;
+    --categoria-5: 214.7 100% 77.3%;
+    --categoria-6: 182.4 13.1% 62.5%;
+    --sombra-flutuante: 0 12px 32px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo;
+  }
+}
+
+@layer components {
+  /* O que está previsto, pendente ou projetado. A cor vem do texto do elemento. */
+  .hachura {
+    background-image: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 6px);
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  /* Painel de destaque: um por tela. O foco usa sol, porque a cor padrão some sobre o fundo escuro. */
+  .painel-profundo {
+    --ring: var(--sol);
+    @apply rounded-[20px] bg-profundo p-6 text-sobre-profundo sm:rounded-[28px] sm:p-8;
   }
 }

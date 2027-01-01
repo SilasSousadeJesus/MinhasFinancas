@@ -105,10 +105,24 @@ export function editarLancamento(
   });
 }
 
-export function efetivarLancamento(usuarioId: string, lancamentoId: string, token: string) {
-  return apiRequest<null>(`/Lancamento/EfetivarLancamento/${usuarioId}/${lancamentoId}`, {
+export function efetivarLancamentos(
+  payload: { lancamentoIds: string[]; contaId?: string | null; semConta?: boolean },
+  token: string
+) {
+  return apiRequest<null>("/Lancamento/EfetivarLancamentos", {
     method: "POST",
     token,
+    body: JSON.stringify(payload),
+    loading: { enabled: false },
+  });
+}
+
+export function desfazerEfetivacao(lancamentoIds: string[], token: string) {
+  return apiRequest<null>("/Lancamento/DesfazerEfetivacao", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ lancamentoIds }),
+    loading: { enabled: false },
   });
 }
 

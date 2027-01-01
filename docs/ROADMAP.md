@@ -465,7 +465,6 @@ Permitir testar cenários futuros antes da decisão, usando o Motor Financeiro j
 
 - patrimÃ´nio lÃ­quido no dashboard
 - evoluÃ§Ã£o patrimonial no dashboard
-- saldo projetado
 - metas em risco
 - resumo financeiro inteligente na interface, consumindo `ResumoFinanceiroIA`
 
@@ -481,6 +480,10 @@ Permitir testar cenários futuros antes da decisão, usando o Motor Financeiro j
 - integraÃ§Ã£o automÃ¡tica com contas, cartÃµes e lanÃ§amentos
 - geraÃ§Ã£o automÃ¡tica de snapshots por perÃ­odo
 - relatÃ³rio patrimonial dedicado
+
+### Identidade visual
+
+- redesenho do conteúdo das demais telas conforme o `docs/DESIGN_SYSTEM.md`, uma por vez
 
 ### Metas
 

@@ -767,7 +767,7 @@ namespace MinhasFinancas.Application.Services
 
                 ValidarEdicaoLoteParcelamento(dto, parcelas);
 
-                var parcelasAtualizadas = new List<Lancamento>();
+                var alteracoes = new List<(Lancamento Anterior, Lancamento Atual)>();
 
                 foreach (var parcela in parcelas)
                 {
@@ -776,6 +776,7 @@ namespace MinhasFinancas.Application.Services
                         continue;
                     }
 
+                    var anterior = parcela.Copiar();
                     var numeroParcela = parcela.NumeroParcela ?? 0;
                     var totalParcelas = parcela.TotalParcelas ?? parcelas.Count;
                     var descricaoBase = dto.DescricaoBase.Trim();
@@ -789,10 +790,11 @@ namespace MinhasFinancas.Application.Services
                     parcela.Vinculo = DeterminarVinculo(dto.ContaId, dto.CartaoId);
                     parcela.DataVencimento = dto.DataInicialParcelamento.Date.AddMonths(numeroParcela - 1);
 
-                    parcelasAtualizadas.Add(parcela);
+                    parcela.AtualizarSaldoAplicado(anterior);
+                    alteracoes.Add((anterior, parcela));
                 }
 
-                if (parcelasAtualizadas.Count == 0)
+                if (alteracoes.Count == 0)
                 {
                     retorno.Sucesso = false;
                     retorno.HttpStatusCode = HttpStatusCode.BadRequest;
@@ -802,7 +804,7 @@ namespace MinhasFinancas.Application.Services
                     return retorno;
                 }
 
-                await _lancamentoRepository.EditarElementosAsync(parcelasAtualizadas);
+                await _lancamentoRepository.EditarComSaldoAsync(alteracoes);
 
                 var parcelasEfetivadasIgnoradas = parcelas.Any(x =>
                     !PodeEditarParcelaDoGrupo(x, dto.AlterarParcelasEfetivadas) &&
@@ -908,10 +910,13 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
-        private Task PersistirLancamentosAsync(List<Lancamento> lancamentos) =>
-            lancamentos.Count == 1
-                ? _lancamentoRepository.CadastrarElementoAsync(lancamentos[0])
-                : _lancamentoRepository.CadastrarElementosAsync(lancamentos);
+        private Task PersistirLancamentosAsync(List<Lancamento> lancamentos)
+        {
+            foreach (var lancamento in lancamentos)
+                lancamento.AplicarSaldoNaConta(lancamento.ContaId);
+
+            return _lancamentoRepository.CadastrarComSaldoAsync(lancamentos);
+        }
 
         internal List<Lancamento> GerarLancamentosProgramados(CadastrarLancamentoDTO elementoDTO, bool porTexto = false)
         {
@@ -1209,7 +1214,7 @@ namespace MinhasFinancas.Application.Services
                     return retorno;
                 }
 
-                await _lancamentoRepository.DeletarElementoAsync(buscaPorLancamento.Dados);
+                await _lancamentoRepository.DeletarComSaldoAsync((Lancamento)buscaPorLancamento.Dados);
 
                 retorno.Sucesso = true;
                 retorno.HttpStatusCode = HttpStatusCode.OK;
@@ -1253,57 +1258,15 @@ namespace MinhasFinancas.Application.Services
                 lancamento.UsuarioId = idPatrono;
                 ValidarStatusLancamento(lancamento);
 
-                await _lancamentoRepository.EditarElementoAsync(lancamento);
+                var anterior = (Lancamento)buscaPorBanco.Dados;
+                lancamento.AtualizarSaldoAplicado(anterior);
+
+                await _lancamentoRepository.EditarComSaldoAsync([(anterior, lancamento)]);
 
                 retorno.Sucesso = true;
                 retorno.HttpStatusCode = HttpStatusCode.OK;
                 retorno.MensagemSistema = "Lançamento Editado com sucesso";
                 retorno.MensagemUsuario = "Lançamento Editado";
-                retorno.Dados = null;
-                return retorno;
-            }
-            catch (Exception ex)
-            {
-                retorno.Sucesso = false;
-                retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
-                retorno.MensagemUsuario = "Não foi possivel editar o Lançamento";
-                retorno.Dados = null;
-                return retorno;
-            }
-        }
-
-        public async Task<RetornoGenerico> EfetivarLancamentoAsync(string usuarioId, Guid lancamentoId)
-        {
-            var retorno = new RetornoGenerico();
-
-            try
-            {
-                var buscaPorLancamento = await BuscarUmElementoAsync(usuarioId, lancamentoId);
-
-                if (!buscaPorLancamento.Sucesso || buscaPorLancamento.Dados is not Lancamento lancamento)
-                {
-                    retorno.Sucesso = buscaPorLancamento.Sucesso;
-                    retorno.HttpStatusCode = buscaPorLancamento.HttpStatusCode;
-                    retorno.MensagemSistema = buscaPorLancamento.MensagemSistema;
-                    retorno.MensagemUsuario = buscaPorLancamento.MensagemUsuario;
-                    retorno.Dados = null;
-                    return retorno;
-                }
-
-                var novoStatus = DeterminarStatusDeEfetivacao(lancamento);
-
-                lancamento.StatusLancamento = novoStatus;
-                lancamento.DataEfetivacao = DateTime.Now;
-
-                await _lancamentoRepository.EditarElementoAsync(lancamento);
-
-                retorno.Sucesso = true;
-                retorno.HttpStatusCode = HttpStatusCode.OK;
-                retorno.MensagemSistema = "Lancamento efetivado com sucesso";
-                retorno.MensagemUsuario = novoStatus == EnumStatusLancamento.Pago
-                    ? "Lancamento marcado como pago"
-                    : "Lancamento marcado como recebido";
                 retorno.Dados = null;
                 return retorno;
             }
@@ -1316,10 +1279,117 @@ namespace MinhasFinancas.Application.Services
                 retorno.MensagemSistema = $"{ex}";
                 retorno.MensagemUsuario = ex is InvalidOperationException
                     ? ex.Message
-                    : "Não foi possível efetivar o lançamento";
+                    : "Não foi possível editar o lançamento";
                 retorno.Dados = null;
                 return retorno;
             }
+        }
+
+        public Task<RetornoGenerico> EfetivarLancamentoAsync(string usuarioId, Guid lancamentoId) =>
+            EfetivarLancamentosAsync(usuarioId, new EfetivarLancamentosDTO { LancamentoIds = [lancamentoId] });
+
+        public async Task<RetornoGenerico> EfetivarLancamentosAsync(string usuarioId, EfetivarLancamentosDTO dto)
+        {
+            try
+            {
+                var lancamentos = await BuscarParaAlterarStatusAsync(usuarioId, dto.LancamentoIds);
+                if (lancamentos is null)
+                    return CriarRetornoStatus(HttpStatusCode.NotFound, "Lançamento não encontrado.");
+
+                var buscaContas = await _contaAppService.BuscarTodosOsElementosAsync(usuarioId);
+                if (!buscaContas.Sucesso)
+                    return buscaContas;
+
+                var contas = ((List<Conta>)buscaContas.Dados).Select(x => x.Id).ToHashSet();
+                var alteracoes = new List<(Lancamento Anterior, Lancamento Atual)>();
+
+                foreach (var anterior in lancamentos)
+                {
+                    var atual = anterior.Copiar();
+                    atual.StatusLancamento = DeterminarStatusDeEfetivacao(anterior);
+                    atual.DataEfetivacao = DateTime.Now;
+
+                    var contaId = dto.SemConta ? null : dto.ContaId ?? anterior.ContaId;
+                    if (contaId.HasValue && !contas.Contains(contaId.Value))
+                        throw new InvalidOperationException("A conta escolhida não foi encontrada.");
+                    if (contaId is null && !dto.SemConta && contas.Count > 0)
+                        throw new InvalidOperationException("Escolha a conta usada neste lançamento.");
+
+                    atual.AplicarSaldoNaConta(contaId);
+                    alteracoes.Add((anterior, atual));
+                }
+
+                await _lancamentoRepository.EditarComSaldoAsync(alteracoes);
+
+                return CriarRetornoStatus(HttpStatusCode.OK, alteracoes.Count > 1
+                    ? $"{alteracoes.Count} lançamentos atualizados"
+                    : alteracoes[0].Atual.StatusLancamento == EnumStatusLancamento.Pago
+                        ? "Lançamento marcado como pago"
+                        : "Lançamento marcado como recebido");
+            }
+            catch (Exception ex)
+            {
+                return CriarErroStatus(ex, "Não foi possível efetivar o lançamento.");
+            }
+        }
+
+        public async Task<RetornoGenerico> DesfazerEfetivacaoAsync(string usuarioId, DesfazerEfetivacaoDTO dto)
+        {
+            try
+            {
+                var lancamentos = await BuscarParaAlterarStatusAsync(usuarioId, dto.LancamentoIds);
+                if (lancamentos is null)
+                    return CriarRetornoStatus(HttpStatusCode.NotFound, "Lançamento não encontrado.");
+
+                if (lancamentos.Any(x => !x.EstaEfetivado
+                    || x.Tipo is not (EnumTipoLancamento.Receita or EnumTipoLancamento.Despesa)))
+                    throw new InvalidOperationException("Só é possível desfazer receitas recebidas e despesas pagas.");
+
+                await _lancamentoRepository.EditarComSaldoAsync(lancamentos
+                    .Select(anterior =>
+                    {
+                        var atual = anterior.Copiar();
+                        atual.StatusLancamento = EnumStatusLancamento.Pendente;
+                        atual.DataEfetivacao = null;
+                        atual.AplicarSaldoNaConta(null);
+                        return (anterior, atual);
+                    })
+                    .ToList());
+
+                return CriarRetornoStatus(HttpStatusCode.OK, "Lançamento voltou a ficar pendente");
+            }
+            catch (Exception ex)
+            {
+                return CriarErroStatus(ex, "Não foi possível desfazer.");
+            }
+        }
+
+        private async Task<List<Lancamento>?> BuscarParaAlterarStatusAsync(string usuarioId, List<Guid>? ids)
+        {
+            var distintos = (ids ?? []).Distinct().ToList();
+            if (distintos.Count is 0 or > 500)
+                throw new InvalidOperationException("Informe de 1 a 500 lançamentos.");
+
+            var lancamentos = await _lancamentoRepository.BuscarPorIdsAsync(usuarioId, distintos);
+            return lancamentos.Count == distintos.Count ? lancamentos : null;
+        }
+
+        private static RetornoGenerico CriarRetornoStatus(HttpStatusCode codigo, string mensagem) => new()
+        {
+            Sucesso = codigo == HttpStatusCode.OK,
+            HttpStatusCode = codigo,
+            MensagemSistema = mensagem,
+            MensagemUsuario = mensagem,
+            Dados = null
+        };
+
+        private static RetornoGenerico CriarErroStatus(Exception ex, string mensagem)
+        {
+            var retorno = ex is InvalidOperationException
+                ? CriarRetornoStatus(HttpStatusCode.BadRequest, ex.Message)
+                : CriarRetornoStatus(HttpStatusCode.InternalServerError, mensagem);
+            retorno.MensagemSistema = $"{ex}";
+            return retorno;
         }
 
         public async Task<RetornoGenerico> BuscarLancamentosPorCategoriaAsync(string usuarioId)

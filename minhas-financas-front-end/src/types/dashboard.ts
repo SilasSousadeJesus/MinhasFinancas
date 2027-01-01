@@ -105,7 +105,50 @@ export interface DashboardIndicadoresFinanceiros {
   todos: DashboardIndicadorFinanceiro[];
 }
 
+export interface VisaoMensalMovimento {
+  descricao: string;
+  valor: number;
+}
+
+export interface VisaoMensalDia {
+  data: string;
+  saldo: number;
+  previsto: boolean;
+  movimentos: VisaoMensalMovimento[];
+}
+
+export interface VisaoMensalResumo {
+  total: number;
+  realizado: number;
+  previsto: number;
+}
+
+export interface VisaoMensalContaAPagar {
+  lancamentoIds: string[];
+  descricao: string;
+  dataVencimento: string;
+  valor: number;
+  atrasada: boolean;
+  contaId: string | null;
+}
+
+export interface VisaoMensal {
+  hoje: string;
+  possuiContas: boolean;
+  possuiLancamentos: boolean;
+  saldoHoje: number;
+  saldoPrevistoFimDoMes: number;
+  pontoMaisBaixo: { data: string; saldo: number };
+  dias: VisaoMensalDia[];
+  receitas: VisaoMensalResumo;
+  despesas: VisaoMensalResumo;
+  investimentos: VisaoMensalResumo;
+  despesasPagasPorCategoria: { nome: string; valor: number }[];
+  contasAPagar: VisaoMensalContaAPagar[];
+}
+
 export interface DashboardData {
+  visaoMensal: VisaoMensal;
   receita: DashboardReceita;
   despesa: DashboardDespesa;
   investimento: DashboardInvestimento;
@@ -117,5 +160,3 @@ export interface DashboardData {
   radarFinanceiro: DashboardRadarFinanceiro;
   indicadoresFinanceiros: DashboardIndicadoresFinanceiros;
 }
-
-export type DashboardPeriodo = "ano" | "mesAtual" | "mesPassado";
