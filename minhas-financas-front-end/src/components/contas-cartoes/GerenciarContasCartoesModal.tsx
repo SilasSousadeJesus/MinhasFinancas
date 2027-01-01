@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -72,10 +72,12 @@ type ContaFormValues = z.infer<typeof contaSchema>;
 type CartaoFormValues = z.infer<typeof cartaoSchema>;
 
 interface GerenciarContasCartoesModalProps {
+  gatilho?: ReactNode;
   onCreated?: () => void;
 }
 
 export function GerenciarContasCartoesModal({
+  gatilho,
   onCreated,
 }: GerenciarContasCartoesModalProps) {
   const { session } = useAuth();
@@ -209,7 +211,7 @@ export function GerenciarContasCartoesModal({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">Gerenciar contas e cartões</Button>
+        {gatilho ?? <Button variant="outline">Gerenciar contas e cartões</Button>}
       </DialogTrigger>
       <DialogContent className="max-w-3xl">
         <DialogHeader>

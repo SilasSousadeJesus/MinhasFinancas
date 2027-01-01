@@ -38,6 +38,13 @@ export interface TendenciaMfScoreFinanceiro {
   historicoNotas: number[];
 }
 
+export interface FaixaMfScoreFinanceiro {
+  inicio: number;
+  fim: number;
+  proximaClassificacao: string | null;
+  pontosParaProxima: number | null;
+}
+
 export interface MfScoreFinanceiro {
   versaoModelo?: string;
   dadosEssenciaisInsuficientes?: boolean;
@@ -45,6 +52,7 @@ export interface MfScoreFinanceiro {
   pontuacaoFinal: number;
   classificacao: string;
   risco: string;
+  faixa: FaixaMfScoreFinanceiro;
   tendencia: TendenciaMfScoreFinanceiro;
   pilares: PilarMfScoreFinanceiro[];
   indicadoresCriticos: IndicadorCriticoMfScoreFinanceiro[];

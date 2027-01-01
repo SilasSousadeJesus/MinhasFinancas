@@ -1,5 +1,39 @@
 import type { Config } from "tailwindcss"
 
+const tokensDeCor = [
+  "fundo",
+  "superficie",
+  "superficie-suave",
+  "linha",
+  "linha-forte",
+  "tinta",
+  "tinta-suave",
+  "marca",
+  "sobre-marca",
+  "marca-suave",
+  "profundo",
+  "sobre-profundo",
+  "sobre-profundo-suave",
+  "sol",
+  "sobre-sol",
+  "entrada",
+  "entrada-suave",
+  "saida",
+  "sobre-saida",
+  "saida-suave",
+  "investimento",
+  "investimento-suave",
+  "atencao",
+  "atencao-suave",
+  "foco",
+  "categoria-1",
+  "categoria-2",
+  "categoria-3",
+  "categoria-4",
+  "categoria-5",
+  "categoria-6",
+];
+
 const config = {
   darkMode: ["class"],
   content: [
@@ -19,6 +53,9 @@ const config = {
     },
     extend: {
       colors: {
+        ...Object.fromEntries(
+          tokensDeCor.map((nome) => [nome, `hsl(var(--${nome}) / <alpha-value>)`])
+        ),
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -53,9 +90,17 @@ const config = {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      fontFamily: {
+        sans: ["var(--font-texto)", "Segoe UI", "system-ui", "sans-serif"],
+        titulo: ["var(--font-titulo)", "Trebuchet MS", "system-ui", "sans-serif"],
+      },
+      boxShadow: {
+        flutuante: "var(--sombra-flutuante)",
+      },
       borderRadius: {
+        xl: "16px",
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
+        md: "var(--radius)",
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {

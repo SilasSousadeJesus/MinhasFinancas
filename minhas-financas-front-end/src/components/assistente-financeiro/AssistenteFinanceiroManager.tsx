@@ -16,7 +16,6 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { Sidebar } from "@/components/Sidebar/Sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -641,8 +640,7 @@ export function AssistenteFinanceiroManager() {
 
   return (
     <div className="flex flex-row">
-      <Sidebar />
-      <main className="flex-1 bg-gray-50 p-6 dark:bg-[#020817]">
+      <main className="min-w-0 flex-1 bg-background p-6">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold">Assistente Financeiro</h1>
           <p className="text-sm text-muted-foreground">Resumo executivo da sua situação financeira.</p>

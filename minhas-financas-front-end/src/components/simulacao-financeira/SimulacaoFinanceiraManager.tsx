@@ -51,7 +51,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Sidebar } from "@/components/Sidebar/Sidebar";
 import { SimulacaoFinanceiraLoadingOverlay } from "./SimulacaoFinanceiraLoadingOverlay";
 
 const acaoSchema = z.object({
@@ -307,8 +306,7 @@ export function SimulacaoFinanceiraManager({ simulacaoId }: SimulacaoFinanceiraM
 
   return (
     <div className="flex flex-row">
-      <Sidebar />
-      <main className="relative flex-1 px-6 py-8 md:px-8">
+      <main className="relative min-w-0 flex-1 px-6 py-8 md:px-8">
         <SimulacaoFinanceiraLoadingOverlay
           visible={isBusy}
           message={
@@ -321,7 +319,7 @@ export function SimulacaoFinanceiraManager({ simulacaoId }: SimulacaoFinanceiraM
         />
 
         <div className="mx-auto max-w-7xl space-y-6">
-          <Card className="border-0 shadow-none">
+          <Card className="border-0 bg-transparent shadow-none">
             <CardHeader className="px-0 pt-0">
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="space-y-3">

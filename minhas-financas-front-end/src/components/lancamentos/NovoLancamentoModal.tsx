@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -171,10 +171,11 @@ function formatarData(data: string) {
 
 interface NovoLancamentoModalProps {
   porTexto?: boolean;
+  gatilho?: ReactNode;
   onCreated: () => void;
 }
 
-export function NovoLancamentoModal({ onCreated, porTexto = false }: NovoLancamentoModalProps) {
+export function NovoLancamentoModal({ onCreated, gatilho, porTexto = false }: NovoLancamentoModalProps) {
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(false);
@@ -442,9 +443,11 @@ export function NovoLancamentoModal({ onCreated, porTexto = false }: NovoLancame
   return (
     <Dialog open={open} onOpenChange={alterarAbertura}>
       <DialogTrigger asChild>
-        <Button variant={porTexto ? "outline" : "default"}>
-          {porTexto ? "Descreva seu lançamento" : "Novo lançamento"}
-        </Button>
+        {gatilho ?? (
+          <Button variant={porTexto ? "outline" : "default"}>
+            {porTexto ? "Descreva seu lançamento" : "Novo lançamento"}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className={porTexto ? "max-h-[90vh] overflow-y-auto sm:max-w-3xl" : "max-w-3xl"}>
         <DialogHeader>

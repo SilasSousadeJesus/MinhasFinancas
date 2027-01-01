@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Sidebar } from "@/components/Sidebar/Sidebar";
 import { useAuth } from "@/providers/auth-provider";
 import { ApiError } from "@/types/api";
 import {
@@ -207,9 +206,7 @@ export function PerfilFinanceiroManager() {
 
   return (
     <div className="flex flex-row bg-background">
-      <Sidebar />
-
-      <main className="flex-1 px-6 py-8 md:px-8">
+      <main className="min-w-0 flex-1 px-6 py-8 md:px-8">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
           <section className="space-y-2">
             <h1 className="text-3xl font-semibold tracking-tight">Perfil Financeiro</h1>

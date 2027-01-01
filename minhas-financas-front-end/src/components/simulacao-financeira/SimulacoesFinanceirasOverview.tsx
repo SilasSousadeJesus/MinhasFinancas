@@ -40,7 +40,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Sidebar } from "@/components/Sidebar/Sidebar";
 import { SimulacaoFinanceiraLoadingOverlay } from "./SimulacaoFinanceiraLoadingOverlay";
 
 function formatCurrency(value: number) {
@@ -184,15 +183,14 @@ export function SimulacoesFinanceirasOverview() {
 
   return (
     <div className="flex flex-row">
-      <Sidebar />
-      <main className="relative flex-1 px-6 py-8 md:px-8">
+      <main className="relative min-w-0 flex-1 px-6 py-8 md:px-8">
         <SimulacaoFinanceiraLoadingOverlay
           visible={isLoading || isSubmitting}
           message={isLoading ? "Carregando simulações..." : "Salvando simulação..."}
         />
 
         <div className="mx-auto max-w-7xl space-y-6">
-          <Card className="border-0 shadow-none">
+          <Card className="border-0 bg-transparent shadow-none">
             <CardHeader className="px-0 pt-0">
               <CardTitle className="text-3xl">Simulações Financeiras</CardTitle>
               <CardDescription className="mt-2 max-w-3xl text-base">
