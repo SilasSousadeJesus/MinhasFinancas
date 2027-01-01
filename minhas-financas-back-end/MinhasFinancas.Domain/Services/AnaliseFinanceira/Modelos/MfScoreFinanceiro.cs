@@ -10,6 +10,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
         public int PontuacaoFinal { get; set; }
         public string Classificacao { get; set; } = string.Empty;
         public string Risco { get; set; } = string.Empty;
+        public FaixaMfScoreFinanceiro Faixa { get; set; } = new();
         public TendenciaMfScoreFinanceiro Tendencia { get; set; } = new();
         public List<PilarMfScoreFinanceiro> Pilares { get; set; } = [];
         public List<IndicadorCriticoMfScoreFinanceiro> IndicadoresCriticos { get; set; } = [];

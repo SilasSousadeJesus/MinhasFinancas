@@ -32,6 +32,7 @@ namespace MinhasFinancas.Domain.Services.DashBoard
         public List<LancamentosPorCategoriaDashboard> LancamentosPorCategoriaDeDespesaDashboard { get; set; }
         public RadarFinanceiroDashboard RadarFinanceiro { get; set; }
         public PainelIndicadoresFinanceiros IndicadoresFinanceiros { get; set; }
+        public VisaoMensalFinanceira? VisaoMensal { get; set; }
 
         private void Calcular(List<Lancamento> listaLancamentos)
         {

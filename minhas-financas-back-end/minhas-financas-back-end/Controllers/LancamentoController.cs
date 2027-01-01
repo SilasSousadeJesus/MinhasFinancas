@@ -391,6 +391,22 @@ namespace MinhasFinancas.API.Controllers
             return Ok(dados);
         }
         [Authorize]
+        [HttpPost("EfetivarLancamentos")]
+        public async Task<IActionResult> EfetivarLancamentos([FromBody] EfetivarLancamentosDTO dto)
+        {
+            var usuarioId = UsuarioAutenticado();
+            if (usuarioId is null) return Unauthorized();
+            return Responder(await _appService.EfetivarLancamentosAsync(usuarioId, dto));
+        }
+        [Authorize]
+        [HttpPost("DesfazerEfetivacao")]
+        public async Task<IActionResult> DesfazerEfetivacao([FromBody] DesfazerEfetivacaoDTO dto)
+        {
+            var usuarioId = UsuarioAutenticado();
+            if (usuarioId is null) return Unauthorized();
+            return Responder(await _appService.DesfazerEfetivacaoAsync(usuarioId, dto));
+        }
+        [Authorize]
         [HttpDelete("DeletarLancamento/{usuarioId}/{faturamentoId}")]
         public async Task<IActionResult> DeletarCartao([FromRoute] string usuarioId, [FromRoute] Guid faturamentoId)
         {

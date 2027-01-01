@@ -676,6 +676,9 @@ namespace MinhasFinancas.Infra.Migrations
                     b.Property<Guid?>("ContaId")
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid?>("ContaSaldoAplicadaId")
+                        .HasColumnType("char(36)");
+
                     b.Property<DateTime?>("DataEfetivacao")
                         .HasColumnType("datetime(6)");
 
@@ -727,6 +730,9 @@ namespace MinhasFinancas.Infra.Migrations
                         .HasColumnType("varchar(255)");
 
                     b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ValorSaldoAplicado")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("Vinculo")

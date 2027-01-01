@@ -1,4 +1,5 @@
 using MinhasFinancas.Application.Interfaces;
+using MinhasFinancas.Domain.Services.AnaliseFinanceira;
 using MinhasFinancas.Domain.Services.DashBoard;
 using MinhasFinancas.Infra.Data.Interfaces;
 using System.Net;
@@ -10,15 +11,27 @@ namespace MinhasFinancas.Application.Services
         private readonly IUsuarioAppService _usuarioAppService;
         private readonly ILancamentoRepository _lancamentoRepository;
         private readonly IAnaliseFinanceiraAppService _analiseFinanceiraAppService;
+        private readonly IContaRepository _contaRepository;
+        private readonly ICartaoRepository _cartaoRepository;
+        private readonly IVisaoMensalService _visaoMensalService;
+        private readonly TimeProvider _relogio;
 
         public DashboardAppService(
             IUsuarioAppService usuarioAppService,
             ILancamentoRepository lancamentoRepository,
-            IAnaliseFinanceiraAppService analiseFinanceiraAppService)
+            IAnaliseFinanceiraAppService analiseFinanceiraAppService,
+            IContaRepository contaRepository,
+            ICartaoRepository cartaoRepository,
+            IVisaoMensalService visaoMensalService,
+            TimeProvider relogio)
         {
             _usuarioAppService = usuarioAppService;
             _lancamentoRepository = lancamentoRepository;
             _analiseFinanceiraAppService = analiseFinanceiraAppService;
+            _contaRepository = contaRepository;
+            _cartaoRepository = cartaoRepository;
+            _visaoMensalService = visaoMensalService;
+            _relogio = relogio;
         }
 
         public async Task<RetornoGenerico> BuscarInformacoesDashboard(string usuarioId)
@@ -42,7 +55,14 @@ namespace MinhasFinancas.Application.Services
                 var listaLancamentos = await _lancamentoRepository.BuscarTodosOsElementosAsync(usuarioId);
                 var indicadoresFinanceiros = await _analiseFinanceiraAppService.BuscarPainelIndicadoresInternoAsync(usuarioId);
 
-                var dashboard = new Dashboard(listaLancamentos, indicadoresFinanceiros);
+                var dashboard = new Dashboard(listaLancamentos, indicadoresFinanceiros)
+                {
+                    VisaoMensal = _visaoMensalService.Calcular(
+                        listaLancamentos,
+                        await _contaRepository.BuscarTodosOsElementosAsync(usuarioId),
+                        await _cartaoRepository.BuscarTodosOsElementosAsync(usuarioId),
+                        _relogio.GetLocalNow().DateTime)
+                };
 
                 retorno.Sucesso = true;
                 retorno.HttpStatusCode = HttpStatusCode.OK;

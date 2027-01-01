@@ -9,6 +9,8 @@ namespace MinhasFinancas.Application.Interfaces
         Task<RetornoGenerico> BuscarTodosOsElementosAsync(string id, FiltroListagemLancamentoDTO filtro);
         Task<RetornoGenerico> BuscarLancamentosPorCategoriaAsync(string usuarioId);
         Task<RetornoGenerico> EfetivarLancamentoAsync(string usuarioId, Guid lancamentoId);
+        Task<RetornoGenerico> EfetivarLancamentosAsync(string usuarioId, EfetivarLancamentosDTO dto);
+        Task<RetornoGenerico> DesfazerEfetivacaoAsync(string usuarioId, DesfazerEfetivacaoDTO dto);
         Task<RetornoGenerico> BuscarFluxoCaixaSimplesAsync(string usuarioId, int ano, int mes);
         Task<RetornoGenerico> ExportarLancamentosExcelAsync(string usuarioId, FiltroListagemLancamentoDTO filtro);
         Task<RetornoGenerico> BaixarModeloImportacaoLancamentosExcelAsync(string usuarioId);
