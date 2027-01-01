@@ -23,6 +23,7 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md), os termos
 - **Conferência visual** — Dashboard aberto no Chrome com uma API simulada e dados fictícios, em 1280, 820 e 390 px, nos temas claro e escuro, com saldo negativo e nos estados carregando, vazio e erro. Não houve rolagem horizontal nem erro no console. Os valores foram iguais aos do protótipo.
 - **Fluxos no navegador** — pagar com conta vinculada, pagar o cartão escolhendo a conta, desfazer e pagar sem alterar saldo na tela de Lançamentos enviaram os dados esperados à API simulada.
 - **Outras telas** — Lançamentos, Contas e cartões, Relatório anual e login foram vistas com a nova identidade.
+- **Teste do usuário** — em 01/01/2027, o usuário informou que testou e aprovou a entrega. O ambiente usado não foi detalhado.
 
 ## Decisões e desvios
 
@@ -35,6 +36,6 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md), os termos
 
 ## Lacunas ou próximos passos confirmados
 
-- **PENDENTE** — executar a migration e conferir o fluxo com MySQL e dados do usuário, depois de um backup.
+- **PENDENTE** — aplicar a migration, depois de um backup, em cada ambiente que ainda não a recebeu.
 - **PENDENTE** — decidir se “Dinheiro em conta” do Patrimônio deve acompanhar o saldo das contas. Isso altera a reserva considerada no MF Score.
 - Redesenhar o conteúdo das demais telas, uma por vez.
