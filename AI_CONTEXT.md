@@ -12,6 +12,8 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Lançamentos por texto.** A tela de Lançamentos interpreta uma operação com saída estruturada, oferece revisão no formulário e confirma pelo cadastro existente. Para retomar a entrega, consulte o [guia de módulos](docs/MODULE_GUIDE.md) e o [fluxo da IA](docs/AI_DESIGN.md). A implementação foi concluída e o usuário confirmou o funcionamento em teste manual. Os 28 testes da funcionalidade passaram com IA simulada e SQLite isolado. Os builds do backend e do frontend passaram. A suíte completa teve uma falha no benchmark do MF Score, reproduzida também na versão anterior às alterações. A conferência com o provedor real e MySQL fica para homologação.
 
+**Novo Dashboard e design system.** A branch `claude/project-thread-ta7yfl` contém o novo Dashboard, a regra de saldo ao pagar e receber e a nova identidade visual. Ao iniciar a API nela, a migration `saldo_aplicado_lancamento` é aplicada ao banco configurado. Faça backup antes. A conferência com MySQL e dados reais está pendente. Consulte o [registro](.sdd/features/2027-01-01-novo-dashboard/RECORD.md) e o [design system](docs/DESIGN_SYSTEM.md). Próxima etapa: redesenhar as demais telas, uma por vez.
+
 ## Referência técnica detalhada
 
 Consulte os detalhes abaixo somente por assunto. Menções a versões e fases anteriores preservam o contexto das respectivas rodadas. Use o resumo acima para retomar o trabalho atual.

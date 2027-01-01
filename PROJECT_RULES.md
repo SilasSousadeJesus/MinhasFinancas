@@ -65,6 +65,7 @@ Não registrar roadmap, histórico de funcionalidades ou changelog neste documen
 - Labels devem ser claros e não induzir o usuário ao erro.
 - Filtros devem deixar explícito qual campo estão filtrando.
 - Toda operação demorada deve dar feedback visual ao usuário.
+- Telas e componentes devem seguir `docs/DESIGN_SYSTEM.md` e usar as cores pelo nome, sem valores escritos à mão.
 
 ## Organização da interface
 
