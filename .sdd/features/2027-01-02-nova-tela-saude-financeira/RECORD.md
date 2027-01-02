@@ -35,7 +35,7 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md).
 
 | Descoberta | Situação | Issue |
 | --- | --- | --- |
-| A API devolve o erro interno completo em `MensagemSistema`, em 16 pontos de 11 serviços. | Criada | [13](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/13) |
+| A API devolve o erro interno completo em `MensagemSistema`, em 78 pontos de 26 serviços. | Criada | [13](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/13) |
 | Metas e Orçamento estão no menu, mas as telas só têm o título. | Criada | [14](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/14) |
 | O limite de renda do perfil não muda a classificação de `ComprometimentoRenda`, que usa faixas fixas de 55%, 75% e 95%. As faixas fixas são decisão oficial, e o documento de calibração ainda descreve a regra antiga, pelo limite. | Criada | [15](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/15) |
 | O GitHub aponta 96 vulnerabilidades em dependências da branch padrão, 6 críticas, em `next`, `next-auth` e `cross-spawn`. | Criada | [12](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/12) |
