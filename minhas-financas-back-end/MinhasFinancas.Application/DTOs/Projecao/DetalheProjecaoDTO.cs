@@ -12,6 +12,10 @@ namespace MinhasFinancas.Application.DTOs.Projecao
         public List<RendaProjecaoDTO> Rendas { get; set; } = new();
         public List<RendaExtraMensalProjecaoDTO> RendasExtrasMensais { get; set; } = new();
         public List<DividaManualMensalProjecaoDTO> DividasManuaisMensais { get; set; } = new();
+        /// <summary>O valor que mais se repete nos meses informados à mão.</summary>
+        public decimal DespesaMensalFixa { get; set; }
+        /// <summary>Média mensal das despesas dos três meses anteriores ao atual.</summary>
+        public decimal? MediaDespesasRecentes { get; set; }
         public ResultadoProjecaoDTO? ResultadoAtual { get; set; }
     }
 }

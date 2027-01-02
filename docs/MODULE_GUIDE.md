@@ -344,6 +344,8 @@ Permite planejar quando um objetivo financeiro poderÃ¡ ser alcanÃ§ado com ba
 - cadastra rendas base
 - ajusta rendas extras por mÃªs
 - escolhe se a projeÃ§Ã£o serÃ¡ atrelada Ã s despesas reais ou manual
+- usa um valor fixo de despesas por mês e ajusta um mês específico
+- avisa quando há meses sem despesas lançadas, que contam como zero
 - acompanha a evoluÃ§Ã£o mÃªs a mÃªs
 
 ### Dados gerados ou mantidos

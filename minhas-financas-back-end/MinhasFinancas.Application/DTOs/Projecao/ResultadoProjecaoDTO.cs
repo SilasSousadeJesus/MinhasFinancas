@@ -10,6 +10,8 @@ namespace MinhasFinancas.Application.DTOs.Projecao
         public string? MesObjetivo { get; set; }
         public int? QuantidadeMesesParaObjetivo { get; set; }
         public bool ObjetivoAlcancado { get; set; }
+        /// <summary>Até o mês do objetivo, ou em todos os meses quando ele não é alcançado.</summary>
+        public int MesesSemDespesasLancadas { get; set; }
         public List<LinhaResultadoProjecaoDTO> Linhas { get; set; } = new();
     }
 }

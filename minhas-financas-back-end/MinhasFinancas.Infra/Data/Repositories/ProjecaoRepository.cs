@@ -72,18 +72,14 @@ namespace MinhasFinancas.Infra.Data.Repositories
             existente.DataAtualizacao = elemento.DataAtualizacao;
 
             _context.Set<RendaProjecao>().RemoveRange(existente.Rendas);
-            await _context.SaveChangesAsync();
-
             _context.Set<RendaExtraProjecaoMensal>().RemoveRange(existente.RendasExtrasMensais);
-            await _context.SaveChangesAsync();
-
             _context.Set<DividaManualProjecaoMensal>().RemoveRange(existente.DividasManuaisMensais);
-            await _context.SaveChangesAsync();
 
             await _context.Set<RendaProjecao>().AddRangeAsync(elemento.Rendas);
             await _context.Set<RendaExtraProjecaoMensal>().AddRangeAsync(elemento.RendasExtrasMensais);
             await _context.Set<DividaManualProjecaoMensal>().AddRangeAsync(elemento.DividasManuaisMensais);
 
+            // Uma gravação só: se algo falhar, a projeção continua como estava.
             await _context.SaveChangesAsync();
         }
     }

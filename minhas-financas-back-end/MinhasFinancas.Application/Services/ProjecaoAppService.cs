@@ -11,6 +11,9 @@ namespace MinhasFinancas.Application.Services
 {
     public class ProjecaoAppService : IProjecaoAppService
     {
+        private const int MaximoDeMeses = 240;
+        private const int MesesDaMediaDeDespesas = 3;
+
         private readonly IMapper _mapper;
         private readonly IUsuarioAppService _usuarioAppService;
         private readonly ILancamentoRepository _lancamentoRepository;
@@ -127,12 +130,15 @@ namespace MinhasFinancas.Application.Services
                             MesReferencia = x.MesReferencia.ToString("yyyy-MM"),
                             Valor = x.Valor
                         })
-                        .ToList()
+                        .ToList(),
+                    DespesaMensalFixa = IdentificarDespesaMensalFixa(projecao)
                 };
+
+                var lancamentos = await _lancamentoRepository.BuscarTodosOsElementosAsync(usuarioId);
+                detalhe.MediaDespesasRecentes = CalcularMediaDespesasRecentes(lancamentos, DateTime.Today);
 
                 if (PodeCalcular(projecao))
                 {
-                    var lancamentos = await _lancamentoRepository.BuscarTodosOsElementosAsync(usuarioId);
                     detalhe.ResultadoAtual = CalcularResultado(projecao, lancamentos);
                 }
 
@@ -161,6 +167,14 @@ namespace MinhasFinancas.Application.Services
                     return validacao;
                 }
 
+                var validacaoDados = ValidarDados(
+                    projecaoDTO.Nome, projecaoDTO.ValorAcumuladoInicial, projecaoDTO.ValorObjetivo, projecaoDTO.DespesaMensalFixa,
+                    projecaoDTO.MesesLimite, projecaoDTO.Rendas, projecaoDTO.RendasExtrasMensais, projecaoDTO.DividasManuaisMensais);
+                if (validacaoDados != null)
+                {
+                    return validacaoDados;
+                }
+
                 var projecao = MontarEntidadeCadastro(projecaoDTO);
                 await _projecaoRepository.CadastrarElementoAsync(projecao);
 
@@ -187,6 +201,14 @@ namespace MinhasFinancas.Application.Services
                 if (busca == null)
                 {
                     return CriarNaoEncontrado();
+                }
+
+                var validacaoDados = ValidarDados(
+                    projecaoDTO.Nome, projecaoDTO.ValorAcumuladoInicial, projecaoDTO.ValorObjetivo, projecaoDTO.DespesaMensalFixa,
+                    projecaoDTO.MesesLimite, projecaoDTO.Rendas, projecaoDTO.RendasExtrasMensais, projecaoDTO.DividasManuaisMensais);
+                if (validacaoDados != null)
+                {
+                    return validacaoDados;
                 }
 
                 var projecao = MontarEntidadeEdicao(usuarioId, projecaoId, projecaoDTO, busca.DataCadastro);
@@ -364,6 +386,7 @@ namespace MinhasFinancas.Application.Services
                 .ToList();
             projecao.RendasExtrasMensais = MapearRendasExtrasMensais(projecao.Id, dto.RendasExtrasMensais);
             projecao.DividasManuaisMensais = MapearDividasManuaisMensais(projecao.Id, dto.DividasManuaisMensais);
+            PreencherDespesaMensalFixa(projecao, dto.DespesaMensalFixa);
 
             return projecao;
         }
@@ -390,6 +413,7 @@ namespace MinhasFinancas.Application.Services
                 .ToList();
             projecao.RendasExtrasMensais = MapearRendasExtrasMensais(projecaoId, dto.RendasExtrasMensais);
             projecao.DividasManuaisMensais = MapearDividasManuaisMensais(projecaoId, dto.DividasManuaisMensais);
+            PreencherDespesaMensalFixa(projecao, dto.DespesaMensalFixa);
 
             return projecao;
         }
@@ -424,6 +448,90 @@ namespace MinhasFinancas.Application.Services
                     Valor = x.Valor
                 })
                 .ToList();
+        }
+
+        private static IEnumerable<DateTime> MesesDaProjecao(Projecao projecao)
+        {
+            var primeiro = new DateTime(projecao.DataInicial.Year, projecao.DataInicial.Month, 1);
+            return Enumerable.Range(0, projecao.MesesLimite).Select(primeiro.AddMonths);
+        }
+
+        private static void PreencherDespesaMensalFixa(Projecao projecao, decimal? despesaMensalFixa)
+        {
+            if (despesaMensalFixa is not > decimal.Zero)
+            {
+                return;
+            }
+
+            var informados = projecao.DividasManuaisMensais.Select(x => x.MesReferencia).ToHashSet();
+            projecao.DividasManuaisMensais.AddRange(MesesDaProjecao(projecao)
+                .Where(mes => !informados.Contains(mes))
+                .Select(mes => new DividaManualProjecaoMensal
+                {
+                    Id = Guid.NewGuid(),
+                    ProjecaoId = projecao.Id,
+                    MesReferencia = mes,
+                    Valor = despesaMensalFixa.Value
+                }));
+        }
+
+        private static decimal IdentificarDespesaMensalFixa(Projecao projecao)
+        {
+            var porMes = projecao.DividasManuaisMensais
+                .GroupBy(x => x.MesReferencia)
+                .ToDictionary(grupo => grupo.Key, grupo => grupo.Sum(x => x.Valor));
+
+            return MesesDaProjecao(projecao)
+                .Select(mes => porMes.GetValueOrDefault(mes))
+                .GroupBy(valor => valor)
+                .OrderByDescending(grupo => grupo.Count())
+                .Select(grupo => grupo.Key)
+                .FirstOrDefault();
+        }
+
+        private static decimal? CalcularMediaDespesasRecentes(List<Lancamento> lancamentos, DateTime hoje)
+        {
+            var mesAtual = new DateTime(hoje.Year, hoje.Month, 1);
+            var meses = lancamentos
+                .Where(x => x.Tipo == EnumTipoLancamento.Despesa
+                    && x.DataVencimento >= mesAtual.AddMonths(-MesesDaMediaDeDespesas)
+                    && x.DataVencimento < mesAtual)
+                .GroupBy(x => x.DataVencimento.Month)
+                .Select(grupo => grupo.Sum(x => x.Valor))
+                .ToList();
+
+            return meses.Count == 0 ? null : Math.Round(meses.Average(), 2);
+        }
+
+        private RetornoGenerico? ValidarDados(
+            string nome,
+            decimal valorAcumuladoInicial,
+            decimal valorObjetivo,
+            decimal? despesaMensalFixa,
+            int mesesLimite,
+            List<RendaProjecaoDTO>? rendas,
+            List<RendaExtraMensalProjecaoDTO>? rendasExtras,
+            List<DividaManualMensalProjecaoDTO>? dividasManuais)
+        {
+            if (string.IsNullOrWhiteSpace(nome))
+            {
+                return CriarRetornoValidacao("A projeção precisa ter um nome.", "Informe o nome da projeção.");
+            }
+
+            if (valorAcumuladoInicial < decimal.Zero || valorObjetivo < decimal.Zero || despesaMensalFixa < decimal.Zero
+                || (rendas ?? new()).Any(x => x.ValorMensal < decimal.Zero)
+                || (rendasExtras ?? new()).Any(x => x.Valor < decimal.Zero)
+                || (dividasManuais ?? new()).Any(x => x.Valor < decimal.Zero))
+            {
+                return CriarRetornoValidacao("A projeção recebeu um valor negativo.", "Os valores não podem ser negativos.");
+            }
+
+            if (mesesLimite > MaximoDeMeses)
+            {
+                return CriarRetornoValidacao("Quantidade de meses acima do limite.", $"A projeção pode ter no máximo {MaximoDeMeses} meses.");
+            }
+
+            return null;
         }
 
         private RetornoGenerico? ValidarProjecao(Projecao projecao)
@@ -531,6 +639,7 @@ namespace MinhasFinancas.Application.Services
                 {
                     MesReferencia = chaveMes,
                     DividasTotais = dividasTotais,
+                    SemDespesasLancadas = projecao.AtreladaADespesas && !lancamentosPorMes.ContainsKey(chaveMes),
                     DividasEditaveis = !projecao.AtreladaADespesas,
                     RendaExtraMensal = rendaExtraMensal,
                     RendaManualTotal = rendaManualTotal,
@@ -549,6 +658,10 @@ namespace MinhasFinancas.Application.Services
                     resultado.QuantidadeMesesParaObjetivo = indiceMes + 1;
                 }
             }
+
+            resultado.MesesSemDespesasLancadas = resultado.Linhas
+                .Take(resultado.QuantidadeMesesParaObjetivo ?? resultado.Linhas.Count)
+                .Count(x => x.SemDespesasLancadas);
 
             return resultado;
         }

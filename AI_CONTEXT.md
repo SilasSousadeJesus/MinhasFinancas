@@ -20,6 +20,8 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Essa entrega foi integrada à `develop`. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
+**Nova tela de Projeções.** Implementada na branch `claude/project-thread-ta7yfl`. Lista e detalhe mostram primeiro em que mês o objetivo é alcançado. A API aceita `despesaMensalFixa` e informa os meses sem despesas lançadas, que contam como zero. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-projecoes/RECORD.md).
+
 **Nova tela de Compromissos financeiros.** Implementada na branch `claude/project-thread-ta7yfl`. Mostra primeiro o que está em andamento e permite retomar um compromisso encerrado e desfazer a última ação, com as rotas `Retomar` e `Restaurar`, que usam o usuário do token. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-compromissos-financeiros/RECORD.md).
 
 **Nova tela de Fluxo de caixa.** Implementada na branch `claude/project-thread-ta7yfl`. `GET /api/FluxoCaixa` devolve 12 meses com a sobra, as categorias e a situação de cada lançamento, calculados em `ConstrutorLeituraFluxoCaixa`. A exportação para Excel não mudou. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-fluxo-de-caixa/RECORD.md).
@@ -615,7 +617,7 @@ ObservaÃ§Ã£o importante:
 - o backend executa `app.MigrateDatabase()` no startup
 - filtros de lanÃ§amentos ainda tÃªm parte da lÃ³gica aplicada apÃ³s o carregamento da lista
 - o dashboard retorna alguns valores monetÃ¡rios jÃ¡ formatados em string
-- projeÃ§Ãµes fazem preview local adicional no frontend
+- o resultado das projeções vem só da API; o frontend não recalcula
 
 ## DÃ­vida tÃ©cnica atual
 

@@ -21,6 +21,7 @@ export interface CriarProjecaoPayload {
   valorAcumuladoInicial: number;
   valorObjetivo: number;
   mesesLimite?: number;
+  despesaMensalFixa?: number | null;
   atreladaADespesas: boolean;
   rendas: RendaProjecaoInput[];
   rendasExtrasMensais: RendaExtraMensalProjecaoInput[];
@@ -33,6 +34,8 @@ export interface EditarProjecaoPayload {
   valorAcumuladoInicial: number;
   valorObjetivo: number;
   mesesLimite?: number;
+  /** Preenche os meses que não vieram em `dividasManuaisMensais`. */
+  despesaMensalFixa?: number | null;
   atreladaADespesas: boolean;
   rendas: RendaProjecaoInput[];
   rendasExtrasMensais: RendaExtraMensalProjecaoInput[];
@@ -52,6 +55,7 @@ export interface DividaManualMensalProjecaoInput {
 export interface LinhaResultadoProjecao {
   mesReferencia: string;
   dividasTotais: number;
+  semDespesasLancadas: boolean;
   dividasEditaveis: boolean;
   rendaExtraMensal: number;
   rendaManualTotal: number;
@@ -70,6 +74,7 @@ export interface ResultadoProjecao {
   mesObjetivo?: string | null;
   quantidadeMesesParaObjetivo?: number | null;
   objetivoAlcancado: boolean;
+  mesesSemDespesasLancadas: number;
   linhas: LinhaResultadoProjecao[];
 }
 
@@ -97,5 +102,7 @@ export interface ProjecaoDetalhe {
   rendas: RendaProjecaoInput[];
   rendasExtrasMensais: RendaExtraMensalProjecaoInput[];
   dividasManuaisMensais: DividaManualMensalProjecaoInput[];
+  despesaMensalFixa: number;
+  mediaDespesasRecentes?: number | null;
   resultadoAtual?: ResultadoProjecao | null;
 }
