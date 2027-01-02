@@ -1,19 +1,13 @@
 import { apiRequest, downloadRequest } from "./http";
-import { FluxoCaixaSimplesResumo } from "@/types/fluxo-caixa-simples";
+import { LeituraFluxoCaixa } from "@/types/fluxo-caixa-simples";
 
-export function buscarFluxoCaixaSimples(
-  usuarioId: string,
-  ano: number,
-  mes: number,
-  token: string
-) {
-  return apiRequest<FluxoCaixaSimplesResumo>(
-    `/Lancamento/FluxoCaixaSimples/${usuarioId}?ano=${ano}&mes=${mes}`,
-    {
-      method: "GET",
-      token,
-    }
-  );
+/** Devolve 12 meses que incluem o mês pedido. Sem mês, vale o atual. */
+export function buscarFluxoCaixa(token: string, mes?: { ano: number; mes: number }) {
+  return apiRequest<LeituraFluxoCaixa>(`/FluxoCaixa${mes ? `?ano=${mes.ano}&mes=${mes.mes}` : ""}`, {
+    method: "GET",
+    token,
+    loading: { enabled: false },
+  });
 }
 
 export interface ExportarFluxoCaixaSimplesParams {
