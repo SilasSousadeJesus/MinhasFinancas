@@ -106,13 +106,14 @@ namespace MinhasFinancas.Application.Services
                 var totalPaginas = totalItens == 0 ? 1 : (int)Math.Ceiling(totalItens / (double)tamanhoPagina);
                 var itens = query.Skip((pagina - 1) * tamanhoPagina).Take(tamanhoPagina).ToList();
 
-                var resultado = new ResultadoPaginadoDTO<Lancamento>
+                var resultado = new ResultadoLancamentosDTO
                 {
                     Itens = itens,
                     PaginaAtual = pagina,
                     TamanhoPagina = tamanhoPagina,
                     TotalItens = totalItens,
                     TotalPaginas = totalPaginas,
+                    Totais = SomarTotais(query),
                 };
 
                 retorno.Sucesso = true;
@@ -1476,6 +1477,21 @@ namespace MinhasFinancas.Application.Services
             if (filtro.StatusLancamento.HasValue)
             {
                 query = query.Where(x => (int)x.StatusLancamento == filtro.StatusLancamento.Value);
+
+                // O aporte entra no saldo investido ao ser registrado, embora o status continue pendente.
+                if (filtro.StatusLancamento.Value == (int)EnumStatusLancamento.Pendente)
+                {
+                    query = query.Where(x => x.Tipo != EnumTipoLancamento.InvestimentoDeposito);
+                }
+            }
+
+            if (filtro.Atrasados)
+            {
+                var hoje = DateTime.Today;
+                query = query.Where(x =>
+                    x.Tipo == EnumTipoLancamento.Despesa &&
+                    x.StatusLancamento == EnumStatusLancamento.Pendente &&
+                    x.DataVencimento.Date < hoje);
             }
 
             if (filtro.DataInicialLancamento.HasValue)
@@ -1517,6 +1533,17 @@ namespace MinhasFinancas.Application.Services
             return query.ToList();
         }
 
+        private static TotaisLancamentosDTO SomarTotais(IEnumerable<Lancamento> lancamentos)
+        {
+            var validos = lancamentos.Where(x => x.StatusLancamento != EnumStatusLancamento.Cancelado).ToList();
+
+            return new TotaisLancamentosDTO
+            {
+                Receitas = validos.Where(x => x.Tipo == EnumTipoLancamento.Receita).Sum(x => x.Valor),
+                Despesas = validos.Where(x => x.Tipo == EnumTipoLancamento.Despesa).Sum(x => x.Valor),
+            };
+        }
+
         private static IQueryable<Lancamento> AplicarOrdenacao(IQueryable<Lancamento> query, FiltroListagemLancamentoDTO filtro)
         {
             var ordenarPor = filtro.OrdenarPor.Trim().ToLower();
@@ -1525,8 +1552,8 @@ namespace MinhasFinancas.Application.Services
 
             return ordenarPor switch
             {
-                "valor" => asc ? query.OrderBy(x => x.Valor) : query.OrderByDescending(x => x.Valor),
-                _ => asc ? query.OrderBy(x => x.DataVencimento) : query.OrderByDescending(x => x.DataVencimento),
+                "valor" => (asc ? query.OrderBy(x => x.Valor) : query.OrderByDescending(x => x.Valor)).ThenBy(x => x.Descricao),
+                _ => (asc ? query.OrderBy(x => x.DataVencimento) : query.OrderByDescending(x => x.DataVencimento)).ThenBy(x => x.Descricao),
             };
         }
 
