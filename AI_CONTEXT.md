@@ -20,9 +20,11 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Essa entrega foi integrada à `develop`. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
-**Próximo passo.** Prototipar o Plano estratégico (`/plano-estrategico-financeiro`), com mais de uma versão para o usuário escolher. A ordem das telas está na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21).
+**Próximo passo.** Prototipar os diálogos de novo lançamento, edição e parcelamento ([issue 10](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/10)), com mais de uma versão para o usuário escolher. A ordem das telas está na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21).
 
-**Nova tela do Assistente financeiro.** Implementada na branch `claude/project-thread-ta7yfl`. A pergunta vem primeiro, e a resposta mostra a conclusão, o plano de ação e o compromisso sugerido antes do texto completo. A API não mudou e não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-assistente-financeiro/RECORD.md).
+**Nova tela do Plano estratégico.** Implementada na branch `claude/project-thread-ta7yfl`. A API calcula quanto guardar por mês em cada objetivo, compara o total com o que sobra no mês e lista o que mudou. `POST /api/PlanoEstrategicoFinanceiro/Simular` calcula a prévia sem gravar. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-plano-estrategico/RECORD.md).
+
+**Nova tela do Assistente financeiro.** Implementada na branch `claude/project-thread-ta7yfl`. A pergunta vem primeiro, e a resposta mostra a conclusão, o plano de ação e o compromisso sugerido antes do texto completo. A API não mudou e não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-assistente-financeiro/RECORD.md).
 
 **Nova tela de Configurações.** Já está na `develop`, pelo [PR 37](https://github.com/SilasSousadeJesus/MinhasFinancas/pull/37). Excluir uma categoria com lançamentos agora pede um destino e move tudo antes. As categorias iniciais ganharam acentos, só para contas novas. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
 
