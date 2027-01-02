@@ -130,4 +130,4 @@ Complementa as regras de idioma do [PROJECT_RULES](../PROJECT_RULES.md).
 
 ## Situação da adoção
 
-O Dashboard, as telas de Login, de Cadastro, de Configurações, de Lançamentos, de Contas e cartões, de Saúde financeira, de Patrimônio, de Perfil financeiro, de Fluxo de caixa, de Compromissos financeiros e de Projeções e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
+O Dashboard, as telas de Login, de Cadastro, de Configurações, de Lançamentos, de Contas e cartões, de Saúde financeira, de Patrimônio, de Perfil financeiro, de Fluxo de caixa, de Compromissos financeiros, de Projeções e do Assistente financeiro e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.

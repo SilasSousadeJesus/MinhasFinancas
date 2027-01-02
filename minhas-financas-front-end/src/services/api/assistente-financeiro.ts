@@ -7,6 +7,9 @@ import {
   ResultadoPaginadoAnaliseFinanceiraHistorica,
 } from "@/types/assistente-financeiro";
 
+// A tela mostra a espera no próprio lugar.
+const loading = { enabled: false };
+
 export function gerarAnaliseAssistenteFinanceiro(
   usuarioId: string,
   token: string,
@@ -15,6 +18,8 @@ export function gerarAnaliseAssistenteFinanceiro(
   return apiRequest<RespostaAssistenteFinanceiroIA>(`/AssistenteFinanceiro/GerarAnalise/${usuarioId}`, {
     method: "POST",
     token,
+
+    loading,
     body: JSON.stringify(payload),
   });
 }
@@ -30,6 +35,8 @@ export function buscarAnalisesFinanceirasHistoricas(
     {
       method: "GET",
       token,
+
+      loading,
     }
   );
 }
@@ -44,6 +51,8 @@ export function buscarAnaliseFinanceiraHistoricaDetalhe(
     {
       method: "GET",
       token,
+
+      loading,
     }
   );
 }
@@ -56,5 +65,7 @@ export function excluirAnaliseFinanceiraHistorica(
   return apiRequest(`/AnalisesFinanceirasHistoricas/${usuarioId}/${analiseId}`, {
     method: "DELETE",
     token,
+
+    loading,
   });
 }
