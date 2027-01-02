@@ -9,6 +9,8 @@ namespace MinhasFinancas.Application.Services
 {
     public class CompromissoFinanceiroAppService : ICompromissoFinanceiroAppService
     {
+        private const string MensagemDataInvalida = "A data precisa ficar entre a criação do compromisso e agora.";
+
         private readonly IUsuarioAppService _usuarioAppService;
         private readonly ICompromissoFinanceiroRepository _repository;
         private readonly IAnaliseFinanceiraHistoricaRepository _analiseFinanceiraHistoricaRepository;
@@ -150,7 +152,7 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
-        public async Task<RetornoGenerico> ConcluirAsync(string usuarioId, Guid compromissoId)
+        public async Task<RetornoGenerico> ConcluirAsync(string usuarioId, Guid compromissoId, DateTime? data = null)
         {
             try
             {
@@ -165,8 +167,13 @@ namespace MinhasFinancas.Application.Services
                     return CriarErroNegocio("Somente compromissos em andamento podem ser concluídos.");
                 }
 
+                if (DataInvalida(compromisso, data))
+                {
+                    return CriarErroNegocio(MensagemDataInvalida);
+                }
+
                 compromisso.Status = EnumStatusCompromissoFinanceiro.Concluido;
-                compromisso.DataConclusao = DateTime.UtcNow;
+                compromisso.DataConclusao = data ?? DateTime.UtcNow;
                 compromisso.DataCancelamento = null;
 
                 await _repository.SalvarAlteracoesAsync();
@@ -179,7 +186,7 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
-        public async Task<RetornoGenerico> CancelarAsync(string usuarioId, Guid compromissoId)
+        public async Task<RetornoGenerico> CancelarAsync(string usuarioId, Guid compromissoId, DateTime? data = null)
         {
             try
             {
@@ -194,8 +201,13 @@ namespace MinhasFinancas.Application.Services
                     return CriarErroNegocio("O compromisso já está cancelado.");
                 }
 
+                if (DataInvalida(compromisso, data))
+                {
+                    return CriarErroNegocio(MensagemDataInvalida);
+                }
+
                 compromisso.Status = EnumStatusCompromissoFinanceiro.Cancelado;
-                compromisso.DataCancelamento = DateTime.UtcNow;
+                compromisso.DataCancelamento = data ?? DateTime.UtcNow;
                 compromisso.DataConclusao = null;
 
                 await _repository.SalvarAlteracoesAsync();
@@ -205,6 +217,56 @@ namespace MinhasFinancas.Application.Services
             catch (Exception ex)
             {
                 return CriarErro(ex, "Não foi possível cancelar o compromisso financeiro.");
+            }
+        }
+
+        public async Task<RetornoGenerico> RetomarAsync(string usuarioId, Guid compromissoId)
+        {
+            try
+            {
+                var compromisso = await BuscarCompromissoGerenciadoAsync(usuarioId, compromissoId);
+                if (compromisso == null)
+                {
+                    return CriarNaoEncontrado("Compromisso financeiro não encontrado.");
+                }
+
+                if (compromisso.Status == EnumStatusCompromissoFinanceiro.EmAndamento)
+                {
+                    return CriarErroNegocio("O compromisso já está em andamento.");
+                }
+
+                compromisso.Status = EnumStatusCompromissoFinanceiro.EmAndamento;
+                compromisso.DataConclusao = null;
+                compromisso.DataCancelamento = null;
+
+                await _repository.SalvarAlteracoesAsync();
+
+                return new RetornoGenerico(true, "Compromisso financeiro retomado com sucesso.", "Compromisso financeiro retomado com sucesso.", HttpStatusCode.OK, Mapear(compromisso));
+            }
+            catch (Exception ex)
+            {
+                return CriarErro(ex, "Não foi possível retomar o compromisso financeiro.");
+            }
+        }
+
+        public async Task<RetornoGenerico> RestaurarAsync(string usuarioId, Guid compromissoId)
+        {
+            try
+            {
+                var compromisso = await _repository.BuscarUmElementoExcluidoGerenciadoAsync(usuarioId, compromissoId);
+                if (compromisso == null)
+                {
+                    return CriarNaoEncontrado("Compromisso financeiro excluído não encontrado.");
+                }
+
+                compromisso.Ativo = true;
+                await _repository.SalvarAlteracoesAsync();
+
+                return new RetornoGenerico(true, "Compromisso financeiro restaurado com sucesso.", "Compromisso financeiro restaurado com sucesso.", HttpStatusCode.OK, Mapear(compromisso));
+            }
+            catch (Exception ex)
+            {
+                return CriarErro(ex, "Não foi possível restaurar o compromisso financeiro.");
             }
         }
 
@@ -263,11 +325,20 @@ namespace MinhasFinancas.Application.Services
             };
         }
 
+        /// <summary>A data só é informada para devolver a original ao desfazer uma retomada.</summary>
+        private static bool DataInvalida(CompromissoFinanceiro compromisso, DateTime? data)
+            => data < compromisso.DataCriacao || data > DateTime.UtcNow;
+
         private static RetornoGenerico? ValidarDto(SalvarCompromissoFinanceiroDTO dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Descricao))
             {
                 return CriarErroNegocio("Informe uma descrição para o compromisso financeiro.");
+            }
+
+            if (dto.Descricao.Trim().Length > 1000 || dto.Observacoes?.Trim().Length > 4000)
+            {
+                return CriarErroNegocio("Use até 1.000 caracteres na descrição e até 4.000 na anotação.");
             }
 
             return null;

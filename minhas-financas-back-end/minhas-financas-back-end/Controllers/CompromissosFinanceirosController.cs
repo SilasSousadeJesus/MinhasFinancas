@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MinhasFinancas.Application.DTOs.CompromissoFinanceiro;
 using MinhasFinancas.Application.Interfaces;
+using System.Security.Claims;
 
 namespace MinhasFinancas.API.Controllers
 {
@@ -66,18 +67,36 @@ namespace MinhasFinancas.API.Controllers
 
         [Authorize]
         [HttpPut("Concluir/{usuarioId}/{compromissoId:guid}")]
-        public async Task<IActionResult> Concluir([FromRoute] string usuarioId, [FromRoute] Guid compromissoId)
+        public async Task<IActionResult> Concluir([FromRoute] string usuarioId, [FromRoute] Guid compromissoId, [FromQuery] DateTime? data)
         {
-            var retorno = await _appService.ConcluirAsync(usuarioId, compromissoId);
+            var retorno = await _appService.ConcluirAsync(usuarioId, compromissoId, data);
             return Responder(retorno);
         }
 
         [Authorize]
         [HttpPut("Cancelar/{usuarioId}/{compromissoId:guid}")]
-        public async Task<IActionResult> Cancelar([FromRoute] string usuarioId, [FromRoute] Guid compromissoId)
+        public async Task<IActionResult> Cancelar([FromRoute] string usuarioId, [FromRoute] Guid compromissoId, [FromQuery] DateTime? data)
         {
-            var retorno = await _appService.CancelarAsync(usuarioId, compromissoId);
+            var retorno = await _appService.CancelarAsync(usuarioId, compromissoId, data);
             return Responder(retorno);
+        }
+
+        [Authorize]
+        [HttpPut("Retomar/{compromissoId:guid}")]
+        public async Task<IActionResult> Retomar([FromRoute] Guid compromissoId)
+        {
+            return UsuarioDoToken is { } usuarioId
+                ? Responder(await _appService.RetomarAsync(usuarioId, compromissoId))
+                : Unauthorized();
+        }
+
+        [Authorize]
+        [HttpPut("Restaurar/{compromissoId:guid}")]
+        public async Task<IActionResult> Restaurar([FromRoute] Guid compromissoId)
+        {
+            return UsuarioDoToken is { } usuarioId
+                ? Responder(await _appService.RestaurarAsync(usuarioId, compromissoId))
+                : Unauthorized();
         }
 
         [Authorize]
@@ -87,6 +106,8 @@ namespace MinhasFinancas.API.Controllers
             var retorno = await _appService.ExcluirAsync(usuarioId, compromissoId);
             return Responder(retorno);
         }
+
+        private string? UsuarioDoToken => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
         private IActionResult Responder(RetornoGenerico retorno)
         {

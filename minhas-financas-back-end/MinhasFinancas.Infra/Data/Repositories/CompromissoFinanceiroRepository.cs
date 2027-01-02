@@ -45,6 +45,12 @@ namespace MinhasFinancas.Infra.Data.Repositories
                 .FirstOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Id == compromissoId && x.Ativo);
         }
 
+        public async Task<CompromissoFinanceiro?> BuscarUmElementoExcluidoGerenciadoAsync(string usuarioId, Guid compromissoId)
+        {
+            return await _context.Set<CompromissoFinanceiro>()
+                .FirstOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Id == compromissoId && !x.Ativo);
+        }
+
         public async Task AdicionarAsync(CompromissoFinanceiro compromisso)
         {
             await _context.Set<CompromissoFinanceiro>().AddAsync(compromisso);

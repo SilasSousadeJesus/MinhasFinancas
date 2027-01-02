@@ -1,408 +1,390 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Handshake, Loader2, PenLine, Plus, Trash2, XCircle } from "lucide-react";
+import { ReactNode, useCallback, useEffect, useState } from "react";
+import { CircleAlert, Plus, RefreshCw } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ApiError } from "@/types/api";
-import { useAuth } from "@/providers/auth-provider";
-import { CompromissoFinanceiroItem, OrigemCompromissoFinanceiro, SalvarCompromissoFinanceiroPayload, StatusCompromissoFinanceiro } from "@/types/compromissos-financeiros";
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { CompromissoPainel, TextosDoCompromisso } from "@/components/compromissos-financeiros/CompromissoPainel";
+import { contar, haQuantoTempo, momento } from "@/components/compromissos-financeiros/datas";
+import { CompromissoEmAndamento, CompromissoEncerrado } from "@/components/compromissos-financeiros/ItensCompromisso";
 import {
-  cancelarCompromissoFinanceiro,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/providers/auth-provider";
+import {
   cadastrarCompromissoFinanceiro,
+  cancelarCompromissoFinanceiro,
   concluirCompromissoFinanceiro,
   editarCompromissoFinanceiro,
   excluirCompromissoFinanceiro,
   listarCompromissosFinanceiros,
+  restaurarCompromissoFinanceiro,
+  retomarCompromissoFinanceiro,
 } from "@/services/api/compromissos-financeiros";
-import { CompromissoFinanceiroModal } from "./CompromissoFinanceiroModal";
+import { ApiError, RetornoGenerico } from "@/types/api";
+import { CompromissoFinanceiroItem, OrigemCompromissoFinanceiro, StatusCompromissoFinanceiro } from "@/types/compromissos-financeiros";
 
-type ModalMode = "create" | "edit";
+const ENCERRADOS_VISIVEIS = 5;
 
-function formatarDataHora(valor?: string | null) {
-  if (!valor) {
-    return "—";
-  }
+type Resposta = Promise<RetornoGenerico<CompromissoFinanceiroItem>>;
 
-  const data = new Date(valor);
-  if (Number.isNaN(data.getTime())) {
-    return "—";
-  }
-
-  return data.toLocaleString("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
-}
-
-function obterOrigemLabel(origem: OrigemCompromissoFinanceiro) {
-  return origem === OrigemCompromissoFinanceiro.IA ? "IA" : "Manual";
-}
-
-function obterStatusLabel(status: StatusCompromissoFinanceiro) {
-  switch (status) {
-    case StatusCompromissoFinanceiro.Concluido:
-      return "Concluído";
-    case StatusCompromissoFinanceiro.Cancelado:
-      return "Cancelado";
-    default:
-      return "Em andamento";
-  }
-}
-
-function obterStatusBadgeVariant(status: StatusCompromissoFinanceiro): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case StatusCompromissoFinanceiro.Concluido:
-      return "secondary";
-    case StatusCompromissoFinanceiro.Cancelado:
-      return "destructive";
-    default:
-      return "outline";
-  }
+interface Aviso {
+  texto: string;
+  desfazer?: () => Promise<void>;
 }
 
 export function CompromissosFinanceirosManager() {
   const { session } = useAuth();
+  const usuarioId = session?.usuario.id ?? "";
+  const token = session?.token ?? "";
+  const [compromissos, setCompromissos] = useState<CompromissoFinanceiroItem[] | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [painel, setPainel] = useState<{ aberto: boolean; compromisso: CompromissoFinanceiroItem | null }>({ aberto: false, compromisso: null });
+  const [cancelando, setCancelando] = useState<CompromissoFinanceiroItem | null>(null);
+  const [todosEncerrados, setTodosEncerrados] = useState(false);
 
-  const [compromissos, setCompromissos] = useState<CompromissoFinanceiroItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<ModalMode>("create");
-  const [selectedCompromisso, setSelectedCompromisso] = useState<CompromissoFinanceiroItem | null>(null);
-  const [acaoPendente, setAcaoPendente] = useState<
-    | { tipo: "concluir" | "cancelar" | "excluir"; compromisso: CompromissoFinanceiroItem }
-    | null
-  >(null);
-  const [processandoId, setProcessandoId] = useState<string | null>(null);
-
-  const carregarDados = useCallback(async () => {
-    if (!session?.usuario.id || !session.token) {
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !token) {
       return;
     }
 
     try {
-      setIsLoading(true);
-      setErrorMessage("");
-
-      const response = await listarCompromissosFinanceiros(session.usuario.id, session.token);
-      setCompromissos(response.dados ?? []);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível carregar os compromissos financeiros.");
-      }
-      setCompromissos([]);
-    } finally {
-      setIsLoading(false);
+      setErroAoCarregar(false);
+      setCompromissos((await listarCompromissosFinanceiros(usuarioId, token)).dados ?? []);
+    } catch {
+      setErroAoCarregar(true);
     }
-  }, [session?.token, session?.usuario.id]);
+  }, [usuarioId, token]);
 
   useEffect(() => {
-    void carregarDados();
-  }, [carregarDados]);
+    void carregar();
+  }, [carregar]);
 
-  const resumo = useMemo(() => {
-    return compromissos.reduce(
-      (acc, compromisso) => {
-        if (compromisso.status === StatusCompromissoFinanceiro.EmAndamento) {
-          acc.emAndamento += 1;
-        } else if (compromisso.status === StatusCompromissoFinanceiro.Concluido) {
-          acc.concluidos += 1;
-        } else {
-          acc.cancelados += 1;
-        }
-
-        if (compromisso.origem === OrigemCompromissoFinanceiro.IA) {
-          acc.ia += 1;
-        }
-
-        return acc;
-      },
-      { emAndamento: 0, concluidos: 0, cancelados: 0, ia: 0 }
-    );
-  }, [compromissos]);
-
-  function abrirNovo() {
-    setModalMode("create");
-    setSelectedCompromisso(null);
-    setModalOpen(true);
-  }
-
-  function abrirEditar(compromisso: CompromissoFinanceiroItem) {
-    setModalMode("edit");
-    setSelectedCompromisso(compromisso);
-    setModalOpen(true);
-  }
-
-  async function salvarCompromisso(payload: SalvarCompromissoFinanceiroPayload) {
-    if (!session?.usuario.id || !session.token) {
-      return;
+  /** Troca o item pela versão que a API devolveu, ou inclui se ele não estiver na lista. */
+  async function guardar(resposta: Resposta) {
+    const { dados } = await resposta;
+    if (dados) {
+      setCompromissos((atuais) => [...(atuais ?? []).filter(({ id }) => id !== dados.id), dados]);
     }
-
-    setErrorMessage("");
-    setSuccessMessage("");
-
-    if (modalMode === "create") {
-      await cadastrarCompromissoFinanceiro(
-        session.usuario.id,
-        { ...payload, usuarioId: session.usuario.id },
-        session.token
-      );
-      setSuccessMessage("Compromisso financeiro criado com sucesso.");
-    } else if (selectedCompromisso) {
-      await editarCompromissoFinanceiro(
-        session.usuario.id,
-        selectedCompromisso.id,
-        { ...payload, usuarioId: session.usuario.id },
-        session.token
-      );
-      setSuccessMessage("Compromisso financeiro atualizado com sucesso.");
-    }
-
-    setModalOpen(false);
-    await carregarDados();
+    return dados;
   }
 
-  async function executarAcao() {
-    if (!session?.usuario.id || !session.token || !acaoPendente) {
+  async function remover(id: string) {
+    await excluirCompromissoFinanceiro(usuarioId, id, token);
+    setCompromissos((atuais) => (atuais ?? []).filter((item) => item.id !== id));
+  }
+
+  /** Para ações fora do painel, que mostram o erro no topo da tela. */
+  async function executar(acao: () => Promise<unknown>, falha: string, novo: Aviso | null) {
+    if (ocupado) {
       return;
     }
 
     try {
-      setProcessandoId(acaoPendente.compromisso.id);
-      setErrorMessage("");
-      setSuccessMessage("");
-
-      if (acaoPendente.tipo === "concluir") {
-        await concluirCompromissoFinanceiro(session.usuario.id, acaoPendente.compromisso.id, session.token);
-        setSuccessMessage("Compromisso concluído com sucesso.");
-      } else if (acaoPendente.tipo === "cancelar") {
-        await cancelarCompromissoFinanceiro(session.usuario.id, acaoPendente.compromisso.id, session.token);
-        setSuccessMessage("Compromisso cancelado com sucesso.");
-      } else {
-        await excluirCompromissoFinanceiro(session.usuario.id, acaoPendente.compromisso.id, session.token);
-        setSuccessMessage("Compromisso excluído com sucesso.");
-      }
-
-      setAcaoPendente(null);
-      await carregarDados();
+      setErro("");
+      setOcupado(true);
+      await acao();
+      setAviso(novo);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível concluir a ação solicitada.");
-      }
+      setAviso(null);
+      setErro(error instanceof ApiError ? error.message : falha);
+      window.scrollTo({ top: 0 });
     } finally {
-      setProcessandoId(null);
+      setOcupado(false);
     }
   }
 
+  const retomar = async (id: string) => void (await guardar(retomarCompromissoFinanceiro(id, token)));
+
+  const cumprir = ({ id }: CompromissoFinanceiroItem) =>
+    executar(() => guardar(concluirCompromissoFinanceiro(usuarioId, id, token)), "Não foi possível marcar como cumprido.", {
+      texto: "Compromisso cumprido.",
+      desfazer: () => retomar(id),
+    });
+
+  const cancelar = ({ id }: CompromissoFinanceiroItem) =>
+    executar(() => guardar(cancelarCompromissoFinanceiro(usuarioId, id, token)), "Não foi possível cancelar o compromisso.", {
+      texto: "Compromisso cancelado.",
+      desfazer: () => retomar(id),
+    });
+
+  const excluir = ({ id }: CompromissoFinanceiroItem) =>
+    executar(() => remover(id), "Não foi possível excluir o compromisso.", {
+      texto: "Compromisso excluído.",
+      desfazer: async () => void (await guardar(restaurarCompromissoFinanceiro(id, token))),
+    });
+
+  function reabrir({ id, status, dataConclusao, dataCancelamento }: CompromissoFinanceiroItem) {
+    const cumprido = status === StatusCompromissoFinanceiro.Concluido;
+    const encerrar = cumprido ? concluirCompromissoFinanceiro : cancelarCompromissoFinanceiro;
+    const data = (cumprido ? dataConclusao : dataCancelamento) ?? undefined;
+
+    return executar(() => retomar(id), "Não foi possível retomar o compromisso.", {
+      texto: "Compromisso retomado.",
+      desfazer: async () => void (await guardar(encerrar(usuarioId, id, token, data))),
+    });
+  }
+
+  async function salvar(textos: TextosDoCompromisso) {
+    const anterior = painel.compromisso;
+    if (anterior) {
+      const editar = async ({ descricao, observacoes }: Pick<CompromissoFinanceiroItem, "descricao" | "observacoes">) =>
+        void (await guardar(
+          editarCompromissoFinanceiro(usuarioId, anterior.id, { descricao, observacoes, origem: anterior.origem }, token)
+        ));
+      await editar(textos);
+      setAviso({ texto: "Compromisso atualizado.", desfazer: () => editar(anterior) });
+    } else {
+      const novo = await guardar(
+        cadastrarCompromissoFinanceiro(usuarioId, { ...textos, origem: OrigemCompromissoFinanceiro.Manual }, token)
+      );
+      setAviso({ texto: "Compromisso registrado.", desfazer: novo ? () => remover(novo.id) : undefined });
+    }
+    setErro("");
+  }
+
+  const abrirNovo = () => setPainel({ aberto: true, compromisso: null });
+  const abrirEdicao = (compromisso: CompromissoFinanceiroItem) => setPainel({ aberto: true, compromisso });
+
+  const lista = compromissos ?? [];
+  const emAndamento = lista
+    .filter(({ status }) => status === StatusCompromissoFinanceiro.EmAndamento)
+    .sort((a, b) => momento(a.dataCriacao) - momento(b.dataCriacao));
+  const encerradoEm = (item: CompromissoFinanceiroItem) => momento(item.dataConclusao ?? item.dataCancelamento ?? item.dataCriacao);
+  const encerrados = lista
+    .filter(({ status }) => status !== StatusCompromissoFinanceiro.EmAndamento)
+    .sort((a, b) => encerradoEm(b) - encerradoEm(a));
+  const cumpridos = encerrados.filter(({ status }) => status === StatusCompromissoFinanceiro.Concluido).length;
+  const desfazer = aviso?.desfazer;
+
   return (
-    <div className="flex flex-row">
-      <main className="min-w-0 flex-1 bg-background px-6 py-8 md:px-8">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-          <section className="space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight">Compromissos financeiros</h1>
-            <p className="max-w-3xl text-sm text-muted-foreground">
-              Registre decisões assumidas pelo usuário e acompanhe o que precisa ser mantido, concluído ou ajustado ao longo do tempo.
-            </p>
-          </section>
-
-          <section className="grid gap-4 md:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Em andamento</CardDescription>
-                <CardTitle className="text-3xl">{resumo.emAndamento}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Concluídos</CardDescription>
-                <CardTitle className="text-3xl">{resumo.concluidos}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Cancelados</CardDescription>
-                <CardTitle className="text-3xl">{resumo.cancelados}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Origem IA</CardDescription>
-                <CardTitle className="text-3xl">{resumo.ia}</CardTitle>
-              </CardHeader>
-            </Card>
-          </section>
-
-          {errorMessage ? (
-            <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {errorMessage}
-            </div>
+    <main className="min-w-0 flex-1 px-4 py-5 md:p-8">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-4 md:gap-5">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[32px] font-bold leading-9">Compromissos financeiros</h1>
+          {lista.length > 0 ? (
+            <Button className="h-11 w-full gap-2 font-semibold sm:w-auto" onClick={abrirNovo}>
+              <Plus className="h-5 w-5" aria-hidden />
+              Novo compromisso
+            </Button>
           ) : null}
-
-          {successMessage ? (
-            <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-              {successMessage}
-            </div>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <CardTitle>Lista de compromissos</CardTitle>
-                  <CardDescription>
-                    Acompanhe as intenções assumidas e as ações que o Assistente Financeiro ajudou a estruturar.
-                  </CardDescription>
-                </div>
-                <Button onClick={abrirNovo}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Novo compromisso
-                </Button>
-              </div>
-            </CardHeader>
-
-            <CardContent>
-              {isLoading ? (
-                <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-10 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Carregando compromissos...
-                </div>
-              ) : compromissos.length === 0 ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-                  <Handshake className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    Ainda não existem compromissos registrados para este usuário.
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-hidden rounded-lg border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Descrição</TableHead>
-                        <TableHead>Origem</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Criado em</TableHead>
-                        <TableHead>Conclusão</TableHead>
-                        <TableHead>Cancelamento</TableHead>
-                        <TableHead className="text-right">Ações</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {compromissos.map((compromisso) => {
-                        const desabilitado = processandoId === compromisso.id;
-                        const podeConcluir = compromisso.status === StatusCompromissoFinanceiro.EmAndamento;
-
-                        return (
-                          <TableRow key={compromisso.id}>
-                            <TableCell>
-                              <div className="space-y-1">
-                                <p className="font-medium">{compromisso.descricao}</p>
-                                {compromisso.observacoes ? (
-                                  <p className="max-w-xl text-xs text-muted-foreground">{compromisso.observacoes}</p>
-                                ) : null}
-                              </div>
-                            </TableCell>
-                            <TableCell>{obterOrigemLabel(compromisso.origem)}</TableCell>
-                            <TableCell>
-                              <Badge variant={obterStatusBadgeVariant(compromisso.status)}>
-                                {obterStatusLabel(compromisso.status)}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-sm">{formatarDataHora(compromisso.dataCriacao)}</TableCell>
-                            <TableCell className="text-sm">{formatarDataHora(compromisso.dataConclusao)}</TableCell>
-                            <TableCell className="text-sm">{formatarDataHora(compromisso.dataCancelamento)}</TableCell>
-                            <TableCell>
-                              <div className="flex justify-end gap-2">
-                                <Button variant="ghost" size="icon" onClick={() => abrirEditar(compromisso)}>
-                                  <PenLine className="h-4 w-4" />
-                                </Button>
-                                {podeConcluir ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => setAcaoPendente({ tipo: "concluir", compromisso })}
-                                    disabled={desabilitado}
-                                  >
-                                    <CheckCircle2 className="h-4 w-4" />
-                                  </Button>
-                                ) : null}
-                                {compromisso.status !== StatusCompromissoFinanceiro.Cancelado ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => setAcaoPendente({ tipo: "cancelar", compromisso })}
-                                    disabled={desabilitado}
-                                  >
-                                    <XCircle className="h-4 w-4" />
-                                  </Button>
-                                ) : null}
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-destructive hover:text-destructive"
-                                  onClick={() => setAcaoPendente({ tipo: "excluir", compromisso })}
-                                  disabled={desabilitado}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
-      </main>
 
-      <CompromissoFinanceiroModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        mode={modalMode}
-        initialData={selectedCompromisso}
-        onSubmit={salvarCompromisso}
+        {erro ? (
+          <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <span className="min-w-0 break-words">{erro}</span>
+          </p>
+        ) : null}
+
+        {erroAoCarregar ? (
+          <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold">Não foi possível carregar os compromissos</p>
+              <p>Eles estão guardados. Confira a conexão e tente de novo.</p>
+              <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Tentar de novo
+              </Button>
+            </div>
+          </div>
+        ) : !compromissos ? (
+          <Carregando />
+        ) : lista.length === 0 ? (
+          <section className="painel-profundo grid justify-items-start gap-5">
+            <div>
+              <h2 className="max-w-[28ch] text-2xl font-bold leading-[31px] sm:text-[30px] sm:leading-[38px]">
+                Registre a primeira decisão sobre o seu dinheiro
+              </h2>
+              <p className="mt-1.5 max-w-[62ch] text-sobre-profundo-suave">
+                Pode ser guardar um valor por mês ou evitar novas dívidas. O assistente financeiro também sugere compromissos nas
+                análises.
+              </p>
+            </div>
+            <Button className="h-11 gap-2 bg-white font-semibold text-[#07343c] hover:bg-white/90" onClick={abrirNovo}>
+              <Plus className="h-5 w-5" aria-hidden />
+              Novo compromisso
+            </Button>
+          </section>
+        ) : (
+          <>
+            <Resumo emAndamento={emAndamento} cumpridos={cumpridos} />
+
+            {emAndamento.length > 0 ? (
+              <Secao titulo="Em andamento" descricao="O assistente financeiro leva estes compromissos em conta nas análises.">
+                <ul className="grid grid-cols-1 gap-3">
+                  {emAndamento.map((item) => (
+                    <CompromissoEmAndamento
+                      key={item.id}
+                      compromisso={item}
+                      ocupado={ocupado}
+                      aoCumprir={() => cumprir(item)}
+                      aoEditar={() => abrirEdicao(item)}
+                      aoCancelar={() => setCancelando(item)}
+                      aoExcluir={() => excluir(item)}
+                    />
+                  ))}
+                </ul>
+              </Secao>
+            ) : null}
+
+            {encerrados.length > 0 ? (
+              <Secao titulo="Encerrados">
+                <div className="rounded-xl border bg-card px-4 py-1 md:px-6">
+                  <ul>
+                    {(todosEncerrados ? encerrados : encerrados.slice(0, ENCERRADOS_VISIVEIS)).map((item) => (
+                      <CompromissoEncerrado
+                        key={item.id}
+                        compromisso={item}
+                        ocupado={ocupado}
+                        aoRetomar={() => reabrir(item)}
+                        aoEditar={() => abrirEdicao(item)}
+                        aoExcluir={() => excluir(item)}
+                      />
+                    ))}
+                  </ul>
+                  {encerrados.length > ENCERRADOS_VISIVEIS ? (
+                    <Button
+                      variant="ghost"
+                      className="mb-1 h-11 px-0 font-semibold text-primary hover:bg-transparent hover:underline"
+                      aria-expanded={todosEncerrados}
+                      onClick={() => setTodosEncerrados(!todosEncerrados)}
+                    >
+                      {todosEncerrados ? "Mostrar só os últimos" : `Ver todos os ${encerrados.length} encerrados`}
+                    </Button>
+                  ) : null}
+                </div>
+              </Secao>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      <CompromissoPainel
+        aberto={painel.aberto}
+        compromisso={painel.compromisso}
+        aoFechar={() => setPainel((atual) => ({ ...atual, aberto: false }))}
+        aoSalvar={salvar}
       />
+      <ConfirmarCancelamento compromisso={cancelando} aoFechar={() => setCancelando(null)} aoCancelar={cancelar} aoExcluir={excluir} />
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={desfazer ? () => executar(desfazer, "Não foi possível desfazer.", null) : undefined}
+        ocupado={ocupado}
+      />
+    </main>
+  );
+}
 
-      <AlertDialog open={acaoPendente !== null} onOpenChange={(open) => !open && setAcaoPendente(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {acaoPendente?.tipo === "excluir"
-                ? "Excluir compromisso"
-                : acaoPendente?.tipo === "cancelar"
-                  ? "Cancelar compromisso"
-                  : "Concluir compromisso"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {acaoPendente?.tipo === "excluir"
-                ? "Essa ação removerá o compromisso da lista."
-                : acaoPendente?.tipo === "cancelar"
-                  ? "Deseja cancelar este compromisso financeiro?"
-                  : "Deseja marcar este compromisso como concluído?"}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void executarAcao()}>
-              {processandoId ? "Processando..." : "Confirmar"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+function Resumo({ emAndamento, cumpridos }: { emAndamento: CompromissoFinanceiroItem[]; cumpridos: number }) {
+  const [maisAntigo] = emAndamento;
+
+  return (
+    <section aria-label="Resumo" className="painel-profundo grid grid-cols-1 items-center gap-x-12 gap-y-5 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="min-w-0">
+        <p className="max-w-[26ch] text-balance font-titulo text-[26px] font-bold leading-[33px] sm:text-[34px] sm:leading-[42px]">
+          {maisAntigo
+            ? `Você tem ${contar(emAndamento.length, "compromisso", "compromissos")} em andamento`
+            : "Nenhum compromisso em andamento"}
+        </p>
+        <p className="mt-1.5 line-clamp-3 max-w-[70ch] break-words text-sobre-profundo-suave">
+          {!maisAntigo
+            ? "Retome um dos encerrados ou registre uma nova decisão."
+            : emAndamento.length === 1
+              ? `Assumido ${haQuantoTempo(maisAntigo.dataCriacao)}.`
+              : `O mais antigo foi assumido ${haQuantoTempo(maisAntigo.dataCriacao)}: “${maisAntigo.descricao}”`}
+        </p>
+      </div>
+      <p className="border-t border-white/20 pt-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+        <b className="block font-titulo text-[34px] font-bold leading-10 tabular-nums">{cumpridos}</b>
+        <span className="text-sobre-profundo-suave">{cumpridos === 1 ? "compromisso cumprido" : "compromissos cumpridos"}</span>
+      </p>
+    </section>
+  );
+}
+
+function Secao({ titulo, descricao, children }: { titulo: string; descricao?: string; children: ReactNode }) {
+  return (
+    <section className="grid grid-cols-1 gap-3">
+      <div>
+        <h2 className="text-[22px] font-semibold leading-7">{titulo}</h2>
+        {descricao ? <p className="text-muted-foreground">{descricao}</p> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+interface ConfirmarCancelamentoProps {
+  compromisso: CompromissoFinanceiroItem | null;
+  aoFechar: () => void;
+  aoCancelar: (compromisso: CompromissoFinanceiroItem) => void;
+  aoExcluir: (compromisso: CompromissoFinanceiroItem) => void;
+}
+
+function ConfirmarCancelamento({ compromisso, aoFechar, aoCancelar, aoExcluir }: ConfirmarCancelamentoProps) {
+  return (
+    <AlertDialog open={compromisso !== null} onOpenChange={(aberto) => !aberto && aoFechar()}>
+      <AlertDialogContent className="w-[calc(100%-2rem)] rounded-xl bg-card">
+        <AlertDialogHeader className="text-left">
+          <AlertDialogTitle>Cancelar este compromisso?</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="grid gap-3 text-base text-foreground">
+              <p className="line-clamp-4 break-words">“{compromisso?.descricao}”</p>
+              <p>Ele vai para os encerrados, e você pode retomar depois.</p>
+              <p className="text-muted-foreground">
+                Compromissos cancelados reduzem um pouco a nota de Saúde financeira. Se foi registrado por engano, prefira excluir.
+              </p>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:space-x-0">
+          <AlertDialogCancel className="mt-0 h-11 font-semibold">Voltar</AlertDialogCancel>
+          <AlertDialogAction
+            className="h-11 border border-input bg-card font-semibold text-foreground hover:bg-muted"
+            onClick={() => compromisso && aoExcluir(compromisso)}
+          >
+            Excluir
+          </AlertDialogAction>
+          <AlertDialogAction className="h-11 font-semibold" onClick={() => compromisso && aoCancelar(compromisso)}>
+            Cancelar compromisso
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function Carregando() {
+  return (
+    <>
+      <div className="painel-profundo grid grid-cols-1 gap-4">
+        <p role="status" className="text-sobre-profundo-suave">
+          Carregando seus compromissos…
+        </p>
+        <Skeleton className="h-10 w-3/5 bg-white/15" />
+        <Skeleton className="h-5 w-4/5 bg-white/15" />
+      </div>
+      {[1, 2, 3].map((posicao) => (
+        <div key={posicao} aria-hidden className="grid gap-3.5 rounded-xl border bg-card p-4 md:p-6">
+          <Skeleton className="h-6 w-3/5" />
+          <Skeleton className="h-4 w-2/5" />
+        </div>
+      ))}
+    </>
   );
 }
