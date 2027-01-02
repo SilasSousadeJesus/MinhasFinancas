@@ -28,6 +28,7 @@ namespace MinhasFinancas.API.Controllers
                     System.Net.HttpStatusCode.Unauthorized => Unauthorized(dados),
                     System.Net.HttpStatusCode.NotFound => NotFound(dados),
                     System.Net.HttpStatusCode.BadRequest => BadRequest(dados),
+                    System.Net.HttpStatusCode.TooManyRequests => StatusCode(429, dados),
                     System.Net.HttpStatusCode.InternalServerError => StatusCode(500, dados),
                     _ => BadRequest(dados)
                 };

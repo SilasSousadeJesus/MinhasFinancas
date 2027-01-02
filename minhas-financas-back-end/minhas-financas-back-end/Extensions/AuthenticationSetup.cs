@@ -32,6 +32,11 @@ namespace MinhasFinancas.API.Extensions
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequiredLength = 3;
+
+                // Depois de 5 senhas erradas seguidas, a conta espera 5 minutos. A tela de login informa esse prazo.
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             });
 
             var tokenValidationParameters = new TokenValidationParameters

@@ -94,6 +94,7 @@ Valores usam `tabular-nums`. Em tabelas, alinhe à direita.
 | Painel de formulário | [PainelFormulario](../minhas-financas-front-end/src/components/contas-cartoes/PainelFormulario.tsx) | Cadastro e edição curtos, sem sair da tela. Ações fixas no rodapé. |
 | Aviso com Desfazer | [AvisoFlutuante](../minhas-financas-front-end/src/components/AvisoFlutuante.tsx) | Confirma uma ação por 8 segundos e oferece desfazer quando possível. |
 | Valores e datas | [formatos.ts](../minhas-financas-front-end/src/lib/formatos.ts) | Reais, sinal e dia do mês. |
+| Telas de entrada | [PaginaAcesso](../minhas-financas-front-end/src/components/acesso/PaginaAcesso.tsx), com [CampoAcesso](../minhas-financas-front-end/src/components/acesso/CampoAcesso.tsx) e [AvisoAcesso](../minhas-financas-front-end/src/components/acesso/AvisoAcesso.tsx) | Páginas fora do login. A identidade fica ao lado do formulário e vira uma faixa no celular. |
 | Botões, campos, diálogos e tabelas | [components/ui](../minhas-financas-front-end/src/components/ui/) | Já seguem as cores e os raios. |
 
 ## Telas de lista
@@ -128,4 +129,4 @@ Complementa as regras de idioma do [PROJECT_RULES](../PROJECT_RULES.md).
 
 ## Situação da adoção
 
-O Dashboard, as telas de Lançamentos, de Contas e cartões, de Saúde financeira, de Patrimônio, de Perfil financeiro, de Fluxo de caixa, de Compromissos financeiros e de Projeções e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
+O Dashboard, as telas de Login, de Cadastro, de Lançamentos, de Contas e cartões, de Saúde financeira, de Patrimônio, de Perfil financeiro, de Fluxo de caixa, de Compromissos financeiros e de Projeções e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
