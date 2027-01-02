@@ -20,7 +20,9 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Essa entrega foi integrada à `develop`. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
-**Nova tela de Configurações.** Implementada na branch `claude/project-thread-ta7yfl`. Excluir uma categoria com lançamentos agora pede um destino e move tudo antes. As categorias iniciais ganharam acentos, só para contas novas. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
+**Próximo passo.** Implementar a tela do Assistente financeiro pela versão A do [protótipo](https://claude.ai/artifact/FrdpvC23ECZhyyh5e6RTpw), escolhida em 02/01/2027. Nada foi implementado ainda, e a API não precisa mudar. O trabalho está em pausa até o usuário avisar. A ordem das telas está na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21).
+
+**Nova tela de Configurações.** Já está na `develop`, pelo [PR 37](https://github.com/SilasSousadeJesus/MinhasFinancas/pull/37). Excluir uma categoria com lançamentos agora pede um destino e move tudo antes. As categorias iniciais ganharam acentos, só para contas novas. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
 
 **Novas telas de Login e Cadastro.** Implementadas na branch `claude/project-thread-ta7yfl`. A API bloqueia a conta por 5 minutos depois de 5 senhas erradas seguidas e responde 429. Contas antigas ganham o bloqueio na primeira tentativa de login. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-novas-telas-login-cadastro/RECORD.md).
 

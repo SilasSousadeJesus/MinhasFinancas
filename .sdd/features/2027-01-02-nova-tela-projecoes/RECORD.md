@@ -32,7 +32,7 @@
 ## Descobertas fora do escopo
 
 - `POST /api/Projecao/Calcular/{usuarioId}` sempre recusa o pedido. Registrado na [issue 29](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/29).
-- `ProjecaoLoadingOverlay.tsx` ficou sem uso. A remoção depende de autorização.
+- `ProjecaoLoadingOverlay.tsx` ficou sem uso e foi removido em 02/01/2027, com autorização do usuário.
 
 ## Lacunas
 
