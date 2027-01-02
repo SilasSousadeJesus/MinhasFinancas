@@ -56,6 +56,17 @@ namespace MinhasFinancas.Application.Services
                     .ToList());
             var painelSaude = _saudeFinanceiraService.GerarPainel(painelIndicadores, contextoComplementar);
             painelSaude.Resumo.MfScore.VersaoModelo = VersaoModeloAtual;
+            painelSaude.Leitura = ConstrutorLeituraSaudeFinanceira.Construir(
+                painelSaude,
+                contexto,
+                contextoComplementar,
+                historicoPontuacoes.Select(x => new NotaMensalMfScore
+                {
+                    Ano = x.CompetenciaAno,
+                    Mes = x.CompetenciaMes,
+                    Nota = x.MfScoreFinal,
+                    VersaoModelo = x.VersaoModelo
+                }));
 
             return new ResultadoCalculoMfScoreInternoDTO
             {

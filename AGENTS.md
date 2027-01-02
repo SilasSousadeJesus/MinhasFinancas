@@ -19,6 +19,10 @@ Para assunto especializado, siga apenas o [guia pertinente](.sdd/knowledge/READM
 - **Mudança** — apresente plano conciso e aguarde aprovação explícita antes da escrita, conforme o contrato. Para mudança relevante, prepare [PLAN.md](.sdd/features/template/PLAN.md) e [RECORD.md](.sdd/features/template/RECORD.md) em `.sdd/features/<AAAA-MM-DD>-<slug>/`.
 - **Revisão** — confronte o diff com a intenção e o plano, siga os caminhos afetados e priorize defeitos, riscos e lacunas de validação.
 
+## Descobertas durante o trabalho
+
+Encontrou defeito, falha de segurança, melhoria ou ideia de funcionalidade fora do escopo? Avise o usuário e proponha uma issue, sem esperar que ele peça. Crie somente após a aprovação, pelo [comando de registro de issue](.sdd/commands/registrar-issue.md).
+
 ## Bootstrap do contexto
 
 Siga o [comando de bootstrap](.sdd/commands/bootstrap-project-context.md) ao inicializar, mapear ou conhecer o projeto pela primeira vez, ou se o mapa estiver materialmente desatualizado.

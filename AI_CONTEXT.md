@@ -16,7 +16,9 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Lançamentos.** Implementada na branch `claude/project-thread-ta7yfl`, recriada a partir da `develop`, com filtros em painel, totais do filtro e filtro de atrasados. Não há migration. O usuário testou e aprovou a entrega em 01/01/2027. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-lancamentos/RECORD.md). Essa entrega foi integrada à `develop`.
 
-**Nova tela de Contas e cartões.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`, com faturas calculadas pelos lançamentos e conta de pagamento opcional no cartão. Ao iniciar a API nela, a migration `conta_pagamento_cartao` é aplicada ao banco configurado. Faça backup antes. O usuário testou e aprovou a entrega em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-contas-cartoes/RECORD.md). Próxima etapa: redesenhar as demais telas, uma por vez.
+**Nova tela de Contas e cartões.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`, com faturas calculadas pelos lançamentos e conta de pagamento opcional no cartão. Ao iniciar a API nela, a migration `conta_pagamento_cartao` é aplicada ao banco configurado. Faça backup antes. O usuário testou e aprovou a entrega em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-contas-cartoes/RECORD.md). Essa entrega foi integrada à `develop`.
+
+**Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md). Próxima etapa: redesenhar as demais telas, uma por vez.
 
 ## Referência técnica detalhada
 

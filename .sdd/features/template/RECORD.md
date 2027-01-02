@@ -13,4 +13,9 @@
 
 ## Decisões e desvios
 
+## Descobertas fora do escopo
+
+| Descoberta | Situação | Issue |
+| --- | --- | --- |
+
 ## Lacunas ou próximos passos confirmados

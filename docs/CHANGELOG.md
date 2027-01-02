@@ -2,6 +2,12 @@
 
 Registrar aqui apenas mudancas relevantes do sistema.
 
+## 02/01/2027
+
+- Nova tela de Saúde financeira. Mostra a nota, a variação e até seis meses de histórico, os próximos passos ordenados pelos pontos perdidos e as cinco áreas com os números de cada uma. Os descontos aplicados aparecem em lista. Saíram os insights repetidos e os gráficos sem dados. O cálculo do MF Score não mudou e não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
+
+- Descobertas fora do escopo passaram a ser avisadas e propostas como issue automaticamente, com criação somente após aprovação. A regra está no [contrato de execução](../.sdd/EXECUTION-CONTRACT.md) e o passo a passo no [comando de registro](../.sdd/commands/registrar-issue.md).
+
 ## 01/01/2027
 
 - Nova tela de Contas e cartões. Mostra o saldo, o valor investido e as faturas de cada cartão, com pagamento da fatura e opção de desfazer. O cartão passou a ter uma conta de pagamento opcional, escolhida em lista. Excluir uma conta ou cartão em uso agora explica o motivo. A mudança inclui a migration `conta_pagamento_cartao`, aplicada quando a API é iniciada. Consulte o [registro](../.sdd/features/2027-01-01-nova-tela-contas-cartoes/RECORD.md).

@@ -87,6 +87,7 @@ O [guia de frontend](knowledge/frontend.md) indica os pré-requisitos web e o [g
 | Regras permanentes | [PROJECT_RULES.md](../PROJECT_RULES.md) | Antes de alterar arquitetura, domínio, interfaces, integrações ou documentação. |
 | Retomada e contexto técnico | [AI_CONTEXT.md](../AI_CONTEXT.md) | Ao retomar trabalho ou precisar de detalhes arquiteturais por assunto. |
 | Navegação e uso do SDD | [Índice de docs](../docs/README.md), [orientação de adoção](../docs/ai-config-model-report.md) | Para localizar documentação e entender o fluxo de colaboração. |
+| Descobertas e pendências | [Comando de registro de issue](commands/registrar-issue.md), [issues do GitHub](https://github.com/SilasSousadeJesus/MinhasFinancas/issues) | Ao encontrar algo fora do escopo ou consultar o que já foi registrado. |
 | Produto e prioridades | [Visão do produto](../docs/PRODUCT_VISION.md), [roadmap](../docs/ROADMAP.md) | Para objetivo e critérios do produto ou prioridades planejadas, respectivamente. |
 | Comportamento e domínio | [Guia de módulos](../docs/MODULE_GUIDE.md), [glossário](../docs/DOMAIN_GLOSSARY.md) | Para efeito entre telas, termos e distinções de negócio. |
 | Identidade visual e interface | [Design system](../docs/DESIGN_SYSTEM.md) | Antes de criar ou redesenhar telas e componentes. |

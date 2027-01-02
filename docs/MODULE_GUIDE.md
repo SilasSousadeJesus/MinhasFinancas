@@ -737,7 +737,7 @@ O `MF Score` já é a referência oficial de risco financeiro do sistema.
 
 ### O que isso significa para os módulos
 
-- a **Saúde Financeira** passou a exibir a leitura detalhada do score, seus pilares, classificação, risco e indicadores críticos
+- a **Saúde Financeira** exibe a nota, os próximos passos e as cinco áreas, conforme a seção Tela de Saúde financeira
 - o **Assistente Financeiro** passou a usar o score como base executiva da análise
 - o **Dashboard** deve consumir apenas o resumo já consolidado, sem recalcular nada
 - futuras telas e integrações devem tratar o score como a régua central de avaliação
@@ -764,6 +764,17 @@ O `MF Score` já é a referência oficial de risco financeiro do sistema.
 
 
 Nota de leitura: a Saúde Financeira separa o comprometimento financeiro futuro de curto prazo da pressão financeira acumulada em horizontes maiores, para evitar confusão entre risco imediato e peso projetado.
+
+### Tela de Saúde financeira
+
+- `GET /api/SaudeFinanceira/{usuarioId}` devolve `leitura` junto do painel. Ela é montada por `ConstrutorLeituraSaudeFinanceira` a partir do resultado pronto e não altera a nota.
+- O histórico traz até cinco meses encerrados, e a tela acrescenta a nota atual. A variação só aparece quando o último mês usou a mesma versão do modelo.
+- "Por onde começar" mostra até três áreas com nota abaixo de 80, das que mais tiram pontos para as que menos tiram. Uma causa repetida em mais de uma área aparece uma vez.
+- Cada área mostra peso, nota e números. Um valor acima do limite da própria pessoa aparece como "Acima do seu limite", mesmo quando a classificação do motor é boa.
+- Os descontos fecham a conta entre a soma das áreas e a nota final.
+- Plano estratégico e compromissos são opcionais e não reduzem a nota.
+- Sem dados essenciais, a tela mostra o que falta preencher no lugar da nota.
+- O aviso de contas atrasadas abre `/lancamentos?situacao=atrasado&desde=2000-01-01`.
 
 ## Infraestrutura interna de auditoria do MF Score
 
