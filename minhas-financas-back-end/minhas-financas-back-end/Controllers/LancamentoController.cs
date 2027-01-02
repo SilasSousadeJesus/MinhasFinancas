@@ -235,12 +235,12 @@ namespace MinhasFinancas.API.Controllers
         {
             if (arquivo == null || arquivo.Length == 0)
             {
-                return BadRequest("Selecione uma planilha preenchida para importar.");
+                return BadRequest(new RetornoGenerico(false, "Selecione uma planilha preenchida para importar.", "Selecione uma planilha preenchida para importar.", System.Net.HttpStatusCode.BadRequest));
             }
 
             if (!string.Equals(Path.GetExtension(arquivo.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
             {
-                return BadRequest("A importação aceita apenas arquivos .xlsx.");
+                return BadRequest(new RetornoGenerico(false, "A importação aceita apenas arquivos .xlsx.", "A importação aceita apenas arquivos .xlsx.", System.Net.HttpStatusCode.BadRequest));
             }
 
             await using var stream = arquivo.OpenReadStream();

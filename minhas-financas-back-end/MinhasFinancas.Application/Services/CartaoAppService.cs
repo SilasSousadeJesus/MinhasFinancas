@@ -53,7 +53,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel buscar a lista de cartões";
                 retorno.Dados = null;
                 return retorno;
@@ -92,7 +92,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel encontrar o Cartão";
                 retorno.Dados = null;
                 return retorno;
@@ -137,7 +137,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel criar o Cartao";
                 retorno.Dados = null;
                 return retorno;
@@ -180,7 +180,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel Deletado o cartão";
                 retorno.Dados = null;
                 return retorno;
@@ -227,7 +227,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel Editar o Cartao";
                 retorno.Dados = null;
                 return retorno;

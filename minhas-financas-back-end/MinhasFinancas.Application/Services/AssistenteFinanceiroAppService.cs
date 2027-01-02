@@ -136,7 +136,7 @@ namespace MinhasFinancas.Application.Services
             {
                 return new RetornoGenerico(
                     false,
-                    $"Tempo limite excedido ao gerar análise com IA: {ex.Message}",
+                    FalhaInterna.Registrar(ex),
                     "A IA demorou mais do que o esperado para responder.",
                     HttpStatusCode.ServiceUnavailable,
                     null);
@@ -145,7 +145,7 @@ namespace MinhasFinancas.Application.Services
             {
                 return new RetornoGenerico(
                     false,
-                    ex.ToString(),
+                    FalhaInterna.Registrar(ex),
                     "Não foi possível gerar a análise com IA.",
                     HttpStatusCode.InternalServerError,
                     null);

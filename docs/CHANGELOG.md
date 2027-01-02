@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 02/01/2027
 
+- As respostas de erro da API deixaram de conter a exceção interna. Agora trazem um código, e o erro completo fica no log com o mesmo código. Consulte o [registro](../.sdd/features/2027-01-02-erro-interno-nas-respostas/RECORD.md).
+
 - Nova tela de Saúde financeira. Mostra a nota, a variação e até seis meses de histórico, os próximos passos ordenados pelos pontos perdidos e as cinco áreas com os números de cada uma. Os descontos aplicados aparecem em lista. Saíram os insights repetidos e os gráficos sem dados. O cálculo do MF Score não mudou e não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
 - Descobertas fora do escopo passaram a ser avisadas e propostas como issue automaticamente, com criação somente após aprovação. A regra está no [contrato de execução](../.sdd/EXECUTION-CONTRACT.md) e o passo a passo no [comando de registro](../.sdd/commands/registrar-issue.md).

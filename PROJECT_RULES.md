@@ -24,6 +24,7 @@ Não registrar roadmap, histórico de funcionalidades ou changelog neste documen
 - Evitar duplicação de lógica entre frontend e backend.
 - Regras críticas devem ser validadas no backend, mesmo quando existirem no frontend.
 - Infraestruturas globais devem ser reutilizáveis, desacopladas e não específicas de uma tela.
+- Nunca devolva a exceção na resposta da API. Use `FalhaInterna.Registrar(ex)` em `MensagemSistema`, que grava o erro no log e devolve um código.
 
 ## Idioma padrão do projeto
 

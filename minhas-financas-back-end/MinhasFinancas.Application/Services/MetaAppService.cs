@@ -50,7 +50,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel buscar as metas do usuario";
                 retorno.Dados = null;
                 return retorno;
@@ -89,7 +89,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel encontrar a meta";
                 retorno.Dados = null;
                 return retorno;
@@ -140,7 +140,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel criar o Cartao";
                 retorno.Dados = null;
                 return retorno;
@@ -179,7 +179,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel deletar a meta";
                 retorno.Dados = null;
                 return retorno;
@@ -237,7 +237,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel Editar a meta";
                 retorno.Dados = null;
                 return retorno;
@@ -295,7 +295,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel Editar a meta";
                 retorno.Dados = null;
                 return retorno;

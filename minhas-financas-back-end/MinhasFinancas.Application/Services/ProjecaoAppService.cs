@@ -598,7 +598,7 @@ namespace MinhasFinancas.Application.Services
             {
                 Sucesso = false,
                 HttpStatusCode = HttpStatusCode.InternalServerError,
-                MensagemSistema = $"{ex}",
+                MensagemSistema = FalhaInterna.Registrar(ex),
                 MensagemUsuario = mensagemUsuario,
                 Dados = null
             };

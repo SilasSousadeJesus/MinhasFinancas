@@ -121,7 +121,7 @@ namespace MinhasFinancas.Application.Services
                 }
                 catch (Exception ex)
                 {
-                    resultado.Falhas.Add($"Usuário {usuarioId}: {ex.Message}");
+                    resultado.Falhas.Add($"Usuário {usuarioId}: {FalhaInterna.Registrar(ex)}");
                 }
             }
 
