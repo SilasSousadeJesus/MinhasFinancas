@@ -32,4 +32,4 @@
 
 - O usuário testou a tela na `develop` em 02/01/2027.
 - Não há teste automatizado no front. A leitura da resposta foi conferida por script fora do repositório.
-- Ficaram sem uso e aguardam autorização para remoção: `CompromissoFinanceiroModal.tsx`, `lib/assistente-financeiro-textos.ts`, `lib/conclusao-financeira-builder.ts` e `services/api/resumo-financeiro-ia.ts`.
+- Ficaram sem uso e foram removidos em 02/01/2027, com autorização do usuário: `CompromissoFinanceiroModal.tsx`, `lib/assistente-financeiro-textos.ts`, `lib/conclusao-financeira-builder.ts` e `services/api/resumo-financeiro-ia.ts`.
