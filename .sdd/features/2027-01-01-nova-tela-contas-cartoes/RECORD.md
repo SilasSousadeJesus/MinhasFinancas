@@ -34,6 +34,6 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md) e o padrã
 
 ## Lacunas ou próximos passos confirmados
 
-- **PENDENTE** — teste do usuário com a API, o MySQL e os dados reais, incluindo a aplicação da migration.
+- O usuário informou em 02/01/2027 que testou a entrega e aprovou a integração à `develop`.
 - O Dashboard ainda pergunta a conta ao pagar um cartão, mesmo quando há uma conta ligada.
 - Redesenhar o conteúdo das demais telas, uma por vez.
