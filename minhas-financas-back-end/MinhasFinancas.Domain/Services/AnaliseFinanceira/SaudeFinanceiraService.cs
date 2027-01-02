@@ -614,7 +614,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             };
         }
 
-        private static string InterpretarNotaPilar(int nota)
+        internal static string InterpretarNotaPilar(int nota)
         {
             if (nota >= 90)
             {

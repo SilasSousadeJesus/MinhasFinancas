@@ -96,4 +96,54 @@ export interface ResumoSaudeFinanceira {
 export interface SaudeFinanceiraData {
   resumo: ResumoSaudeFinanceira;
   indicadores: PainelIndicadoresFinanceirosSaude;
+  leitura: LeituraSaudeFinanceira;
+}
+
+/** Explicação da nota, pronta para exibir. Os textos e as diferenças vêm calculados da API. */
+export interface LeituraSaudeFinanceira {
+  historico: { ano: number; mes: number; nota: number }[];
+  anoReferencia: number;
+  mesReferencia: number;
+  variacao: number | null;
+  areas: AreaSaudeFinanceira[];
+  porOndeComecar: number[];
+  descontos: { descricao: string; pontos: number }[];
+  ajusteArredondamento: number;
+  atraso: { dias: number; valor: number; pontos: number } | null;
+  limiteRendaComprometida: number;
+  rendaComprometida: RendaComprometidaNoPrazo[];
+  possuiLancamentos: boolean;
+  possuiBensOuDividas: boolean;
+  perfilCompleto: boolean;
+}
+
+export interface AreaSaudeFinanceira {
+  codigo: number;
+  nome: string;
+  peso: number;
+  nota: number;
+  situacao: string;
+  pontosPerdidos: number;
+  passo: string;
+  frase: string;
+  acao: string;
+  destino: number;
+  numeros: NumeroSaudeFinanceira[];
+}
+
+export interface NumeroSaudeFinanceira {
+  nome: string;
+  valor: string;
+  nota: string;
+  status: number | null;
+  situacao: string;
+  barra: number | null;
+  marcador: number | null;
+}
+
+export interface RendaComprometidaNoPrazo {
+  prazo: string;
+  percentual: number | null;
+  obrigacoes: number;
+  receitaPrevista: number;
 }

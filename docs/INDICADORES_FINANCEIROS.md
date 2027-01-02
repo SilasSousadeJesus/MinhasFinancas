@@ -305,7 +305,7 @@ Essa projeção não deve subestimar a receita futura nem inflar artificialmente
 
 ## Relação com as telas
 
-- **Saúde Financeira:** exibe os indicadores completos
+- **Saúde Financeira:** exibe os principais indicadores dentro de cada área da nota
 - **Dashboard:** consome apenas síntese
 - **Assistente Financeiro:** usa leitura executiva derivada do mesmo núcleo
 - **Laboratório do MF Score:** inspeciona o motor oficial sem recalcular regras por fora

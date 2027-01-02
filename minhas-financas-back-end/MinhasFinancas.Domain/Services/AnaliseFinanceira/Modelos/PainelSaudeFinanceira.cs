@@ -4,5 +4,6 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira.Modelos
     {
         public ResumoSaudeFinanceira Resumo { get; set; } = new();
         public PainelIndicadoresFinanceiros Indicadores { get; set; } = new();
+        public LeituraSaudeFinanceira? Leitura { get; set; }
     }
 }
