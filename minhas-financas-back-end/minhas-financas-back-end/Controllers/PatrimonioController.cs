@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MinhasFinancas.Application.DTOs.Patrimonio;
 using MinhasFinancas.Application.Interfaces;
+using System.Security.Claims;
 
 namespace MinhasFinancas.API.Controllers
 {
@@ -58,6 +59,30 @@ namespace MinhasFinancas.API.Controllers
             }
 
             return Ok(dados);
+        }
+
+        [Authorize]
+        [HttpPut("Valores")]
+        public Task<IActionResult> AtualizarValores([FromBody] List<ValorItemPatrimonioDTO> valores) =>
+            ExecutarAsync(usuarioId => _appService.AtualizarValoresAsync(usuarioId, valores));
+
+        [Authorize]
+        [HttpDelete("Itens/{itemId}")]
+        public Task<IActionResult> RemoverItem([FromRoute] Guid itemId) =>
+            ExecutarAsync(usuarioId => _appService.RemoverItemAsync(usuarioId, itemId));
+
+        [Authorize]
+        [HttpPost("Itens/{itemId}/Restaurar")]
+        public Task<IActionResult> RestaurarItem([FromRoute] Guid itemId) =>
+            ExecutarAsync(usuarioId => _appService.RestaurarItemAsync(usuarioId, itemId));
+
+        private async Task<IActionResult> ExecutarAsync(Func<string, Task<RetornoGenerico>> operacao)
+        {
+            var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            if (usuarioId is null) return Unauthorized();
+
+            var retorno = await operacao(usuarioId);
+            return StatusCode((int)retorno.HttpStatusCode, retorno);
         }
     }
 }

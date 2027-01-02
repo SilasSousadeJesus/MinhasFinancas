@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 02/01/2027
 
+- Nova tela de Patrimônio. Mostra o patrimônio líquido, a evolução de até 12 meses, a meta, o que você tem e o que você deve. Avisa sobre valores há 3 meses ou mais sem atualizar e permite atualizar todos de uma vez. Remover um item pode ser desfeito. O dinheiro em conta passou a ser a soma dos saldos das contas, também no MF Score, que pode mudar para quem tem contas. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-patrimonio/RECORD.md).
+
 - As respostas de erro da API deixaram de conter a exceção interna. Agora trazem um código, e o erro completo fica no log com o mesmo código. Consulte o [registro](../.sdd/features/2027-01-02-erro-interno-nas-respostas/RECORD.md).
 
 - Nova tela de Saúde financeira. Mostra a nota, a variação e até seis meses de histórico, os próximos passos ordenados pelos pontos perdidos e as cinco áreas com os números de cada uma. Os descontos aplicados aparecem em lista. Saíram os insights repetidos e os gráficos sem dados. O cálculo do MF Score não mudou e não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).

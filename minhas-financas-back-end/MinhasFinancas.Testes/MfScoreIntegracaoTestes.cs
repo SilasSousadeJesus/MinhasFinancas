@@ -64,7 +64,7 @@ public class MfScoreIntegracaoTestes
         var gerador = new GeradorBaseSimulacaoMfScoreService(db, cadastro, usuarios, userManager);
         var massa = await gerador.GerarAsync(DateTime.SpecifyKind(Corte.AddHours(12), DateTimeKind.Utc));
         db.ChangeTracker.Clear();
-        var analise = new AnaliseFinanceiraAppService(usuarios, new LancamentoRepository(db), bens, new PassivoRepository(db),
+        var analise = new AnaliseFinanceiraAppService(usuarios, new LancamentoRepository(db), bens, new PassivoRepository(db), new ContaRepository(db),
             perfil, new PlanoEstrategicoFinanceiroRepository(db), new CompromissoFinanceiroRepository(db), CriarCalculadores());
         var calculo = new MfScoreCalculoAppService(analise, new SaudeFinanceiraService(), new HistoricoMfScoreRepository(db), usuarios);
         int[] esperados = [820, 640, 710, 870, 170, 460, 500, 30, 750, 130, 650, 300];

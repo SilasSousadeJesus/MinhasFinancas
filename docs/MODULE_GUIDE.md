@@ -265,7 +265,7 @@ Marcar uma despesa como paga desconta o valor do saldo da conta. Marcar uma rece
 - Editar um lançamento já pago ajusta a diferença ou move o valor para a nova conta.
 - Ao mudar o status para pago ou recebido pelo formulário de edição, vale a conta do formulário. Sem conta nele, nenhum saldo muda.
 - A regra vale para o que for marcado a partir dela. Pagamentos anteriores não têm a conta e o valor registrados e nunca alteram saldo, nem quando editados, desfeitos ou excluídos.
-- O valor de “Dinheiro em conta” do Patrimônio não acompanha essa mudança.
+- O “Dinheiro em conta” do Patrimônio é a soma dos saldos das contas e acompanha essa mudança.
 
 ### Dados gerados ou mantidos
 - receitas
@@ -376,42 +376,33 @@ Permite planejar quando um objetivo financeiro poderÃ¡ ser alcanÃ§ado com ba
 - indicadores de viabilidade
 - cenÃ¡rios mais avanÃ§ados
 
-## PatrimÃ´nio
+## Patrimônio
 
 ### Finalidade
-Ã‰ o mÃ³dulo que mostra a fotografia patrimonial do usuÃ¡rio e sua evoluÃ§Ã£o ao longo do tempo. Ele existe para responder quanto o usuÃ¡rio tem em ativos, quanto deve e qual Ã© seu patrimÃ´nio lÃ­quido.
+Responde quanto a pessoa tem, quanto deve e qual é o seu patrimônio líquido, hoje e nos últimos meses.
 
-### O que o usuÃ¡rio faz aqui
-- cadastra ativos
-- cadastra passivos
-- edita registros patrimoniais
-- inativa itens
-- gera snapshots manuais
-- acompanha o histÃ³rico patrimonial
+### O que o usuário faz aqui
+- adiciona algo que tem ou algo que deve
+- atualiza todos os valores de uma vez ou edita um item
+- remove um item, com opção de desfazer
+- acompanha a evolução de até 12 meses e a distância até a meta de patrimônio do perfil financeiro
+
+### Regras
+- Com contas cadastradas, “Dinheiro em conta” é a soma dos saldos e não pode ser editado. Sem contas, vale o valor informado.
+- A evolução usa os valores registrados em cada data. O dinheiro em conta de meses passados é o saldo atual sem os movimentos posteriores. Correções manuais de saldo não têm data, então esse valor é uma estimativa.
+- Um valor fica marcado para conferência com 3 meses ou mais sem atualizar. Salvar sem mudar o valor conta como conferência. A rotina anual não conta.
+- A remoção preserva o item no histórico até a data em que ele saiu.
 
 ### Dados gerados ou mantidos
-- ativos patrimoniais
-- passivos
-- snapshots patrimoniais
-- histÃ³rico de evoluÃ§Ã£o do patrimÃ´nio lÃ­quido
+- bens e dívidas, com o valor de cada data
+- snapshots patrimoniais gerados antes da tela atual
 
 ### Impacto no restante do sistema
-- deverÃ¡ alimentar o dashboard com patrimÃ´nio lÃ­quido e evoluÃ§Ã£o patrimonial
-- pode ser comparado com patrimÃ´nio lÃ­quido alvo do perfil financeiro
-- poderÃ¡ ser usado em relatÃ³rios e planejamento financeiro
+- alimenta o MF Score, a Saúde financeira e a reserva de emergência com o mesmo dinheiro em conta
 
-### O que jÃ¡ estÃ¡ funcional
-- CRUD de ativos
-- CRUD de passivos
-- cÃ¡lculo do patrimÃ´nio lÃ­quido atual
-- geraÃ§Ã£o manual de snapshot
-- histÃ³rico de snapshots
-- grÃ¡fico de evoluÃ§Ã£o patrimonial
-
-### EvoluÃ§Ãµes futuras
-- integraÃ§Ã£o automÃ¡tica com contas, cartÃµes e lanÃ§amentos
-- snapshots automÃ¡ticos por perÃ­odo
-- relatÃ³rios patrimoniais dedicados
+### Evoluções futuras
+- valor investido acompanhando as contas
+- relatórios patrimoniais dedicados
 
 ## SimulaÃ§Ãµes Financeiras
 

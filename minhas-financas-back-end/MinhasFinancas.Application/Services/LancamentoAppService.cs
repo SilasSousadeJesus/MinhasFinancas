@@ -1142,17 +1142,29 @@ namespace MinhasFinancas.Application.Services
             }
 
             var buscarContaVinculada = await _contaAppService.BuscarUmElementoAsync(lancamento.UsuarioId, (Guid)lancamento.ContaId);
-            List<BemPatrimonial> buscarBensMateriais = _bemPatrimonialAppService.BuscarTodosOsElementosAsync(lancamento.UsuarioId).Result.Dados;
-            var investimentos = buscarBensMateriais.FirstOrDefault(x => x.Tipo == EnumBemPatrimonial.Investimento);
-            var dinheiroEmConta = buscarBensMateriais.FirstOrDefault(x => x.Tipo == EnumBemPatrimonial.DinheiroEmConta);
 
-            if (buscarContaVinculada?.Dados == null || investimentos == null || dinheiroEmConta == null)
+            if (buscarContaVinculada?.Dados == null)
             {
                 return;
             }
 
-            PermanenciaBemMaterial permancenciaInvestimento = _bemPatrimonialAppService.BuscarUltimaDataPermanencia(investimentos.Id).Result.Dados;
-            PermanenciaBemMaterial permancenciaDinheiroEmConta = _bemPatrimonialAppService.BuscarUltimaDataPermanencia(dinheiroEmConta.Id).Result.Dados;
+            // O "Dinheiro em conta" do Patrimônio é calculado pelos saldos. Só o item de investimento guarda valor próprio.
+            PermanenciaBemMaterial? permancenciaInvestimento = null;
+            if (lancamento.Tipo is EnumTipoLancamento.InvestimentoDeposito or EnumTipoLancamento.InvestimentoSaque)
+            {
+                List<BemPatrimonial>? bens = (await _bemPatrimonialAppService.BuscarTodosOsElementosAsync(lancamento.UsuarioId)).Dados;
+                var investimentos = bens?.FirstOrDefault(x => x.Tipo == EnumBemPatrimonial.Investimento);
+                if (investimentos == null)
+                {
+                    return;
+                }
+
+                permancenciaInvestimento = (await _bemPatrimonialAppService.BuscarUltimaDataPermanencia(investimentos.Id)).Dados;
+                if (permancenciaInvestimento == null)
+                {
+                    return;
+                }
+            }
 
             var contaDTO = new EditarContaDTO()
             {
@@ -1167,14 +1179,14 @@ namespace MinhasFinancas.Application.Services
             switch (lancamento.Tipo)
             {
                 case EnumTipoLancamento.InvestimentoDeposito:
-                    permancenciaInvestimento.Valor += lancamento.Valor;
+                    permancenciaInvestimento!.Valor += lancamento.Valor;
                     contaDTO.SaldoInvestimento += lancamento.Valor;
                     await _contaAppService.EditarElementoAsync(lancamento.UsuarioId, (Guid)lancamento.ContaId, contaDTO);
                     await _bemPatrimonialAppService.EditarUltimaDataPermanencia(permancenciaInvestimento);
                     break;
 
                 case EnumTipoLancamento.InvestimentoSaque:
-                    permancenciaInvestimento.Valor -= lancamento.Valor;
+                    permancenciaInvestimento!.Valor -= lancamento.Valor;
                     contaDTO.SaldoInvestimento -= lancamento.Valor;
                     await _contaAppService.EditarElementoAsync(lancamento.UsuarioId, (Guid)lancamento.ContaId, contaDTO);
                     await _bemPatrimonialAppService.EditarUltimaDataPermanencia(permancenciaInvestimento);
@@ -1182,16 +1194,12 @@ namespace MinhasFinancas.Application.Services
 
                 case EnumTipoLancamento.Saque:
                     contaDTO.Saldo -= lancamento.Valor;
-                    permancenciaDinheiroEmConta.Valor -= lancamento.Valor;
                     await _contaAppService.EditarElementoAsync(lancamento.UsuarioId, (Guid)lancamento.ContaId, contaDTO);
-                    await _bemPatrimonialAppService.EditarUltimaDataPermanencia(permancenciaDinheiroEmConta);
                     break;
 
                 case EnumTipoLancamento.Deposito:
                     contaDTO.Saldo += lancamento.Valor;
-                    permancenciaDinheiroEmConta.Valor += lancamento.Valor;
                     await _contaAppService.EditarElementoAsync(lancamento.UsuarioId, (Guid)lancamento.ContaId, contaDTO);
-                    await _bemPatrimonialAppService.EditarUltimaDataPermanencia(permancenciaDinheiroEmConta);
                     break;
             }
         }

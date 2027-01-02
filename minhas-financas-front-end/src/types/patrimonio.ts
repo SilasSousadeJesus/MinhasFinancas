@@ -46,7 +46,42 @@ export interface ResumoPatrimonial {
   quantidadePassivos: number;
 }
 
+export interface ValorMensal {
+  ano: number;
+  mes: number;
+  valor: number;
+}
+
+export interface ItemPatrimonio {
+  id: string;
+  nome: string;
+  descricao: string;
+  tipo: number;
+  /** O valor vem dos saldos das contas e não pode ser editado. */
+  automatico: boolean;
+  valor: number;
+  percentual: number;
+  atualizadoEm: string | null;
+  /** Preenchido somente quando o valor precisa ser conferido. */
+  mesesSemAtualizar: number | null;
+  dataInicio: string | null;
+  dataFim: string | null;
+  historico: ValorMensal[];
+}
+
+export interface LeituraPatrimonio {
+  totalTem: number;
+  totalDeve: number;
+  liquido: number;
+  variacao: number | null;
+  meta: { alvo: number; percentual: number; falta: number } | null;
+  meses: ValorMensal[];
+  tem: ItemPatrimonio[];
+  deve: ItemPatrimonio[];
+}
+
 export interface VisaoGeralPatrimonio {
+  leitura: LeituraPatrimonio;
   resumo: ResumoPatrimonial;
   ativos: AtivoPatrimonialItem[];
   passivos: PassivoPatrimonialItem[];
