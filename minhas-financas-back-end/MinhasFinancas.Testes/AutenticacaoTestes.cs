@@ -125,6 +125,17 @@ public sealed class AutenticacaoTestes : IAsyncLifetime
         Assert.True((await Entrar(Senha, "novo@exemplo.test")).Sucesso);
     }
 
+    [Fact]
+    public async Task AlterarSoONomeMantemOEmailENaoDevolveAsCredenciais()
+    {
+        await using var escopo = _servicos.CreateAsyncScope();
+        var retorno = await Servico(escopo.ServiceProvider).EditarUsuario((await Usuario()).Id, new EditarUsuarioDTO { Nome = " Nome novo " });
+
+        Assert.True(retorno.Sucesso);
+        Assert.Equal(("Nome novo", Email), ((await Usuario()).Nome, (await Usuario()).Email));
+        Assert.DoesNotContain("PasswordHash", System.Text.Json.JsonSerializer.Serialize((object?)retorno.Dados));
+    }
+
     private async Task<RetornoGenerico> Entrar(string senha, string email = Email)
     {
         await using var escopo = _servicos.CreateAsyncScope();

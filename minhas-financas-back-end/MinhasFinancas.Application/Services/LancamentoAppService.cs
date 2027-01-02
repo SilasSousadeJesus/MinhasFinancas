@@ -3,6 +3,7 @@ using MinhasFinancas.Application.DTOs.Banco;
 using MinhasFinancas.Application.DTOs.Lancamento;
 using MinhasFinancas.Application.Interfaces;
 using MinhasFinancas.CrossCutting.Reports;
+using MinhasFinancas.CrossCutting.Util;
 using MinhasFinancas.CrossCutting.Util.Enum;
 using MinhasFinancas.Domain.Entities;
 using MinhasFinancas.Infra.Data.Interfaces;
@@ -546,7 +547,7 @@ namespace MinhasFinancas.Application.Services
 
         private static bool NomesIguais(string primeiro, string segundo)
         {
-            return string.Equals(primeiro.Trim(), segundo.Trim(), StringComparison.OrdinalIgnoreCase);
+            return Nomes.Iguais(primeiro, segundo);
         }
 
         public async Task<RetornoGenerico> ExportarFluxoCaixaSimplesExcelAsync(string usuarioId, ExportarFluxoCaixaSimplesExcelDTO filtro)

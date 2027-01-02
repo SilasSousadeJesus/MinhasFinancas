@@ -14,5 +14,7 @@ namespace MinhasFinancas.Application.DTOs.Categoria
         public EnumTipoCategoria Tipo { get; set; }
         [Required(ErrorMessage = "0 Campo {0} é Obrigatorio")]
         public string? UsuarioId { get; set; }
+        /// <summary>Criadas junto com a categoria. Cada nome segue as regras de uma subcategoria avulsa.</summary>
+        public List<string>? SubCategorias { get; set; }
     }
 }

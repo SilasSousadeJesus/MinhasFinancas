@@ -1,17 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Layers3, Pencil, Plus, Trash2, UserRound } from "lucide-react";
-import { ApiError } from "@/types/api";
-import {
-  CadastrarCategoriaPayload,
-  CategoriaResumo,
-  EditarCategoriaPayload,
-  TipoCategoria,
-} from "@/types/categories";
+import { useCallback, useEffect, useState } from "react";
+import { CircleAlert, Plus, RefreshCw, Search } from "lucide-react";
+
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { AlvoDaExclusao, contarLancamentos, Edicao, emOrdem, semAcento, tiposDeCategoria } from "@/components/configuracoes/categorias";
+import { LinhaCategoria } from "@/components/configuracoes/LinhaCategoria";
+import { PainelCategoria } from "@/components/configuracoes/PainelCategoria";
+import { Segmentos } from "@/components/configuracoes/Segmentos";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/providers/auth-provider";
 import {
-  buscarCategorias,
+  buscarCategoriasComUso,
   cadastrarCategoria,
   cadastrarSubCategoria,
   deletarCategoria,
@@ -19,691 +21,274 @@ import {
   editarCategoria,
   editarSubCategoria,
 } from "@/services/api/categories";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ApiError } from "@/types/api";
+import { CategoriaComUso, SubCategoriaComUso, TipoCategoria } from "@/types/categories";
 
-type TabValue = "1" | "0" | "2";
-type ConfigSection = "categorias" | "usuario";
-
-const TAB_ITEMS: Array<{ value: TabValue; tipo: TipoCategoria; label: string; singular: string }> = [
-  { value: "1", tipo: 1, label: "Receitas", singular: "receita" },
-  { value: "0", tipo: 0, label: "Despesas", singular: "despesa" },
-  { value: "2", tipo: 2, label: "Investimentos", singular: "investimento" },
-];
-
-function getIconePorTipo(tipo: TipoCategoria) {
-  switch (tipo) {
-    case 1:
-      return "Receita.png";
-    case 0:
-      return "Despesa.png";
-    case 2:
-      return "Investimento.png";
-    default:
-      return "Categoria.png";
-  }
-}
-
-function getTipoBadgeLabel(tipo: TipoCategoria) {
-  switch (tipo) {
-    case 1:
-      return "Receita";
-    case 0:
-      return "Despesa";
-    case 2:
-      return "Investimento";
-    default:
-      return "Transferência";
-  }
-}
-
-function ordenarCategorias(lista: CategoriaResumo[]) {
-  return [...lista].sort((a, b) => a.nomeCategoria.localeCompare(b.nomeCategoria));
+interface Aviso {
+  texto: string;
+  desfazer?: () => Promise<unknown>;
 }
 
 export function CategoriasManager() {
   const { session } = useAuth();
-  const [categorias, setCategorias] = useState<CategoriaResumo[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [activeTab, setActiveTab] = useState<TabValue>("1");
-  const [activeSection, setActiveSection] = useState<ConfigSection>("categorias");
+  const usuarioId = session?.usuario.id ?? "";
+  const token = session?.token ?? "";
+  const [categorias, setCategorias] = useState<CategoriaComUso[] | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [tipo, setTipo] = useState<TipoCategoria>(0);
+  const [busca, setBusca] = useState("");
+  const [painel, setPainel] = useState<{ aberto: boolean; edicao: Edicao }>({ aberto: false, edicao: { modo: "categoria" } });
 
-  const [categoriaDialogOpen, setCategoriaDialogOpen] = useState(false);
-  const [categoriaDialogMode, setCategoriaDialogMode] = useState<"create" | "edit">("create");
-  const [categoriaSelecionada, setCategoriaSelecionada] = useState<CategoriaResumo | null>(null);
-  const [categoriaNome, setCategoriaNome] = useState("");
-  const [categoriaTipo, setCategoriaTipo] = useState<TipoCategoria>(1);
-
-  const [subCategoriaDialogOpen, setSubCategoriaDialogOpen] = useState(false);
-  const [subCategoriaDialogMode, setSubCategoriaDialogMode] = useState<"create" | "edit">("create");
-  const [subCategoriaPai, setSubCategoriaPai] = useState<CategoriaResumo | null>(null);
-  const [subCategoriaSelecionadaId, setSubCategoriaSelecionadaId] = useState<string | null>(null);
-  const [subCategoriaNome, setSubCategoriaNome] = useState("");
-
-  const [deleteTarget, setDeleteTarget] = useState<
-    | { kind: "categoria"; categoriaId: string; nome: string }
-    | { kind: "subcategoria"; categoriaId: string; subCategoriaId: string; nome: string }
-    | null
-  >(null);
-
-  const carregarCategorias = useCallback(async () => {
-    if (!session?.usuario.id || !session.token) {
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !token) {
       return;
     }
 
     try {
-      setIsLoading(true);
-      setErrorMessage("");
-
-      const response = await buscarCategorias(session.usuario.id, session.token);
-      setCategorias(ordenarCategorias(response.dados ?? []));
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível carregar as categorias.");
-      }
-    } finally {
-      setIsLoading(false);
+      setErroAoCarregar(false);
+      setCategorias((await buscarCategoriasComUso(usuarioId, token)).dados ?? []);
+    } catch {
+      setErroAoCarregar(true);
     }
-  }, [session?.token, session?.usuario.id]);
+  }, [usuarioId, token]);
 
   useEffect(() => {
-    carregarCategorias();
-  }, [carregarCategorias]);
+    void carregar();
+  }, [carregar]);
 
-  const categoriasPorTipo = useMemo(() => {
-    return {
-      receita: ordenarCategorias(categorias.filter((categoria) => categoria.tipo === 1)),
-      despesa: ordenarCategorias(categorias.filter((categoria) => categoria.tipo === 0)),
-      investimento: ordenarCategorias(categorias.filter((categoria) => categoria.tipo === 2)),
-    };
-  }, [categorias]);
+  const abrir = (edicao: Edicao) => {
+    setErro("");
+    setPainel({ aberto: true, edicao });
+  };
+  const fechar = () => setPainel((atual) => ({ ...atual, aberto: false }));
 
-  const totalSubCategorias = useMemo(() => {
-    return categorias.reduce((total, categoria) => total + (categoria.subCategorias?.length ?? 0), 0);
-  }, [categorias]);
-
-  function abrirNovaCategoria(tipo: TipoCategoria) {
-    setCategoriaDialogMode("create");
-    setCategoriaSelecionada(null);
-    setCategoriaNome("");
-    setCategoriaTipo(tipo);
-    setCategoriaDialogOpen(true);
-  }
-
-  function abrirEdicaoCategoria(categoria: CategoriaResumo) {
-    setCategoriaDialogMode("edit");
-    setCategoriaSelecionada(categoria);
-    setCategoriaNome(categoria.nomeCategoria);
-    setCategoriaTipo(categoria.tipo);
-    setCategoriaDialogOpen(true);
-  }
-
-  function abrirNovaSubCategoria(categoria: CategoriaResumo) {
-    setSubCategoriaDialogMode("create");
-    setSubCategoriaPai(categoria);
-    setSubCategoriaSelecionadaId(null);
-    setSubCategoriaNome("");
-    setSubCategoriaDialogOpen(true);
-  }
-
-  function abrirEdicaoSubCategoria(categoria: CategoriaResumo, subCategoriaId: string, nome: string) {
-    setSubCategoriaDialogMode("edit");
-    setSubCategoriaPai(categoria);
-    setSubCategoriaSelecionadaId(subCategoriaId);
-    setSubCategoriaNome(nome);
-    setSubCategoriaDialogOpen(true);
-  }
-
-  async function salvarCategoria() {
-    if (!session?.usuario.id || !session.token) {
-      setErrorMessage("Sessão inválida. Faça login novamente.");
-      return;
-    }
-
-    const nomeCategoria = categoriaNome.trim();
-
-    if (nomeCategoria.length < 2) {
-      setErrorMessage("Informe um nome de categoria com pelo menos 2 caracteres.");
-      return;
-    }
-
-    const payload: CadastrarCategoriaPayload | EditarCategoriaPayload = {
-      nomeCategoria,
-      icone: getIconePorTipo(categoriaTipo),
-      tipo: categoriaTipo,
-      usuarioId: session.usuario.id,
-    };
-
-    try {
-      setIsSubmitting(true);
-      setErrorMessage("");
-      setSuccessMessage("");
-
-      if (categoriaDialogMode === "create") {
-        await cadastrarCategoria(payload, session.token);
-        setSuccessMessage("Categoria criada com sucesso.");
-      } else if (categoriaSelecionada) {
-        await editarCategoria(session.usuario.id, categoriaSelecionada.id, payload, session.token);
-        setSuccessMessage("Categoria atualizada com sucesso.");
-      }
-
-      setActiveTab(String(categoriaTipo) as TabValue);
-      setCategoriaDialogOpen(false);
-      await carregarCategorias();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível salvar a categoria.");
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function salvarSubCategoria() {
-    if (!session?.usuario.id || !session.token || !subCategoriaPai) {
-      setErrorMessage("Sessão inválida. Faça login novamente.");
-      return;
-    }
-
-    const nomeSubCategoria = subCategoriaNome.trim();
-
-    if (nomeSubCategoria.length < 2) {
-      setErrorMessage("Informe um nome de subcategoria com pelo menos 2 caracteres.");
+  /** Para ações fora do painel, que mostram o erro no topo da lista. */
+  async function executar(acao: () => Promise<unknown>, falha: string, novo: Aviso | null) {
+    if (ocupado) {
       return;
     }
 
     try {
-      setIsSubmitting(true);
-      setErrorMessage("");
-      setSuccessMessage("");
-
-      if (subCategoriaDialogMode === "create") {
-        await cadastrarSubCategoria(
-          session.usuario.id,
-          subCategoriaPai.id,
-          {
-            nomeSubCategoria,
-            categoriaId: subCategoriaPai.id,
-          },
-          session.token
-        );
-        setSuccessMessage("Subcategoria criada com sucesso.");
-      } else if (subCategoriaSelecionadaId) {
-        await editarSubCategoria(
-          session.usuario.id,
-          subCategoriaPai.id,
-          subCategoriaSelecionadaId,
-          {
-            id: subCategoriaSelecionadaId,
-            nomeSubCategoria,
-            categoriaId: subCategoriaPai.id,
-          },
-          session.token
-        );
-        setSuccessMessage("Subcategoria atualizada com sucesso.");
-      }
-
-      setSubCategoriaDialogOpen(false);
-      await carregarCategorias();
+      setErro("");
+      setOcupado(true);
+      await acao();
+      setAviso(novo);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível salvar a subcategoria.");
-      }
+      setAviso(null);
+      setErro(error instanceof ApiError ? error.message : falha);
+      window.scrollTo({ top: 0 });
     } finally {
-      setIsSubmitting(false);
+      // Mesmo na falha, a quantidade de lançamentos pode ter mudado em outra tela.
+      await carregar();
+      setOcupado(false);
     }
   }
 
-  async function confirmarExclusao() {
-    if (!session?.usuario.id || !session.token || !deleteTarget) {
+  async function concluir(acao: Promise<unknown>, texto: string) {
+    await acao;
+    setErro("");
+    await carregar();
+    setAviso({ texto });
+  }
+
+  const criar = (nome: string, tipoNovo: TipoCategoria, subCategorias: string[]) =>
+    cadastrarCategoria(
+      { nomeCategoria: nome, tipo: tipoNovo, icone: tiposDeCategoria.find(({ valor }) => valor === tipoNovo)!.icone, usuarioId, subCategorias },
+      token
+    );
+
+  async function salvarCategoria(
+    { nome, tipo: tipoNovo, subCategorias }: { nome: string; tipo: TipoCategoria; subCategorias: string[] },
+    categoria?: CategoriaComUso
+  ) {
+    if (!categoria) {
+      await concluir(criar(nome, tipoNovo, subCategorias), `${nome} criada.`);
+    } else {
+      const icone = tipoNovo === categoria.tipo ? categoria.icone : tiposDeCategoria.find(({ valor }) => valor === tipoNovo)!.icone;
+      await concluir(editarCategoria(usuarioId, categoria.id, { nomeCategoria: nome, tipo: tipoNovo, icone, usuarioId }, token), "Categoria alterada.");
+    }
+    setTipo(tipoNovo);
+    setBusca("");
+  }
+
+  async function salvarSubCategoria(nome: string, categoria: CategoriaComUso, subCategoria?: SubCategoriaComUso) {
+    const dados = { nomeSubCategoria: nome, categoriaId: categoria.id };
+    if (subCategoria) {
+      await concluir(editarSubCategoria(usuarioId, categoria.id, subCategoria.id, { ...dados, id: subCategoria.id }, token), "Subcategoria alterada.");
+    } else {
+      await concluir(cadastrarSubCategoria(usuarioId, categoria.id, dados, token), `${nome} criada em ${categoria.nomeCategoria}.`);
+    }
+  }
+
+  const apagar = ({ categoria, subCategoria }: AlvoDaExclusao, destinoId?: string) =>
+    subCategoria
+      ? deletarSubCategoria(usuarioId, categoria.id, subCategoria.id, destinoId, token)
+      : deletarCategoria(usuarioId, categoria.id, destinoId, token);
+
+  const mover = (alvo: AlvoDaExclusao, destino: { id: string; nome: string }) => {
+    const { categoria, subCategoria } = alvo;
+    const nome = subCategoria?.nomeSubCategoria ?? categoria.nomeCategoria;
+    const ondeFicaram = destino.id === categoria.id ? categoria.nomeCategoria : destino.nome;
+    return concluir(apagar(alvo, destino.id), `${nome} excluída. ${contarLancamentos((subCategoria ?? categoria).quantidadeLancamentos)} em ${ondeFicaram}.`);
+  };
+
+  function excluir(alvo: AlvoDaExclusao) {
+    const { categoria, subCategoria } = alvo;
+    if ((subCategoria ?? categoria).quantidadeLancamentos > 0) {
+      abrir({ modo: "mover", categoria, subCategoria });
       return;
     }
 
-    try {
-      setIsSubmitting(true);
-      setErrorMessage("");
-      setSuccessMessage("");
-
-      if (deleteTarget.kind === "categoria") {
-        await deletarCategoria(session.usuario.id, deleteTarget.categoriaId, session.token);
-        setSuccessMessage("Categoria excluída com sucesso.");
-      } else {
-        await deletarSubCategoria(
-          session.usuario.id,
-          deleteTarget.categoriaId,
-          deleteTarget.subCategoriaId,
-          session.token
-        );
-        setSuccessMessage("Subcategoria excluída com sucesso.");
-      }
-
-      setDeleteTarget(null);
-      await carregarCategorias();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível concluir a exclusão.");
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
+    fechar();
+    void executar(() => apagar(alvo), "Não foi possível excluir. Confira a conexão e tente de novo.", {
+      texto: `${subCategoria?.nomeSubCategoria ?? categoria.nomeCategoria} excluída.`,
+      desfazer: () =>
+        subCategoria
+          ? cadastrarSubCategoria(usuarioId, categoria.id, { nomeSubCategoria: subCategoria.nomeSubCategoria, categoriaId: categoria.id }, token)
+          : criar(categoria.nomeCategoria, categoria.tipo, categoria.subCategorias.map((item) => item.nomeSubCategoria)),
+    });
   }
+
+  if (erroAoCarregar && !categorias) {
+    return (
+      <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+        <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+        <div className="min-w-0">
+          <p className="font-semibold">Não foi possível carregar as categorias</p>
+          <p>Elas estão guardadas. Confira a conexão e tente de novo.</p>
+          <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            Tentar de novo
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!categorias) {
+    return <Carregando />;
+  }
+
+  const procurado = semAcento(busca);
+  const encontradas = categorias.filter(
+    ({ nomeCategoria, subCategorias }) =>
+      semAcento(nomeCategoria).includes(procurado) || subCategorias.some((item) => semAcento(item.nomeSubCategoria).includes(procurado))
+  );
+  const lista = emOrdem(
+    encontradas.filter((item) => item.tipo === tipo),
+    (item) => item.nomeCategoria
+  );
+  const { nome: nomeDoTipo, singular } = tiposDeCategoria.find(({ valor }) => valor === tipo)!;
+  const desfazer = aviso?.desfazer;
 
   return (
-    <div className="min-w-0 flex-1 px-6 py-8 md:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <Card className="border-0 bg-transparent shadow-none">
-          <CardHeader className="px-0 pt-8">
-            <div className="flex flex-col gap-3 md:flex-row md:items-center">
-              <Button
-                variant={activeSection === "categorias" ? "default" : "outline"}
-                onClick={() => setActiveSection("categorias")}
-              >
-                Gerenciar Categorias
-              </Button>
-              <Button
-                variant={activeSection === "usuario" ? "default" : "outline"}
-                onClick={() => setActiveSection("usuario")}
-              >
-                Informações do Usuário
-              </Button>
-            </div>
-          </CardHeader>
-        </Card>
-
-        {errorMessage ? (
-          <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {errorMessage}
-          </div>
-        ) : null}
-
-        {successMessage ? (
-          <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-            {successMessage}
-          </div>
-        ) : null}
-
-        {activeSection === "categorias" ? (
-          <>
-            <Card className="border-0 bg-transparent shadow-none">
-              <CardHeader className="px-0 pt-0">
-                <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                  <div>
-                    <CardTitle className="text-3xl">Categorias e subcategorias</CardTitle>
-                    <CardDescription className="mt-2 max-w-2xl text-base">
-                      Organize os tipos de lançamento do usuário. As categorias criadas aqui
-                      alimentam o modal de novo lançamento e a base inicial do produto.
-                    </CardDescription>
-                  </div>
-                  <Button onClick={() => abrirNovaCategoria(Number(activeTab) as TipoCategoria)}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Nova categoria
-                  </Button>
-                </div>
-              </CardHeader>
-            </Card>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardDescription>Total de categorias</CardDescription>
-                  <CardTitle className="text-3xl">{categorias.length}</CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardDescription>Total de subcategorias</CardDescription>
-                  <CardTitle className="text-3xl">{totalSubCategorias}</CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardDescription>Categorias padrão</CardDescription>
-                  <CardTitle className="text-3xl">JSON + CRUD</CardTitle>
-                </CardHeader>
-              </Card>
-            </div>
-
-            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabValue)} className="space-y-4">
-              <TabsList>
-                {TAB_ITEMS.map((item) => (
-                  <TabsTrigger key={item.value} value={item.value}>
-                    {item.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-              {TAB_ITEMS.map((item) => {
-                const lista =
-                  item.tipo === 1
-                    ? categoriasPorTipo.receita
-                    : item.tipo === 0
-                      ? categoriasPorTipo.despesa
-                      : categoriasPorTipo.investimento;
-
-                return (
-                  <TabsContent key={item.value} value={item.value}>
-                    <Card>
-                      <CardHeader>
-                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                          <div>
-                            <CardTitle>{item.label}</CardTitle>
-                            <CardDescription>
-                              Gerencie as categorias de {item.singular} e as subcategorias associadas.
-                            </CardDescription>
-                          </div>
-                          <Button variant="outline" onClick={() => abrirNovaCategoria(item.tipo)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            Nova categoria
-                          </Button>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        {isLoading ? (
-                          <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                            Carregando categorias...
-                          </div>
-                        ) : lista.length === 0 ? (
-                          <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-                            <Layers3 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                            <p className="text-sm text-muted-foreground">
-                              Nenhuma categoria encontrada neste grupo ainda.
-                            </p>
-                          </div>
-                        ) : (
-                          <Accordion type="single" collapsible className="w-full">
-                            {lista.map((categoria) => (
-                              <AccordionItem key={categoria.id} value={categoria.id}>
-                                <AccordionTrigger className="hover:no-underline">
-                                  <div className="flex w-full items-center justify-between gap-4 pr-4 text-left">
-                                    <div>
-                                      <div className="font-medium">{categoria.nomeCategoria}</div>
-                                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                                        <Badge variant="secondary">{getTipoBadgeLabel(categoria.tipo)}</Badge>
-                                        <Badge variant="outline">
-                                          {categoria.subCategorias?.length ?? 0} subcategorias
-                                        </Badge>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </AccordionTrigger>
-                                <AccordionContent className="space-y-4">
-                                  <div className="flex flex-wrap gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => abrirEdicaoCategoria(categoria)}>
-                                      <Pencil className="mr-2 h-4 w-4" />
-                                      Editar categoria
-                                    </Button>
-                                    <Button variant="outline" size="sm" onClick={() => abrirNovaSubCategoria(categoria)}>
-                                      <Plus className="mr-2 h-4 w-4" />
-                                      Nova subcategoria
-                                    </Button>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="text-destructive hover:text-destructive"
-                                      onClick={() =>
-                                        setDeleteTarget({
-                                          kind: "categoria",
-                                          categoriaId: categoria.id,
-                                          nome: categoria.nomeCategoria,
-                                        })
-                                      }
-                                    >
-                                      <Trash2 className="mr-2 h-4 w-4" />
-                                      Excluir categoria
-                                    </Button>
-                                  </div>
-
-                                  {categoria.subCategorias?.length ? (
-                                    <div className="grid gap-3 md:grid-cols-2">
-                                      {categoria.subCategorias.map((subCategoria) => (
-                                        <div
-                                          key={subCategoria.id}
-                                          className="flex items-center justify-between rounded-lg border px-4 py-3"
-                                        >
-                                          <div>
-                                            <p className="font-medium">{subCategoria.nomeSubCategoria}</p>
-                                            <p className="text-sm text-muted-foreground">
-                                              Vinculada a {categoria.nomeCategoria}
-                                            </p>
-                                          </div>
-                                          <div className="flex gap-2">
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              onClick={() =>
-                                                abrirEdicaoSubCategoria(
-                                                  categoria,
-                                                  subCategoria.id,
-                                                  subCategoria.nomeSubCategoria
-                                                )
-                                              }
-                                            >
-                                              <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              className="text-destructive hover:text-destructive"
-                                              onClick={() =>
-                                                setDeleteTarget({
-                                                  kind: "subcategoria",
-                                                  categoriaId: categoria.id,
-                                                  subCategoriaId: subCategoria.id,
-                                                  nome: subCategoria.nomeSubCategoria,
-                                                })
-                                              }
-                                            >
-                                              <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <div className="rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground">
-                                      Nenhuma subcategoria cadastrada para esta categoria ainda.
-                                    </div>
-                                  )}
-                                </AccordionContent>
-                              </AccordionItem>
-                            ))}
-                          </Accordion>
-                        )}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-                );
-              })}
-            </Tabs>
-          </>
-        ) : (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="rounded-full border p-2">
-                  <UserRound className="h-5 w-5" />
-                </div>
-                <div>
-                  <CardTitle>Informações do Usuário</CardTitle>
-                  <CardDescription>
-                    Esta seção concentra os dados principais da conta e abre caminho para futuras configurações.
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-lg border px-4 py-4">
-                <p className="text-sm text-muted-foreground">Nome</p>
-                <p className="mt-1 text-base font-medium">{session?.usuario.nome ?? "Não informado"}</p>
-              </div>
-              <div className="rounded-lg border px-4 py-4">
-                <p className="text-sm text-muted-foreground">Email</p>
-                <p className="mt-1 text-base font-medium">{session?.usuario.email ?? "Não informado"}</p>
-              </div>
-              <div className="rounded-lg border px-4 py-4 md:col-span-2">
-                <p className="text-sm text-muted-foreground">Status</p>
-                <p className="mt-1 text-base font-medium">
-                  Esta área está preparada para futuras edições de perfil, segurança e preferências.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+    <div className="grid grid-cols-1 gap-4 md:gap-5">
+      <div className="flex flex-wrap items-center gap-3 md:gap-4">
+        <Segmentos
+          rotulo="Tipo de categoria"
+          valor={tipo}
+          aoEscolher={setTipo}
+          className="w-full lg:w-auto"
+          opcoes={tiposDeCategoria.map(({ valor, nome }) => ({
+            valor,
+            nome: (
+              <>
+                {nome} <span className="font-normal">{encontradas.filter((item) => item.tipo === valor).length}</span>
+              </>
+            ),
+          }))}
+        />
+        <div className="relative min-w-0 flex-[1_1_240px] lg:max-w-[340px]">
+          <Search className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            aria-label="Buscar categoria ou subcategoria"
+            placeholder="Buscar categoria"
+            className="h-11 bg-card pl-10 text-base"
+            value={busca}
+            onChange={(evento) => setBusca(evento.target.value)}
+          />
+        </div>
+        <Button className="h-11 w-full gap-2 font-semibold sm:w-auto lg:ml-auto" onClick={() => abrir({ modo: "categoria" })}>
+          <Plus className="h-5 w-5" aria-hidden />
+          Nova categoria
+        </Button>
       </div>
 
-      <Dialog open={categoriaDialogOpen} onOpenChange={setCategoriaDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {categoriaDialogMode === "create" ? "Nova categoria" : "Editar categoria"}
-            </DialogTitle>
-            <DialogDescription>
-              O ícone continua sendo definido automaticamente pelo tipo da categoria.
-            </DialogDescription>
-          </DialogHeader>
+      {erro ? (
+        <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+          <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+          <span className="min-w-0 break-words">{erro}</span>
+        </p>
+      ) : null}
 
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="categoria-nome">Nome</Label>
-              <Input
-                id="categoria-nome"
-                value={categoriaNome}
-                onChange={(event) => setCategoriaNome(event.target.value)}
-                placeholder="Ex: Alimentação, Salário, Reserva"
-              />
-            </div>
+      {lista.length > 0 ? (
+        <ul className="rounded-xl border bg-card">
+          {lista.map((categoria) => (
+            <LinhaCategoria
+              key={categoria.id}
+              categoria={categoria}
+              ocupado={ocupado}
+              aoEditar={() => abrir({ modo: "categoria", categoria })}
+              aoExcluir={() => excluir({ categoria })}
+              aoCriarSubCategoria={() => abrir({ modo: "subcategoria", categoria })}
+              aoEditarSubCategoria={(subCategoria) => abrir({ modo: "subcategoria", categoria, subCategoria })}
+            />
+          ))}
+        </ul>
+      ) : (
+        <section role="status" className="rounded-xl border bg-card p-5 md:p-6">
+          <h2 className="text-[19px] font-semibold leading-[26px]">
+            {procurado ? `Nada encontrado em ${nomeDoTipo}` : `Nenhuma categoria de ${singular}`}
+          </h2>
+          <p className="text-muted-foreground">
+            {!procurado
+              ? "Crie a primeira para organizar os seus lançamentos."
+              : encontradas.length > 0
+                ? "Há resultados em outro tipo. Veja os números acima."
+                : "Confira o nome e tente de novo."}
+          </p>
+        </section>
+      )}
 
-            <div className="space-y-2">
-              <Label htmlFor="categoria-tipo">Tipo</Label>
-              <select
-                id="categoria-tipo"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={String(categoriaTipo)}
-                onChange={(event) => setCategoriaTipo(Number(event.target.value) as TipoCategoria)}
-              >
-                {TAB_ITEMS.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <PainelCategoria
+        aberto={painel.aberto}
+        edicao={painel.edicao}
+        tipoInicial={tipo}
+        categorias={categorias}
+        aoFechar={fechar}
+        aoSalvarCategoria={salvarCategoria}
+        aoSalvarSubCategoria={salvarSubCategoria}
+        aoMover={mover}
+        aoExcluir={excluir}
+      />
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={desfazer ? () => executar(desfazer, "Não foi possível desfazer.", null) : undefined}
+        ocupado={ocupado}
+      />
+    </div>
+  );
+}
+
+function Carregando() {
+  return (
+    <div>
+      <p role="status" className="sr-only">
+        Carregando as categorias…
+      </p>
+      <div aria-hidden className="rounded-xl border bg-card">
+        {["w-3/5", "w-3/4", "w-2/5", "w-4/5", "w-1/2"].map((largura) => (
+          <div key={largura} className="grid gap-4 border-t px-4 py-5 first:border-t-0 md:grid-cols-[200px_minmax(0,1fr)] md:px-6">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className={`h-6 ${largura}`} />
           </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCategoriaDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={salvarCategoria} disabled={isSubmitting}>
-              {isSubmitting ? "Salvando..." : "Salvar categoria"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={subCategoriaDialogOpen} onOpenChange={setSubCategoriaDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {subCategoriaDialogMode === "create" ? "Nova subcategoria" : "Editar subcategoria"}
-            </DialogTitle>
-            <DialogDescription>
-              {subCategoriaPai
-                ? `Subcategoria vinculada a ${subCategoriaPai.nomeCategoria}.`
-                : "Selecione a categoria antes de continuar."}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Categoria</Label>
-              <Input value={subCategoriaPai?.nomeCategoria ?? ""} disabled />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="subcategoria-nome">Nome</Label>
-              <Input
-                id="subcategoria-nome"
-                value={subCategoriaNome}
-                onChange={(event) => setSubCategoriaNome(event.target.value)}
-                placeholder="Ex: Mercado, Farmácia, Combustível"
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setSubCategoriaDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={salvarSubCategoria} disabled={isSubmitting}>
-              {isSubmitting ? "Salvando..." : "Salvar subcategoria"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? `Tem certeza que deseja excluir ${deleteTarget.nome}? Essa ação não pode ser desfeita.`
-                : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmarExclusao} disabled={isSubmitting}>
-              {isSubmitting ? "Excluindo..." : "Excluir"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        ))}
+      </div>
     </div>
   );
 }

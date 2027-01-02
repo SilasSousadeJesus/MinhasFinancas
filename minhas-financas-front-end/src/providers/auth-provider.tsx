@@ -18,6 +18,8 @@ interface AuthContextValue {
   isLoading: boolean;
   loginWithCredentials: (payload: LoginPayload) => Promise<void>;
   registerUser: (payload: CadastroPayload) => Promise<void>;
+  /** Guarda o nome novo nesta sessão. O token só passa a ter esse nome no próximo login. */
+  atualizarNome: (nome: string) => void;
   logout: () => void;
 }
 
@@ -98,12 +100,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await cadastrar(payload);
   };
 
+  const atualizarNome = (nome: string) => {
+    if (session) {
+      persistSession({ ...session, usuario: { ...session.usuario, nome } });
+    }
+  };
+
   const value: AuthContextValue = {
     session,
     isAuthenticated: Boolean(session),
     isLoading,
     loginWithCredentials,
     registerUser,
+    atualizarNome,
     logout,
   };
 
