@@ -20,7 +20,9 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Essa entrega foi integrada à `develop`. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
-**Nova tela de Patrimônio.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. O dinheiro em conta passou a ser a soma dos saldos das contas, também no MF Score. A API devolve `leitura`, com evolução de até 12 meses, meta e valores parados. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-patrimonio/RECORD.md). Próxima etapa: redesenhar as demais telas, uma por vez.
+**Nova tela de Patrimônio.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. O dinheiro em conta passou a ser a soma dos saldos das contas, também no MF Score. A API devolve `leitura`, com evolução de até 12 meses, meta e valores parados. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-patrimonio/RECORD.md). 
+
+**Rodada atual de telas.** Por decisão do usuário em 02/01/2027, só entram no redesenho as telas que já funcionam. Metas, Orçamento e os quatro relatórios mostram apenas o título e ficam para depois. A lista, a ordem sugerida e o andamento estão na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21). Atualize-a ao concluir cada tela.
 
 ## Referência técnica detalhada
 

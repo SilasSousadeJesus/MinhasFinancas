@@ -7,7 +7,7 @@ A tela de Patrimônio usa a organização antiga e depende de snapshots manuais 
 ## Escopo
 
 - **Dentro** — leitura de patrimônio na camada `AnaliseFinanceira`; dinheiro em conta pela soma dos saldos; atualização de valores em lote; remoção com desfazer; tela nova; documentação.
-- **Fora** — valor investido das contas, status de depósitos e saques, redesenho de relatórios e remoção dos modais antigos.
+- **Fora** — valor investido das contas, status de depósitos e saques e redesenho de relatórios.
 
 ## Rastreabilidade
 

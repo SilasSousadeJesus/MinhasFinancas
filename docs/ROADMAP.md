@@ -483,7 +483,7 @@ Permitir testar cenários futuros antes da decisão, usando o Motor Financeiro j
 
 ### Identidade visual
 
-- redesenho do conteúdo das demais telas conforme o `docs/DESIGN_SYSTEM.md`, uma por vez
+- redesenho do conteúdo das demais telas conforme o `docs/DESIGN_SYSTEM.md`, uma por vez. Nesta rodada entram só as que já funcionam, conforme a [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21)
 
 ### Metas
 
