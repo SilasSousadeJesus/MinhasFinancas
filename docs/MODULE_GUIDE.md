@@ -241,9 +241,19 @@ Executar tarefas recorrentes de infraestrutura sem depender de um processo separ
 - exporta os resultados filtrados para Excel
 - gerencia parcelamentos em lote a partir de qualquer parcela vinculada ao grupo
 
+### Lista e filtros
+
+A tela abre no mês atual, do vencimento mais antigo para o mais recente. As setas trocam o mês e a busca procura pela descrição. O botão **Filtros** abre um painel com tipo, situação, categoria, conta ou cartão, períodos e ordenação. A lista muda a cada escolha.
+
+- Cada filtro em uso aparece como etiqueta acima da lista. Toque nela para tirar o filtro. **Limpar** tira todos e mantém o mês.
+- Para ver vários meses, preencha o período de vencimento no painel. Ele substitui o mês até que as setas sejam usadas.
+- Receitas, despesas e diferença somam tudo o que foi filtrado, inclusive as outras páginas. Cancelados não entram. Investimentos e transferências aparecem na lista, mas não nesses totais.
+- **Atrasado** mostra despesas pendentes com vencimento anterior a hoje. **Pendente** inclui as atrasadas. Aportes aparecem como “Aplicado” e não entram em nenhum dos dois.
+- O menu de cada lançamento reúne editar, gerenciar parcelas, desfazer e excluir. O menu ao lado de **Lançar por texto** reúne importar, baixar modelo, exportar e atualizar. A exportação usa os filtros em uso.
+
 ### Lançamento por texto
 
-Em **Lançamentos**, selecione **Descreva seu lançamento**, escreva uma receita, despesa ou compra no cartão e clique em **Interpretar**. Revise a descrição, as datas, o valor, o status e os vínculos no formulário. Preencha os campos pendentes e clique em **Confirmar lançamento**. Se houver mais de uma operação, envie cada uma em uma mensagem própria.
+Em **Lançamentos**, selecione **Lançar por texto**, escreva uma receita, despesa ou compra no cartão e clique em **Interpretar**. Revise a descrição, as datas, o valor, o status e os vínculos no formulário. Preencha os campos pendentes e clique em **Confirmar lançamento**. Se houver mais de uma operação, envie cada uma em uma mensagem própria.
 
 Para uma compra parcelada, informe o valor total ou deixe explícito o valor de cada parcela. A prévia mostra o cartão, o total, os valores das parcelas e o primeiro vencimento calculado pelo sistema. A alteração dos dados recalcula a prévia. Categorias preenchidas pela interpretação aparecem como sugestões. O botão **Novo lançamento** continua disponível para cadastro manual.
 

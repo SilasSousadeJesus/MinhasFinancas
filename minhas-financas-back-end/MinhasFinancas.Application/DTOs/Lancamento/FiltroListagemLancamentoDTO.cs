@@ -8,6 +8,7 @@ namespace MinhasFinancas.Application.DTOs.Lancamento
         public Guid? ContaId { get; set; }
         public Guid? CartaoId { get; set; }
         public int? StatusLancamento { get; set; }
+        public bool Atrasados { get; set; }
         public DateTime? DataInicialLancamento { get; set; }
         public DateTime? DataFinalLancamento { get; set; }
         public DateTime? DataInicialVencimento { get; set; }

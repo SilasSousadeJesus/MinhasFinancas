@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Clock3, TriangleAlert } from "lucide-react";
 
+import { EtiquetaSituacao } from "@/components/lancamentos/EtiquetaSituacao";
 import { AlvoEfetivacao } from "@/components/lancamentos/useEfetivacao";
 import { Button } from "@/components/ui/button";
 import { formatarDiaEMes, formatarReais } from "@/lib/formatos";
@@ -17,9 +17,6 @@ interface ContasAPagarProps {
   aoPagar: (alvo: AlvoEfetivacao) => void;
   aoDesfazer: (alvo: AlvoEfetivacao) => void;
 }
-
-const estiloEtiqueta =
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[13px] font-semibold leading-[18px]";
 
 export function ContasAPagar({ contas, pagas, emAndamento, erro, aoPagar, aoDesfazer }: ContasAPagarProps) {
   const idsPagos = new Set(pagas.flatMap((conta) => conta.lancamentoIds));
@@ -64,7 +61,13 @@ export function ContasAPagar({ contas, pagas, emAndamento, erro, aoPagar, aoDesf
                 </div>
                 <p className="text-right font-semibold tabular-nums">{formatarReais(-conta.valor)}</p>
                 <div>
-                  <EtiquetaSituacao paga={paga} atrasada={conta.atrasada} />
+                  {paga ? (
+                    <EtiquetaSituacao situacao="concluido">Pago</EtiquetaSituacao>
+                  ) : conta.atrasada ? (
+                    <EtiquetaSituacao situacao="atrasado">Atrasado</EtiquetaSituacao>
+                  ) : (
+                    <EtiquetaSituacao situacao="pendente">Pendente</EtiquetaSituacao>
+                  )}
                 </div>
                 <Button
                   variant={paga ? "ghost" : "outline"}
@@ -81,28 +84,5 @@ export function ContasAPagar({ contas, pagas, emAndamento, erro, aoPagar, aoDesf
         </ul>
       )}
     </section>
-  );
-}
-
-function EtiquetaSituacao({ paga, atrasada }: { paga: boolean; atrasada: boolean }) {
-  if (paga) {
-    return (
-      <span className={cn(estiloEtiqueta, "bg-marca-suave")}>
-        <Check className="h-3.5 w-3.5" aria-hidden />
-        Pago
-      </span>
-    );
-  }
-
-  return atrasada ? (
-    <span className={cn(estiloEtiqueta, "bg-saida-suave")}>
-      <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
-      Atrasado
-    </span>
-  ) : (
-    <span className={cn(estiloEtiqueta, "shadow-[inset_0_0_0_1.5px_hsl(var(--linha-forte))]")}>
-      <Clock3 className="h-3.5 w-3.5" aria-hidden />
-      Pendente
-    </span>
   );
 }
