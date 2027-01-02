@@ -60,13 +60,14 @@ Use uma label de urgência, uma ou mais de tipo e uma ou mais de área.
 
 | Grupo | Label | Quando usar |
 | --- | --- | --- |
-| Urgência | `urgência: alta` | Resolver antes de abrir o sistema para outras pessoas, ou risco para dados, dinheiro ou acesso. |
+| Urgência | `urgência: máxima` | Toda falha de segurança. É a primeira da fila quando as issues forem resolvidas. |
+| Urgência | `urgência: alta` | Risco para dados ou dinheiro sem ser falha de segurança. |
 | Urgência | `urgência: média` | Resolver nas próximas entregas. |
 | Urgência | `urgência: baixa` | Resolver quando houver espaço. |
 | Tipo | `bug` | Algo funciona errado. |
 | Tipo | `enhancement` | Melhoria ou funcionalidade nova. |
 | Tipo | `documentation` | Documentação ausente, errada ou desatualizada. |
-| Tipo | `tipo: segurança` | Proteção de acesso e de dados. |
+| Tipo | `segurança` | Falha de segurança ou proteção de acesso e de dados. Sempre com `urgência: máxima`. |
 | Tipo | `tipo: teste` | Testes automatizados. |
 | Tipo | `tipo: design` | Telas e adoção do design system. |
 | Área | `área: back` | API, banco ou cálculos. |
@@ -74,6 +75,13 @@ Use uma label de urgência, uma ou mais de tipo e uma ou mais de área.
 | Área | `área: docs` | Documentação. |
 
 Se nenhuma label servir, proponha a nova junto com a issue.
+
+## Quando resolver
+
+Por decisão do usuário em 02/01/2027, a prioridade é construir e integrar as telas. Issues abertas ficam na fila.
+
+- Resolva uma issue durante uma tela somente quando ela for imprescindível para construir ou integrar essa tela. Explique o motivo no plano.
+- Quando o usuário pedir para resolver issues, comece pelas que têm a label `segurança`.
 
 ## Criação
 
