@@ -12,7 +12,9 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Lançamentos por texto.** A tela de Lançamentos interpreta uma operação com saída estruturada, oferece revisão no formulário e confirma pelo cadastro existente. Para retomar a entrega, consulte o [guia de módulos](docs/MODULE_GUIDE.md) e o [fluxo da IA](docs/AI_DESIGN.md). A implementação foi concluída e o usuário confirmou o funcionamento em teste manual. Os 28 testes da funcionalidade passaram com IA simulada e SQLite isolado. Os builds do backend e do frontend passaram. A suíte completa teve uma falha no benchmark do MF Score, reproduzida também na versão anterior às alterações. A conferência com o provedor real e MySQL fica para homologação.
 
-**Novo Dashboard e design system.** A branch `claude/project-thread-ta7yfl` contém o novo Dashboard, a regra de saldo ao pagar e receber e a nova identidade visual. Ao iniciar a API nela, a migration `saldo_aplicado_lancamento` é aplicada ao banco configurado. Faça backup antes. O usuário testou e aprovou a entrega em 01/01/2027. Consulte o [registro](.sdd/features/2027-01-01-novo-dashboard/RECORD.md) e o [design system](docs/DESIGN_SYSTEM.md). Próxima etapa: redesenhar as demais telas, uma por vez.
+**Novo Dashboard e design system.** A branch `claude/project-thread-ta7yfl` contém o novo Dashboard, a regra de saldo ao pagar e receber e a nova identidade visual. Ao iniciar a API nela, a migration `saldo_aplicado_lancamento` é aplicada ao banco configurado. Faça backup antes. O usuário testou e aprovou a entrega em 01/01/2027. Consulte o [registro](.sdd/features/2027-01-01-novo-dashboard/RECORD.md) e o [design system](docs/DESIGN_SYSTEM.md). Essa entrega foi integrada à `develop`.
+
+**Nova tela de Lançamentos.** Implementada na branch `claude/project-thread-ta7yfl`, recriada a partir da `develop`, com filtros em painel, totais do filtro e filtro de atrasados. Não há migration. Falta o teste do usuário com a API e o banco. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-lancamentos/RECORD.md). Próxima etapa: redesenhar as demais telas, uma por vez.
 
 ## Referência técnica detalhada
 

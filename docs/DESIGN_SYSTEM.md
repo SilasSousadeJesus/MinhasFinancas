@@ -89,8 +89,21 @@ Valores usam `tabular-nums`. Em tabelas, alinhe à direita.
 | Hachura | classe `hachura` | Tudo o que é previsto. Herda a cor do texto. |
 | Saldo por dia | [PainelSaldo](../minhas-financas-front-end/src/components/dashboard/PainelSaldo.tsx) | Evolução diária com fato, hoje e previsão. |
 | Pagar e receber | [useEfetivacao](../minhas-financas-front-end/src/components/lancamentos/useEfetivacao.tsx) | Qualquer botão que marque lançamento como pago ou recebido. Pergunta a conta quando falta. |
+| Situação do lançamento | [EtiquetaSituacao](../minhas-financas-front-end/src/components/lancamentos/EtiquetaSituacao.tsx) | Concluído, pendente, atrasado ou cancelado. Sempre com ícone e texto. |
+| Painel de filtros | [PainelFiltros](../minhas-financas-front-end/src/components/lancamentos/PainelFiltros.tsx) | Referência para telas com muitos filtros. |
 | Valores e datas | [formatos.ts](../minhas-financas-front-end/src/lib/formatos.ts) | Reais, sinal e dia do mês. |
 | Botões, campos, diálogos e tabelas | [components/ui](../minhas-financas-front-end/src/components/ui/) | Já seguem as cores e os raios. |
+
+## Telas de lista
+
+A tela de [Lançamentos](../minhas-financas-front-end/src/components/lancamentos/LancamentosManager.tsx) é a referência.
+
+- A lista vem primeiro. Acima dela ficam só o período, a busca e o botão Filtros, em uma linha no computador.
+- Os demais filtros ficam em um painel à direita, que ocupa a tela toda no celular. Eles valem na hora.
+- Cada filtro em uso vira uma etiqueta removível. O botão mostra a quantidade.
+- Deixe visível só a ação principal da linha. As outras ficam no menu de três pontos.
+- Use tabela a partir de 1280 px e lista abaixo disso.
+- Ao recarregar, mantenha os itens esmaecidos. O esqueleto é só para a primeira carga.
 
 ## Texto da interface
 
@@ -113,4 +126,4 @@ Complementa as regras de idioma do [PROJECT_RULES](../PROJECT_RULES.md).
 
 ## Situação da adoção
 
-O Dashboard e o menu seguem o design system por inteiro. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
+O Dashboard, a tela de Lançamentos e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.

@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 01/01/2027
 
+- Nova tela de Lançamentos. O mês, a busca e o botão Filtros ficam em uma linha, e a lista aparece logo abaixo. Os totais passaram a somar tudo o que foi filtrado, e há filtro de contas atrasadas. A lista abre por vencimento crescente, com 20 itens, e Limpar mantém o mês. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-01-nova-tela-lancamentos/RECORD.md).
+
 - Novo Dashboard com saldo previsto para o fim do mês, saldo de cada dia, contas atrasadas e dos próximos 7 dias e MF Score. O cálculo fica na camada `AnaliseFinanceira`. Saíram da tela o filtro de período, o cartão Resultado e o gráfico mensal de receitas e despesas.
 
 - Marcar um lançamento como pago ou recebido passou a atualizar o saldo da conta, com opção de desfazer. Pagamentos anteriores não são recalculados. A mudança inclui a migration `saldo_aplicado_lancamento`, com duas colunas opcionais, aplicada quando a API é iniciada.
