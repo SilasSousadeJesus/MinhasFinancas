@@ -445,14 +445,13 @@ Serve para testar cenÃ¡rios hipotÃ©ticos sem alterar os dados reais do usuÃ
 Ã‰ a rÃ©gua pessoal de avaliaÃ§Ã£o da saÃºde financeira do usuÃ¡rio. Esse mÃ³dulo nÃ£o registra movimentaÃ§Ãµes; ele define os parÃ¢metros que dizem o que Ã© saudÃ¡vel, aceitÃ¡vel ou desejado para aquela pessoa.
 
 ### O que o usuÃ¡rio faz aqui
-- define percentual desejado de economia mensal
-- define percentual desejado de reserva de emergÃªncia
-- define quantidade ideal de meses de reserva
-- define limite de comprometimento da renda
-- define limite de endividamento
-- define investimento mÃ­nimo desejado
-- define patrimÃ´nio lÃ­quido alvo
-- registra observaÃ§Ãµes e contexto
+- vê cada meta e limite comparado com a situação de hoje
+- define metas: quanto guardar por mês, meses de reserva de emergência e patrimônio líquido
+- define limites: gastos do mês e dívidas
+- vê como fica antes de salvar e pode desfazer
+- consulta o que mudou no perfil e registra uma anotação
+
+O investimento mínimo continua guardado, mas não aparece na tela porque nenhum cálculo o usa.
 
 ### Dados gerados ou mantidos
 - perfil financeiro do usuÃ¡rio

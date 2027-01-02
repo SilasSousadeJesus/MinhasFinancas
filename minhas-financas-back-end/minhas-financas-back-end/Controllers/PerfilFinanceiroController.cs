@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MinhasFinancas.Application.DTOs.PerfilFinanceiro;
 using MinhasFinancas.Application.Interfaces;
+using System.Security.Claims;
 
 namespace MinhasFinancas.API.Controllers
 {
@@ -34,6 +35,17 @@ namespace MinhasFinancas.API.Controllers
             }
 
             return Ok(dados);
+        }
+
+        [Authorize]
+        [HttpPost("Simular")]
+        public async Task<IActionResult> Simular([FromBody] SalvarPerfilFinanceiroDTO configuracaoDTO)
+        {
+            var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            if (usuarioId is null) return Unauthorized();
+
+            var retorno = await _appService.SimularConfiguracaoAsync(usuarioId, configuracaoDTO);
+            return StatusCode((int)retorno.HttpStatusCode, retorno);
         }
 
         [Authorize]

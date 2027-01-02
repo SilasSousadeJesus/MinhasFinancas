@@ -1,5 +1,6 @@
 import { apiRequest } from "./http";
 import {
+  LeituraPerfil,
   SalvarPerfilFinanceiroPayload,
   VisaoGeralPerfilFinanceiro,
 } from "@/types/perfil-financeiro";
@@ -12,6 +13,15 @@ export function buscarPerfilFinanceiro(usuarioId: string, token: string) {
       token,
     }
   );
+}
+
+/** Mostra como as metas e os limites ficariam, sem gravar. */
+export function simularPerfilFinanceiro(payload: SalvarPerfilFinanceiroPayload, token: string) {
+  return apiRequest<LeituraPerfil>("/PerfilFinanceiro/Simular", {
+    method: "POST",
+    token,
+    body: JSON.stringify(payload),
+  });
 }
 
 export function salvarPerfilFinanceiro(

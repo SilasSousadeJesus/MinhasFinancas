@@ -7,6 +7,8 @@ namespace MinhasFinancas.Application.Services
 {
     public class PerfilFinanceiroInicialService : IPerfilFinanceiroInicialService
     {
+        internal const string ObservacaoPadrao = "Perfil financeiro inicial criado automaticamente pelo sistema.";
+
         private const decimal PercentualEconomiaMensalDesejadoPadrao = 20m;
         private const decimal PercentualReservaEmergenciaDesejadoPadrao = 100m;
         private const int MesesReservaEmergenciaDesejadosPadrao = 6;
@@ -87,7 +89,7 @@ namespace MinhasFinancas.Application.Services
                 PercentualMaximoEndividamento = PercentualMaximoEndividamentoPadrao,
                 PercentualMinimoInvestimento = PercentualMinimoInvestimentoPadrao,
                 PatrimonioLiquidoAlvo = PatrimonioLiquidoAlvoPadrao,
-                Observacao = "Perfil financeiro inicial criado automaticamente pelo sistema.",
+                Observacao = ObservacaoPadrao,
                 DataCriacao = dataReferencia,
                 OrigemPerfilFinanceiro = EnumOrigemPerfilFinanceiro.PerfilInicialSistema
             };
