@@ -9,6 +9,7 @@ O fluxo SDD mantém a intenção da demanda, a aprovação e as evidências de e
 | Intenção de produto | [PROJECT-BRIEF.md](../.sdd/PROJECT-BRIEF.md) registra o propósito, os limites e as perguntas em aberto. |
 | Mapa e bootstrap | [MAP.md](../.sdd/MAP.md) reúne evidências, módulos, fluxos, comandos e fontes. O [prompt de bootstrap](../.sdd/commands/bootstrap-project-context.md) permite atualizar o levantamento. |
 | Guias por assunto | [knowledge/](../.sdd/knowledge/README.md) direciona a leitura para decisões recorrentes de backend, frontend, IA e Motor Financeiro. |
+| Descobertas viram issues | O [comando de registro de issue](../.sdd/commands/registrar-issue.md) define aviso, aprovação, modelo e labels. O contrato torna a regra automática em toda tarefa. |
 | Plano e registro | [PLAN.md](../.sdd/features/template/PLAN.md) e [RECORD.md](../.sdd/features/template/RECORD.md) acompanham as demandas relevantes. |
 | Preferências e versionamento | [local/README.md](../.sdd/local/README.md) orienta o uso e o [.gitignore](../.gitignore) preserva a privacidade dos arquivos locais. |
 | Relatório em Markdown e PDF | Este guia registra a adaptação e aponta para a [demanda de implantação](../.sdd/features/2026-12-31-implantacao-sdd/RECORD.md). |

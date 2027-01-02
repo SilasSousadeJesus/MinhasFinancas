@@ -45,3 +45,9 @@ Use os comandos do [mapa](MAP.md) e do guia do módulo. Valide proporcionalmente
 - **PENDENTE** — informação que depende do usuário ou de outra fonte ainda indisponível.
 
 Distinga comportamento oficial, evidência histórica e propostas experimentais.
+
+## 8. Descobertas viram issues
+
+Esta regra vale em toda tarefa, sem precisar ser lembrada. Ao encontrar algo fora do escopo aprovado que precise ser corrigido ou criado, como defeito, falha de segurança, teste quebrado, melhoria ou ideia de funcionalidade, avise o usuário e proponha uma issue no GitHub. Não corrija em silêncio nem deixe a descoberta apenas citada em um documento.
+
+Crie a issue somente depois da aprovação explícita do usuário. Siga o [comando de registro de issue](commands/registrar-issue.md) para conferir repetição, montar o texto e escolher as labels. Ao encerrar a tarefa, informe as descobertas ainda não propostas.
