@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using MinhasFinancas.Application.DTOs.Cartao;
 using MinhasFinancas.Application.Interfaces;
+using MinhasFinancas.CrossCutting.Util.Enum;
 using MinhasFinancas.Domain.Entities;
 using MinhasFinancas.Infra.Data.Interfaces;
 using System.Net;
@@ -12,11 +13,13 @@ namespace MinhasFinancas.Application.Services
 
         private readonly IMapper _mapper;
         private readonly ICartaoRepository _cartaoRepository;
+        private readonly IContaRepository _contaRepository;
         private readonly IUsuarioAppService _usuarioAppService;
-        public CartaoAppService(IMapper mapper, ICartaoRepository cartaoRepository, IUsuarioAppService usuarioAppService)
+        public CartaoAppService(IMapper mapper, ICartaoRepository cartaoRepository, IContaRepository contaRepository, IUsuarioAppService usuarioAppService)
         {
             _mapper = mapper;
             _cartaoRepository = cartaoRepository;
+            _contaRepository = contaRepository;
             _usuarioAppService = usuarioAppService;
         }
         public async Task<RetornoGenerico> BuscarTodosOsElementosAsync(string Id)
@@ -117,6 +120,10 @@ namespace MinhasFinancas.Application.Services
 
                 var cartao = _mapper.Map<Cartao>(elementoDTO);
 
+                var problema = await ValidarAsync(cartao);
+                if (problema is not null)
+                    return problema;
+
                 await _cartaoRepository.CadastrarElementoAsync(cartao);
 
                 retorno.Sucesso = true;
@@ -155,6 +162,10 @@ namespace MinhasFinancas.Application.Services
 
                     return retorno;
                 }
+
+                var usos = await _cartaoRepository.ContarLancamentosAsync(idPatrono, idElemento);
+                if (usos > 0)
+                    return ExclusaoImpedida.Criar(usos, "este cartão");
 
                 await _cartaoRepository.DeletarElementoAsync(buscaPorCartao.Dados);
 
@@ -199,6 +210,10 @@ namespace MinhasFinancas.Application.Services
                 cartao.Id = elementoId;
                 cartao.UsuarioId = idPatrono;
 
+                var problema = await ValidarAsync(cartao);
+                if (problema is not null)
+                    return problema;
+
                 await _cartaoRepository.EditarElementoAsync(cartao);
 
                 retorno.Sucesso = true;
@@ -218,5 +233,22 @@ namespace MinhasFinancas.Application.Services
                 return retorno;
             }
         }
+
+        private async Task<RetornoGenerico?> ValidarAsync(Cartao cartao)
+        {
+            static bool DiaValido(string dia) => int.TryParse(dia, out var numero) && numero is >= 1 and <= 31;
+
+            if (cartao.Tipo == EnumTipoCartao.Credito && !(DiaValido(cartao.DiaFechamento) && DiaValido(cartao.DiaVencimento)))
+                return DadosInvalidos("Informe os dias de fechamento e de vencimento, de 1 a 31.");
+
+            if (cartao.ContaPagamentoId is { } contaId
+                && await _contaRepository.BuscarUmElementoAsync(cartao.UsuarioId!, contaId) is null)
+                return DadosInvalidos("A conta que paga o cartão não foi encontrada.");
+
+            return null;
+        }
+
+        private static RetornoGenerico DadosInvalidos(string mensagem) =>
+            new(false, mensagem, mensagem, HttpStatusCode.BadRequest);
     }
 }

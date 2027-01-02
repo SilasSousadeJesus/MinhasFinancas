@@ -57,6 +57,13 @@ namespace MinhasFinancas.Infra
                 .OnDelete(DeleteBehavior.NoAction);
 
 
+            // Sem a conta, o cartão continua existindo e volta a não ter conta de pagamento.
+            modelBuilder.Entity<Cartao>()
+                .HasOne<Conta>()
+                .WithMany()
+                .HasForeignKey(c => c.ContaPagamentoId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // deletes em cascata
 
             modelBuilder.Entity<SubCategoria>()

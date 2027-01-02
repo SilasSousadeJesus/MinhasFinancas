@@ -19,6 +19,9 @@ namespace MinhasFinancas.Domain.Entities
         public string DiaFechamento { get; set; } = string.Empty;
         public string DiaVencimento { get; set; } = string.Empty;
         public string ContaPadraoPagamento { get; set; } = string.Empty;
+
+        /// <summary>Conta que costuma pagar o cartão. É opcional e substitui o texto de <see cref="ContaPadraoPagamento"/>.</summary>
+        public Guid? ContaPagamentoId { get; set; }
         public string Descricao { get; set; } = string.Empty;
         public string Instituicao { get; set; } = string.Empty;
         public EnumTipoCartao Tipo { get; set; }

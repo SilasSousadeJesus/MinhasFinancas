@@ -22,11 +22,10 @@ namespace MinhasFinancas.Application.DTOs.Cartao
         [Required(ErrorMessage = "0 Campo {0} é Obrigatorio")]
         public string Ultimos4Digitos { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "0 Campo {0} é Obrigatorio")]
+        // Exigidos só no crédito, pelo CartaoAppService.
         public string DiaFechamento { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "0 Campo {0} é Obrigatorio")]
         public string DiaVencimento { get; set; } = string.Empty;
+        public Guid? ContaPagamentoId { get; set; }
         public string ContaPadraoPagamento { get; set; } = string.Empty;
         public string Descricao { get; set; } = string.Empty;
 

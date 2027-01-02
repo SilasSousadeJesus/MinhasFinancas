@@ -371,6 +371,9 @@ namespace MinhasFinancas.Infra.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<Guid?>("ContaPagamentoId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("Descricao")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -405,6 +408,8 @@ namespace MinhasFinancas.Infra.Migrations
                         .HasColumnType("varchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ContaPagamentoId");
 
                     b.HasIndex("UsuarioId");
 
@@ -1470,6 +1475,11 @@ namespace MinhasFinancas.Infra.Migrations
 
             modelBuilder.Entity("MinhasFinancas.Domain.Entities.Cartao", b =>
                 {
+                    b.HasOne("MinhasFinancas.Domain.Entities.Conta", null)
+                        .WithMany()
+                        .HasForeignKey("ContaPagamentoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MinhasFinancas.Domain.Entities.Usuario", "Usuario")
                         .WithMany("Cartoes")
                         .HasForeignKey("UsuarioId");

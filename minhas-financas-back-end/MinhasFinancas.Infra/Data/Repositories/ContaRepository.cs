@@ -29,6 +29,9 @@ namespace MinhasFinancas.Infra.Data.Repositories
                 .FirstOrDefaultAsync();
         }
 
+        public Task<int> ContarLancamentosAsync(string usuarioId, Guid contaId) =>
+            _context.Set<Lancamento>().CountAsync(x => x.UsuarioId == usuarioId && x.ContaId == contaId);
+
         public async Task CadastrarElementoAsync(Conta elemento)
         {
             await _context.Set<Conta>().AddAsync(elemento);

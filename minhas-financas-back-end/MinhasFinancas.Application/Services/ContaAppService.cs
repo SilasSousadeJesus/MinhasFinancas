@@ -160,6 +160,10 @@ namespace MinhasFinancas.Application.Services
                     return retorno;
                 }
 
+                var usos = await _bancoRepository.ContarLancamentosAsync(usuarioId, contaId);
+                if (usos > 0)
+                    return ExclusaoImpedida.Criar(usos, "esta conta");
+
                 await _bancoRepository.DeletarElementoAsync(buscaPorBanco.Dados);
 
                 retorno.Sucesso = true;
