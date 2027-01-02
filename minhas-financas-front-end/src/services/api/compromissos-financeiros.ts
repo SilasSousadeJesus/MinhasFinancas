@@ -76,10 +76,12 @@ export function editarCompromissoFinanceiro(
 export function concluirCompromissoFinanceiro(
   usuarioId: string,
   compromissoId: string,
-  token: string
+  token: string,
+  /** Só para desfazer uma retomada, com a data original. */
+  data?: string
 ) {
   return apiRequest<CompromissoFinanceiroItem>(
-    `/CompromissosFinanceiros/Concluir/${usuarioId}/${compromissoId}`,
+    `/CompromissosFinanceiros/Concluir/${usuarioId}/${compromissoId}${data ? `?data=${encodeURIComponent(data)}` : ""}`,
     {
       method: "PUT",
       token,
@@ -90,15 +92,31 @@ export function concluirCompromissoFinanceiro(
 export function cancelarCompromissoFinanceiro(
   usuarioId: string,
   compromissoId: string,
-  token: string
+  token: string,
+  /** Só para desfazer uma retomada, com a data original. */
+  data?: string
 ) {
   return apiRequest<CompromissoFinanceiroItem>(
-    `/CompromissosFinanceiros/Cancelar/${usuarioId}/${compromissoId}`,
+    `/CompromissosFinanceiros/Cancelar/${usuarioId}/${compromissoId}${data ? `?data=${encodeURIComponent(data)}` : ""}`,
     {
       method: "PUT",
       token,
     }
   );
+}
+
+export function retomarCompromissoFinanceiro(compromissoId: string, token: string) {
+  return apiRequest<CompromissoFinanceiroItem>(`/CompromissosFinanceiros/Retomar/${compromissoId}`, {
+    method: "PUT",
+    token,
+  });
+}
+
+export function restaurarCompromissoFinanceiro(compromissoId: string, token: string) {
+  return apiRequest<CompromissoFinanceiroItem>(`/CompromissosFinanceiros/Restaurar/${compromissoId}`, {
+    method: "PUT",
+    token,
+  });
 }
 
 export function excluirCompromissoFinanceiro(

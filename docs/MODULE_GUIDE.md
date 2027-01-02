@@ -171,7 +171,9 @@ Registrar intenções e decisões financeiras que o usuário deseja acompanhar a
 - edita compromissos já registrados
 - conclui compromissos em andamento
 - cancela compromissos quando a intenção deixa de fazer sentido
+- retoma compromissos concluídos ou cancelados
 - exclui compromissos logicamente
+- desfaz a última ação, sem perder a data em que o compromisso foi encerrado
 - transforma sugestões da IA em compromissos reais
 
 ### Dados gerados ou mantidos
