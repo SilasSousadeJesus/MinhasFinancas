@@ -38,6 +38,7 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md).
 | A API devolve o erro interno completo em `MensagemSistema`, em 16 pontos de 11 serviços. | Proposta, aguarda aprovação | — |
 | Metas e Orçamento estão no menu, mas as telas só têm o título. | Proposta, aguarda aprovação | — |
 | O limite de renda do perfil não muda a classificação de `ComprometimentoRenda`, que usa faixas fixas de 55%, 75% e 95%. O documento de calibração descreve a regra pelo limite. | Proposta, aguarda aprovação | — |
+| O GitHub aponta 96 vulnerabilidades em dependências da branch padrão, 6 críticas, em `next`, `next-auth` e `cross-spawn`. | Proposta, aguarda aprovação | — |
 
 ## Lacunas ou próximos passos confirmados
 
