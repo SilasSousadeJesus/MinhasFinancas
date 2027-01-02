@@ -20,21 +20,23 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Essa entrega foi integrada à `develop`. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
-**Próximo passo.** Implementar a tela do Assistente financeiro pela versão A do [protótipo](https://claude.ai/artifact/FrdpvC23ECZhyyh5e6RTpw), escolhida em 02/01/2027. Nada foi implementado ainda, e a API não precisa mudar. O trabalho está em pausa até o usuário avisar. A ordem das telas está na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21).
+**Próximo passo.** Prototipar o Plano estratégico (`/plano-estrategico-financeiro`), com mais de uma versão para o usuário escolher. A ordem das telas está na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21).
 
-**Nova tela de Configurações.** Já está na `develop`, pelo [PR 37](https://github.com/SilasSousadeJesus/MinhasFinancas/pull/37). Excluir uma categoria com lançamentos agora pede um destino e move tudo antes. As categorias iniciais ganharam acentos, só para contas novas. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
+**Nova tela do Assistente financeiro.** Implementada na branch `claude/project-thread-ta7yfl`. A pergunta vem primeiro, e a resposta mostra a conclusão, o plano de ação e o compromisso sugerido antes do texto completo. A API não mudou e não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-assistente-financeiro/RECORD.md).
 
-**Novas telas de Login e Cadastro.** Implementadas na branch `claude/project-thread-ta7yfl`. A API bloqueia a conta por 5 minutos depois de 5 senhas erradas seguidas e responde 429. Contas antigas ganham o bloqueio na primeira tentativa de login. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-novas-telas-login-cadastro/RECORD.md).
+**Nova tela de Configurações.** Já está na `develop`, pelo [PR 37](https://github.com/SilasSousadeJesus/MinhasFinancas/pull/37). Excluir uma categoria com lançamentos agora pede um destino e move tudo antes. As categorias iniciais ganharam acentos, só para contas novas. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
 
-**Nova tela de Projeções.** Implementada na branch `claude/project-thread-ta7yfl`. Lista e detalhe mostram primeiro em que mês o objetivo é alcançado. A API aceita `despesaMensalFixa` e informa os meses sem despesas lançadas, que contam como zero. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-projecoes/RECORD.md).
+**Novas telas de Login e Cadastro.** Implementadas na branch `claude/project-thread-ta7yfl`. A API bloqueia a conta por 5 minutos depois de 5 senhas erradas seguidas e responde 429. Contas antigas ganham o bloqueio na primeira tentativa de login. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-novas-telas-login-cadastro/RECORD.md).
 
-**Nova tela de Compromissos financeiros.** Implementada na branch `claude/project-thread-ta7yfl`. Mostra primeiro o que está em andamento e permite retomar um compromisso encerrado e desfazer a última ação, com as rotas `Retomar` e `Restaurar`, que usam o usuário do token. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-compromissos-financeiros/RECORD.md).
+**Nova tela de Projeções.** Implementada na branch `claude/project-thread-ta7yfl`. Lista e detalhe mostram primeiro em que mês o objetivo é alcançado. A API aceita `despesaMensalFixa` e informa os meses sem despesas lançadas, que contam como zero. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-projecoes/RECORD.md).
 
-**Nova tela de Fluxo de caixa.** Implementada na branch `claude/project-thread-ta7yfl`. `GET /api/FluxoCaixa` devolve 12 meses com a sobra, as categorias e a situação de cada lançamento, calculados em `ConstrutorLeituraFluxoCaixa`. A exportação para Excel não mudou. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-fluxo-de-caixa/RECORD.md).
+**Nova tela de Compromissos financeiros.** Implementada na branch `claude/project-thread-ta7yfl`. Mostra primeiro o que está em andamento e permite retomar um compromisso encerrado e desfazer a última ação, com as rotas `Retomar` e `Restaurar`, que usam o usuário do token. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-compromissos-financeiros/RECORD.md).
 
-**Nova tela de Perfil financeiro.** Implementada na branch `claude/project-thread-ta7yfl`. A API devolve `leitura`, que compara cada meta e limite com hoje, e `mudancas`, com o que mudou entre versões. `POST /api/PerfilFinanceiro/Simular` calcula a prévia sem gravar. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-perfil-financeiro/RECORD.md).
+**Nova tela de Fluxo de caixa.** Implementada na branch `claude/project-thread-ta7yfl`. `GET /api/FluxoCaixa` devolve 12 meses com a sobra, as categorias e a situação de cada lançamento, calculados em `ConstrutorLeituraFluxoCaixa`. A exportação para Excel não mudou. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-fluxo-de-caixa/RECORD.md).
 
-**Nova tela de Patrimônio.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. O dinheiro em conta passou a ser a soma dos saldos das contas, também no MF Score. A API devolve `leitura`, com evolução de até 12 meses, meta e valores parados. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-patrimonio/RECORD.md). 
+**Nova tela de Perfil financeiro.** Implementada na branch `claude/project-thread-ta7yfl`. A API devolve `leitura`, que compara cada meta e limite com hoje, e `mudancas`, com o que mudou entre versões. `POST /api/PerfilFinanceiro/Simular` calcula a prévia sem gravar. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-perfil-financeiro/RECORD.md).
+
+**Nova tela de Patrimônio.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. O dinheiro em conta passou a ser a soma dos saldos das contas, também no MF Score. A API devolve `leitura`, com evolução de até 12 meses, meta e valores parados. Não há migration. O usuário testou a tela na `develop` em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-patrimonio/RECORD.md). 
 
 **Rodada atual de telas.** Por decisão do usuário em 02/01/2027, só entram no redesenho as telas que já funcionam. Metas, Orçamento e os quatro relatórios mostram apenas o título e ficam para depois. A lista, a ordem sugerida e o andamento estão na [issue 21](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/21). Atualize-a ao concluir cada tela.
 
@@ -463,50 +465,19 @@ ObservaÃ§Ã£o importante:
 
 ### Assistente Financeiro
 
-- tela dedicada no frontend em `src/app/(authenticated)/assistente-financeiro`
-- consome exclusivamente o endpoint `api/ResumoFinanceiroIA/{usuarioId}`
-- o backend tambÃ©m expÃµe `POST api/AssistenteFinanceiro/GerarAnalise/{usuarioId}` para execuÃ§Ã£o tÃ©cnica da anÃ¡lise via IA
-- exibe um Ãºnico card principal de resumo executivo
+- tela em `src/app/(authenticated)/assistente-financeiro`, com os componentes em `components/assistente-financeiro`
+- `POST api/AssistenteFinanceiro/GerarAnalise/{usuarioId}` responde à pergunta. A tela exige um texto
+- `GET api/AnalisesFinanceirasHistoricas/{usuarioId}` lista as perguntas, também as que ficaram sem resposta. Com `/{analiseId}`, devolve uma análise
+- `GET api/SaudeFinanceira/{usuarioId}` fornece a nota e a classificação do topo
+- `lib/analise-assistente.ts` separa a resposta pelos títulos do prompt. Ao mudar os títulos em `ConstrutorPromptIA`, ajuste esse arquivo
+- o compromisso sugerido é criado em `CompromissoPainel`, com a origem IA e o vínculo com a análise
+- `DELETE api/AnalisesFinanceirasHistoricas/{usuarioId}/{analiseId}` faz exclusão lógica
+- a IA recebe a seção `Evolução Financeira` como interpretação oficial da continuidade histórica
+- cada pergunta é independente. Não existe conversa contínua
 - recebe o apoio dos especialistas internos por domínio antes da resposta final da IA
-- dentro desse resumo, organiza a leitura em seÃ§Ãµes com tÃ­tulos:
-  - resumo
-  - prioridades
-  - principais indicadores
-  - leitura estratÃ©gica
-  - conclusÃ£o
-- cada seÃ§Ã£o textual responde a uma pergunta diferente:
-  - resumo executivo explica a situaÃ§Ã£o atual
-  - prioridades indicam aÃ§Ãµes curtas
-  - principais indicadores sustentam a leitura com nÃºmeros
-  - leitura estratÃ©gica destaca forÃ§as e riscos
-  - conclusÃ£o sintetiza o parecer final do perÃ­odo
-- `principais indicadores` e `leitura estratÃ©gica` sÃ£o exibidos em formato textual
-- os textos de `principais indicadores` e `pontos de atenÃ§Ã£o` do assistente sÃ£o interpretativos e gerados por regras prÃ³prias no frontend, sem reutilizar literalmente `descricao` e `observacao` tÃ©cnicas dos indicadores
-- a seÃ§Ã£o `conclusÃ£o` Ã© gerada por regras determinÃ­sticas no frontend via `ConclusaoFinanceiraBuilder`, sem uso de IA generativa
-- a conclusÃ£o nÃ£o reutiliza descriÃ§Ãµes tÃ©cnicas nem repete literalmente prioridades; ela usa frases interpretativas prÃ³prias por indicador para formar um parecer executivo
-- a abertura da conclusÃ£o varia conforme pontuaÃ§Ã£o/classificaÃ§Ã£o, para soar menos automÃ¡tica
 - a análise aprofundada já utiliza a Fase 4.2.5 para produzir leitura estratégica conectando estado atual, evolução, plano, consistência e compromissos
 - os `Insights Financeiros` permanecem como bloco próprio de risco, oportunidade, configuração ou destaque positivo, sem exercer o mesmo papel do resumo ou da conclusão
 - a seção `Consistência Estratégica` é montada pelo backend como avaliação determinística do alinhamento entre a decisão do usuário e o plano vigente
-- usa links para levar o usuÃ¡rio para a anÃ¡lise completa em `SaÃºde Financeira`
-- nÃ£o recalcula indicadores no frontend
-- o resumo executivo pode ser minimizado localmente para priorizar a leitura da anÃ¡lise aprofundada
-- possui card funcional de anÃ¡lise aprofundada com IA
-- a tela permite pergunta opcional e usa uma pergunta padrÃ£o quando o usuÃ¡rio sÃ³ clica no botÃ£o
-- o frontend chama o endpoint existente `POST api/AssistenteFinanceiro/GerarAnalise/{usuarioId}`
-- o frontend tambÃ©m consome `GET api/AnalisesFinanceirasHistoricas/{usuarioId}` e `GET api/AnalisesFinanceirasHistoricas/{usuarioId}/{analiseId}` para carregar o histÃ³rico visual da MemÃ³ria Financeira
-- o endpoint `DELETE api/AnalisesFinanceirasHistoricas/{usuarioId}/{analiseId}` realiza exclusÃ£o lÃ³gica do histÃ³rico ao marcar a anÃ¡lise como inativa
-- a resposta da IA Ã© exibida em Markdown na prÃ³pria tela, com estilo de parecer executivo
-- a tela permite copiar a anÃ¡lise, gerar novamente, abrir anÃ¡lises anteriores e excluir anÃ¡lises do histÃ³rico visual
-- o histÃ³rico e a anÃ¡lise aprofundada ficam em cards recolhÃ­veis, iniciando minimizados para deixar a tela mais compacta
-- cada interaÃ§Ã£o usa a prÃ³pria pergunta do usuÃ¡rio como identificador principal no histÃ³rico, com truncamento visual quando necessÃ¡rio
-- o card principal da anÃ¡lise aprofundada reutiliza o mesmo espaÃ§o para respostas novas e anÃ¡lises histÃ³ricas selecionadas
-- erros amigÃ¡veis retornados pela API sÃ£o mostrados sem apagar a anÃ¡lise anterior
-- os especialistas internos jÃ¡ alimentam o contexto consolidado com pareceres por domÃ­nio financeiro
-- nÃ£o existe chat nem conversa contÃ­nua nesta fase
-- a MemÃ³ria Financeira continua sendo responsabilidade do backend; o frontend apenas solicita a geraÃ§Ã£o e exibe o resultado
-- a IA passou a receber a seção `Evolução Financeira` como interpretação oficial da continuidade histórica, e não apenas uma lista cronológica
-- a IA também recebe a seção `Consistência Estratégica` como avaliação oficial e determinística do alinhamento com o plano vigente
 
 ### Laboratório do MF Score
 

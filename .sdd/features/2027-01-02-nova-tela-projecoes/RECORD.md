@@ -36,4 +36,4 @@
 
 ## Lacunas
 
-- Conferência com a API real e MySQL, a cargo do usuário na `develop`.
+- Sem lacunas conhecidas. O usuário testou a tela na `develop` em 02/01/2027.

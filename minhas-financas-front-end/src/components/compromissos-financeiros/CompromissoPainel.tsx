@@ -18,11 +18,13 @@ interface CompromissoPainelProps {
   aberto: boolean;
   /** Sem compromisso, o painel registra um novo. */
   compromisso: CompromissoFinanceiroItem | null;
+  /** Texto inicial de um compromisso novo, que a pessoa pode mudar. */
+  sugestao?: string;
   aoFechar: () => void;
   aoSalvar: (textos: TextosDoCompromisso) => Promise<void>;
 }
 
-export function CompromissoPainel({ aberto, compromisso, aoFechar, aoSalvar }: CompromissoPainelProps) {
+export function CompromissoPainel({ aberto, compromisso, sugestao = "", aoFechar, aoSalvar }: CompromissoPainelProps) {
   const [descricao, setDescricao] = useState("");
   const [observacoes, setObservacoes] = useState("");
   const [erro, setErro] = useState("");
@@ -30,11 +32,11 @@ export function CompromissoPainel({ aberto, compromisso, aoFechar, aoSalvar }: C
 
   useEffect(() => {
     if (aberto) {
-      setDescricao(compromisso?.descricao ?? "");
+      setDescricao(compromisso?.descricao ?? sugestao);
       setObservacoes(compromisso?.observacoes ?? "");
       setErro("");
     }
-  }, [aberto, compromisso]);
+  }, [aberto, compromisso, sugestao]);
 
   async function enviar() {
     const textos = { descricao: descricao.trim(), observacoes: observacoes.trim() || null };
@@ -84,7 +86,7 @@ export function CompromissoPainel({ aberto, compromisso, aoFechar, aoSalvar }: C
           onChange={(evento) => setDescricao(evento.target.value)}
         />
       </div>
-      {compromisso ? null : (
+      {compromisso || sugestao ? null : (
         <div className="grid gap-2">
           <p className="text-sm text-muted-foreground">Algumas ideias</p>
           {IDEIAS.map((ideia) => (

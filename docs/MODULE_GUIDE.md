@@ -110,18 +110,16 @@ Nesta evolução, a tela passa a exibir oficialmente o `MF Score`, com classific
 ## Assistente Financeiro
 
 ### Finalidade
-É a tela executiva da inteligência financeira. Seu papel é transformar o resumo consolidado do sistema em uma leitura clara, consultiva e orientada à decisão.
+Responde às perguntas do usuário sobre as próprias finanças, com uma conclusão e um plano de ação.
 
 ### O que o usuário faz aqui
-- acompanha a saúde financeira em uma visão executiva baseada no `MF Score`
-- lê resumo, prioridades, principais indicadores, leitura estratégica e conclusão
-- consulta o histórico visual das últimas análises
-- gera uma nova análise aprofundada com IA
-- copia o conteúdo da análise e abre análises anteriores
+- escreve uma pergunta ou escolhe uma sugestão
+- lê primeiro a conclusão e o que fazer, e abre a análise completa se quiser
+- revê, refaz e exclui perguntas anteriores
+- copia a resposta
 - transforma sugestões da IA em compromissos financeiros reais
 - acompanha uma leitura estratégica que conecta estado atual, evolução, plano, consistência e compromissos
 - recebe pareceres internos de especialistas por domínio financeiro
-- continua conversas persistentes com o Assistente Financeiro usando o contexto recente da interação atual
 
 ### Dados gerados ou mantidos
 - consome `ResumoFinanceiroIA` como base consolidada
@@ -139,14 +137,11 @@ Nesta evolução, a tela passa a exibir oficialmente o `MF Score`, com classific
 - serve como ponto central para a próxima evolução do Assistente Financeiro
 
 ### O que já está funcional
-- resumo executivo com possibilidade de minimizar e expandir
-- principais indicadores em texto com link para a análise completa em Saúde Financeira
-- leitura estratégica com pontos fortes e pontos de atenção
-- conclusão dinâmica gerada por regras
-- análise aprofundada com IA em Markdown dentro da própria tela
-- histórico visual com paginação, abertura de itens anteriores e exclusão lógica
+- pergunta com sugestões e aviso sobre o envio de dados à OpenAI
+- resposta com a conclusão e o plano de ação primeiro, e a análise completa em seguida
+- lista de perguntas anteriores, também as que ficaram sem resposta, com exclusão lógica
 - sugestão de compromisso gerada pela IA e conversão direta em compromisso financeiro
-- ações de copiar, gerar novamente e recarregar análises anteriores
+- ações de copiar e perguntar de novo
 - IA Estratégica já consolidada no texto final, conectando estado atual, evolução, plano e compromissos
 - especialistas internos alimentando a leitura final do assistente com pareceres por domínio
 - memória financeira reforçando continuidade consultiva entre análises relacionadas, sem transformar a experiência em chat

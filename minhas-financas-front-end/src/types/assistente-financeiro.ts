@@ -81,20 +81,14 @@ export interface AnaliseFinanceiraHistoricaDetalhe {
 }
 
 export interface AnaliseAssistenteExibida {
+  /** Vazio quando a resposta chegou, mas não foi guardada no histórico. */
   id?: string | null;
   perguntaUsuario: string;
+  /** Vazio quando a IA não respondeu. */
   conteudo: string;
   sugestaoCompromisso?: string | null;
   compromissoFinanceiroId?: string | null;
-  modelo: string;
-  provedor: string;
-  tempoTotalMs: number;
-  custoEstimadoUsd: number;
-  tokensTotaisUtilizados: number;
   dataGeracao: string;
-  foiSimulada?: boolean;
-  observacaoInfraestrutura?: string;
-  origem: "nova" | "historico";
 }
 
 export interface ResultadoPaginadoAnaliseFinanceiraHistorica {
