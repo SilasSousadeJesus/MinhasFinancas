@@ -14,7 +14,9 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Novo Dashboard e design system.** A branch `claude/project-thread-ta7yfl` contém o novo Dashboard, a regra de saldo ao pagar e receber e a nova identidade visual. Ao iniciar a API nela, a migration `saldo_aplicado_lancamento` é aplicada ao banco configurado. Faça backup antes. O usuário testou e aprovou a entrega em 01/01/2027. Consulte o [registro](.sdd/features/2027-01-01-novo-dashboard/RECORD.md) e o [design system](docs/DESIGN_SYSTEM.md). Essa entrega foi integrada à `develop`.
 
-**Nova tela de Lançamentos.** Implementada na branch `claude/project-thread-ta7yfl`, recriada a partir da `develop`, com filtros em painel, totais do filtro e filtro de atrasados. Não há migration. O usuário testou e aprovou a entrega em 01/01/2027. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-lancamentos/RECORD.md). Próxima etapa: redesenhar as demais telas, uma por vez.
+**Nova tela de Lançamentos.** Implementada na branch `claude/project-thread-ta7yfl`, recriada a partir da `develop`, com filtros em painel, totais do filtro e filtro de atrasados. Não há migration. O usuário testou e aprovou a entrega em 01/01/2027. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-lancamentos/RECORD.md). Essa entrega foi integrada à `develop`.
+
+**Nova tela de Contas e cartões.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`, com faturas calculadas pelos lançamentos e conta de pagamento opcional no cartão. Ao iniciar a API nela, a migration `conta_pagamento_cartao` é aplicada ao banco configurado. Faça backup antes. O usuário testou e aprovou a entrega em 02/01/2027. Consulte o [registro](.sdd/features/2027-01-01-nova-tela-contas-cartoes/RECORD.md). Próxima etapa: redesenhar as demais telas, uma por vez.
 
 ## Referência técnica detalhada
 
@@ -286,7 +288,7 @@ ObservaÃ§Ã£o importante:
 
 - CRUD completo
 - seleÃ§Ã£o real no modal de lanÃ§amento
-- modal rÃ¡pido de gerenciamento no dashboard
+- atalho no Dashboard para a tela de contas e cartões
 
 ### LanÃ§amentos
 

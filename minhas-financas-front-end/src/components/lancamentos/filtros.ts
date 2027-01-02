@@ -76,9 +76,9 @@ function deslocarMes(mes: string, meses: number, dia = 1) {
   return paraDataIso(new Date(ano, numero - 1 + meses, dia));
 }
 
-export function criarConsultaInicial(): ConsultaLancamentos {
+export function criarConsultaInicial(filtros?: Partial<FiltrosLancamentos>): ConsultaLancamentos {
   return {
-    filtros: { ...semFiltros, mes: deslocarMes(paraDataIso(new Date()), 0) },
+    filtros: { ...semFiltros, mes: deslocarMes(paraDataIso(new Date()), 0), ...filtros },
     ordenarPor: "data",
     direcao: "asc",
     pagina: 1,

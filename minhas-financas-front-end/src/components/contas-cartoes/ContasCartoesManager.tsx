@@ -1,38 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CreditCard, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
-import { useAuth } from "@/providers/auth-provider";
-import { ApiError } from "@/types/api";
-import { CartaoItem, CartaoPayload, ContaItem, ContaPayload } from "@/types/contas-cartoes";
-import {
-  buscarCartoes,
-  buscarContas,
-  cadastrarCartao,
-  cadastrarConta,
-  deletarCartao,
-  deletarConta,
-  editarCartao,
-  editarConta,
-} from "@/services/api/contas-cartoes";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ReactNode, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { CircleAlert, EllipsisVertical, List, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { CartaoModal } from "@/components/contas-cartoes/CartaoModal";
+import { ContaModal, tiposDeConta } from "@/components/contas-cartoes/ContaModal";
+import { nomeCurtoDaFatura, nomeDaFatura } from "@/components/contas-cartoes/faturas";
+import { FaturaParaPagar, PagarFaturaDialogo } from "@/components/contas-cartoes/PagarFaturaDialogo";
+import { EtiquetaSituacao } from "@/components/lancamentos/EtiquetaSituacao";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,522 +20,573 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ContaModal } from "./ContaModal";
-import { CartaoModal } from "./CartaoModal";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatarDiaEMes, formatarReais } from "@/lib/formatos";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/auth-provider";
+import {
+  buscarResumoContasCartoes,
+  cadastrarCartao,
+  cadastrarConta,
+  deletarCartao,
+  deletarConta,
+  editarCartao,
+  editarConta,
+} from "@/services/api/contas-cartoes";
+import { desfazerEfetivacao, efetivarLancamentos } from "@/services/api/lancamentos";
+import { ApiError } from "@/types/api";
+import {
+  CartaoComFaturas,
+  CartaoItem,
+  CartaoPayload,
+  ContaItem,
+  ContaPayload,
+  ResumoContasCartoes,
+  TIPO_CARTAO,
+} from "@/types/contas-cartoes";
 
-type ActiveTab = "contas" | "cartoes";
+const FATURAS_SEGUINTES = 3;
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value ?? 0);
+interface Aviso {
+  texto: string;
+  desfazer?: string[];
 }
 
-function getTipoContaLabel(tipo: number) {
-  switch (tipo) {
-    case 0:
-      return "Corrente";
-    case 1:
-      return "Poupança";
-    case 2:
-      return "Investimento";
-    default:
-      return "Outro";
-  }
-}
-
-function getTipoCartaoLabel(tipo: number) {
-  switch (tipo) {
-    case 0:
-      return "Crédito";
-    case 1:
-      return "Débito";
-    default:
-      return "Outro";
-  }
-}
-
-function getDeleteTargetName(
-  target: { kind: "conta"; item: ContaItem } | { kind: "cartao"; item: CartaoItem } | null
-) {
-  if (!target) {
-    return "";
-  }
-
-  return target.kind === "conta" ? target.item.nomeConta : target.item.nomeCartao;
+interface Exclusao {
+  tipo: "conta" | "cartao";
+  id: string;
+  nome: string;
+  usos: number;
 }
 
 export function ContasCartoesManager() {
   const { session } = useAuth();
-  const [activeTab, setActiveTab] = useState<ActiveTab>("contas");
-  const [contas, setContas] = useState<ContaItem[]>([]);
-  const [cartoes, setCartoes] = useState<CartaoItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [contaModalOpen, setContaModalOpen] = useState(false);
-  const [cartaoModalOpen, setCartaoModalOpen] = useState(false);
-  const [contaModalMode, setContaModalMode] = useState<"create" | "edit">("create");
-  const [cartaoModalMode, setCartaoModalMode] = useState<"create" | "edit">("create");
-  const [selectedConta, setSelectedConta] = useState<ContaItem | null>(null);
-  const [selectedCartao, setSelectedCartao] = useState<CartaoItem | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<
-    | { kind: "conta"; item: ContaItem }
-    | { kind: "cartao"; item: CartaoItem }
-    | null
-  >(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const usuarioId = session?.usuario.id;
+  const token = session?.token;
+  const [resumo, setResumo] = useState<ResumoContasCartoes | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState("");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [formConta, setFormConta] = useState<{ conta: ContaItem | null } | null>(null);
+  const [formCartao, setFormCartao] = useState<{ cartao: CartaoItem | null } | null>(null);
+  const [paraPagar, setParaPagar] = useState<FaturaParaPagar | null>(null);
+  const [paraExcluir, setParaExcluir] = useState<Exclusao | null>(null);
 
-  const carregarDados = useCallback(async () => {
-    if (!session?.usuario.id || !session.token) {
+  const carregar = useCallback(async () => {
+    if (!token) {
       return;
     }
 
     try {
-      setIsLoading(true);
-      setErrorMessage("");
-
-      const [contasResponse, cartoesResponse] = await Promise.allSettled([
-        buscarContas(session.usuario.id, session.token),
-        buscarCartoes(session.usuario.id, session.token),
-      ]);
-
-      const mensagensErro: string[] = [];
-
-      if (contasResponse.status === "fulfilled") {
-        setContas(contasResponse.value.dados ?? []);
-      } else {
-        setContas([]);
-        mensagensErro.push(
-          contasResponse.reason instanceof ApiError
-            ? `Contas: ${contasResponse.reason.message}`
-            : "Contas: não foi possível carregar."
-        );
-      }
-
-      if (cartoesResponse.status === "fulfilled") {
-        setCartoes(cartoesResponse.value.dados ?? []);
-      } else {
-        setCartoes([]);
-        mensagensErro.push(
-          cartoesResponse.reason instanceof ApiError
-            ? `Cartões: ${cartoesResponse.reason.message}`
-            : "Cartões: não foi possível carregar."
-        );
-      }
-
-      setErrorMessage(mensagensErro.join(" "));
-    } catch {
-      setErrorMessage("Não foi possível carregar contas e cartões.");
-    } finally {
-      setIsLoading(false);
+      setResumo((await buscarResumoContasCartoes(token)).dados ?? null);
+      setErroAoCarregar("");
+    } catch (error) {
+      setErroAoCarregar(mensagemDeErro(error, "Confira sua conexão e tente de novo."));
     }
-  }, [session?.token, session?.usuario.id]);
+  }, [token]);
 
   useEffect(() => {
-    carregarDados();
-  }, [carregarDados]);
+    void carregar();
+  }, [carregar]);
 
-  const resumoContas = useMemo(() => {
-    return contas.reduce(
-      (acc, conta) => {
-        acc.saldo += conta.saldo;
-        acc.investimento += conta.saldoInvestimento;
-        return acc;
-      },
-      { saldo: 0, investimento: 0 }
-    );
-  }, [contas]);
+  async function concluir(novo: Aviso) {
+    setErro("");
+    setAviso(novo);
+    await carregar();
+  }
 
-  const resumoCartoes = useMemo(() => {
-    return cartoes.reduce(
-      (acc, cartao) => {
-        acc.saldo += cartao.saldo;
-        if (cartao.tipo === 0) {
-          acc.credito += 1;
-        }
-        if (cartao.tipo === 1) {
-          acc.debito += 1;
-        }
-        return acc;
-      },
-      { saldo: 0, credito: 0, debito: 0 }
-    );
-  }, [cartoes]);
-
-  async function handleSalvarConta(payload: ContaPayload) {
-    if (!session?.usuario.id || !session.token) {
+  async function salvarConta(payload: ContaPayload) {
+    if (!usuarioId || !token) {
       return;
     }
 
-    setSuccessMessage("");
-    setErrorMessage("");
-
-    if (contaModalMode === "create") {
-      await cadastrarConta({ ...payload, usuarioId: session.usuario.id }, session.token);
-      setSuccessMessage("Conta criada com sucesso.");
-    } else if (selectedConta) {
-      await editarConta(session.usuario.id, selectedConta.id, payload, session.token);
-      setSuccessMessage("Conta atualizada com sucesso.");
-    }
-
-    await carregarDados();
+    const conta = formConta?.conta;
+    await (conta
+      ? editarConta(usuarioId, conta.id, { ...payload, usuarioId }, token)
+      : cadastrarConta({ ...payload, usuarioId }, token));
+    await concluir({ texto: `${payload.nomeConta}: conta ${conta ? "atualizada" : "cadastrada"}.` });
   }
 
-  async function handleSalvarCartao(payload: CartaoPayload) {
-    if (!session?.usuario.id || !session.token) {
+  async function salvarCartao(payload: CartaoPayload) {
+    if (!usuarioId || !token) {
       return;
     }
 
-    setSuccessMessage("");
-    setErrorMessage("");
-
-    if (cartaoModalMode === "create") {
-      await cadastrarCartao({ ...payload, usuarioId: session.usuario.id }, session.token);
-      setSuccessMessage("Cartão criado com sucesso.");
-    } else if (selectedCartao) {
-      await editarCartao(
-        session.usuario.id,
-        selectedCartao.id,
-        { ...payload, usuarioId: session.usuario.id },
-        session.token
-      );
-      setSuccessMessage("Cartão atualizado com sucesso.");
-    }
-
-    await carregarDados();
+    const cartao = formCartao?.cartao;
+    await (cartao
+      ? editarCartao(usuarioId, cartao.id, { ...payload, usuarioId }, token)
+      : cadastrarCartao({ ...payload, usuarioId }, token));
+    await concluir({ texto: `${payload.nomeCartao}: cartão ${cartao ? "atualizado" : "cadastrado"}.` });
   }
 
-  async function confirmarExclusao() {
-    if (!session?.usuario.id || !session.token || !deleteTarget) {
+  async function pagar({ cartao, fatura }: FaturaParaPagar, contaId: string | null, usarSempre: boolean) {
+    if (!usuarioId || !token) {
+      return;
+    }
+
+    // A conta é salva antes: se isso falhar, nenhum pagamento foi registrado.
+    if (usarSempre) {
+      await editarCartao(usuarioId, cartao.id, { ...cartao, contaPagamentoId: contaId, usuarioId }, token);
+    }
+
+    await efetivarLancamentos({ lancamentoIds: fatura.lancamentoIds, contaId, semConta: !contaId }, token);
+    setParaPagar(null);
+    await concluir({
+      texto: `${cartao.nomeCartao}: ${nomeDaFatura(fatura.dataVencimento).toLowerCase()} registrada como paga.`,
+      desfazer: fatura.lancamentoIds,
+    });
+  }
+
+  async function executar(acao: (usuario: string, chave: string) => Promise<unknown>, texto: string, falha: string) {
+    if (!usuarioId || !token || ocupado) {
       return;
     }
 
     try {
-      setIsDeleting(true);
-      setErrorMessage("");
-
-      if (deleteTarget.kind === "conta") {
-        await deletarConta(session.usuario.id, deleteTarget.item.id, session.token);
-        setSuccessMessage("Conta excluída com sucesso.");
-      } else {
-        await deletarCartao(session.usuario.id, deleteTarget.item.id, session.token);
-        setSuccessMessage("Cartão excluído com sucesso.");
-      }
-
-      setDeleteTarget(null);
-      await carregarDados();
+      setOcupado(true);
+      await acao(usuarioId, token);
+      await concluir({ texto });
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível concluir a exclusão.");
-      }
+      setErro(mensagemDeErro(error, falha));
     } finally {
-      setIsDeleting(false);
+      setOcupado(false);
     }
   }
 
-  function abrirNovaConta() {
-    setContaModalMode("create");
-    setSelectedConta(null);
-    setContaModalOpen(true);
+  function desfazer(ids: string[]) {
+    return executar(
+      (_, chave) => desfazerEfetivacao(ids, chave),
+      "Pagamento desfeito. A fatura voltou para pendente.",
+      "Não foi possível desfazer o pagamento."
+    );
   }
 
-  function abrirEditarConta(conta: ContaItem) {
-    setContaModalMode("edit");
-    setSelectedConta(conta);
-    setContaModalOpen(true);
+  function excluir({ tipo, id, nome }: Exclusao) {
+    const deletar = tipo === "conta" ? deletarConta : deletarCartao;
+    return executar(
+      (usuario, chave) => deletar(usuario, id, chave),
+      `${nome}: ${tipo === "conta" ? "conta excluída" : "cartão excluído"}.`,
+      "Não foi possível excluir. Tente de novo."
+    );
   }
 
-  function abrirNovoCartao() {
-    setCartaoModalMode("create");
-    setSelectedCartao(null);
-    setCartaoModalOpen(true);
-  }
-
-  function abrirEditarCartao(cartao: CartaoItem) {
-    setCartaoModalMode("edit");
-    setSelectedCartao(cartao);
-    setCartaoModalOpen(true);
-  }
+  const contas = resumo?.contas.map(({ conta }) => conta) ?? [];
+  const nomesDasContas = new Map(contas.map((conta) => [conta.id, conta.nomeConta]));
+  const cartoesDaConta =
+    paraExcluir?.tipo === "conta"
+      ? resumo?.cartoes.filter(({ cartao }) => cartao.contaPagamentoId === paraExcluir.id).length ?? 0
+      : 0;
+  const vazio = resumo && resumo.contas.length === 0 && resumo.cartoes.length === 0;
+  const novaConta = () => setFormConta({ conta: null });
+  const novoCartao = () => setFormCartao({ cartao: null });
 
   return (
-    <div className="flex flex-row">
-      <div className="min-w-0 flex-1 px-6 py-8 md:px-8">
-        <div className="mx-auto max-w-6xl space-y-6">
-          <Card className="border-0 bg-transparent shadow-none">
-            <CardHeader className="px-0 pt-0">
-              <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <CardTitle className="text-3xl">Contas e cartões</CardTitle>
-                  <CardDescription className="mt-2 max-w-2xl text-base">
-                    Cadastre e gerencie as contas e os cartões utilizados no seu controle financeiro.
-                  </CardDescription>
-                </div>
-                <Button onClick={activeTab === "contas" ? abrirNovaConta : abrirNovoCartao}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  {activeTab === "contas" ? "Nova conta" : "Novo cartão"}
-                </Button>
-              </div>
-            </CardHeader>
-          </Card>
+    <main className="min-w-0 flex-1 px-4 py-5 md:p-8">
+      <div className="mx-auto grid max-w-[1180px] gap-4 md:gap-5">
+        <h1 className="text-[32px] font-bold leading-9">Contas e cartões</h1>
 
-          {errorMessage ? (
-            <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {errorMessage}
+        {erro ? (
+          <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <span className="min-w-0 break-words">{erro}</span>
+          </p>
+        ) : null}
+
+        {erroAoCarregar ? (
+          <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {resumo ? "Não foi possível atualizar suas contas e cartões" : "Não foi possível carregar suas contas e cartões"}
+              </p>
+              <p className="break-words">{erroAoCarregar}</p>
+              <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Tentar de novo
+              </Button>
             </div>
-          ) : null}
+          </div>
+        ) : null}
 
-          {successMessage ? (
-            <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-              {successMessage}
+        {!resumo ? (
+          erroAoCarregar ? null : <Carregando />
+        ) : vazio ? (
+          <section className="grid justify-items-center gap-3 rounded-xl border bg-card px-6 py-14 text-center">
+            <h2 className="text-[22px] font-semibold leading-7">Comece pela conta que você mais usa</h2>
+            <p className="max-w-[52ch] text-muted-foreground">
+              Com ela cadastrada, cada pagamento ou recebimento atualiza o saldo. Se preferir, cadastre só os cartões para
+              acompanhar as faturas.
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-3">
+              <Button className="h-11 gap-2 font-semibold" onClick={novaConta}>
+                <Plus className="h-5 w-5" aria-hidden />
+                Nova conta
+              </Button>
+              <Button variant="outline" className="h-11 gap-2 font-semibold" onClick={novoCartao}>
+                <Plus className="h-5 w-5" aria-hidden />
+                Novo cartão
+              </Button>
             </div>
-          ) : null}
-
-          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as ActiveTab)} className="space-y-4">
-            <TabsList>
-              <TabsTrigger value="contas">Contas</TabsTrigger>
-              <TabsTrigger value="cartoes">Cartões</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="contas" className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-3">
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardDescription>Total de contas</CardDescription>
-                    <CardTitle className="text-3xl">{contas.length}</CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardDescription>Saldo em contas</CardDescription>
-                    <CardTitle className="text-3xl">{formatCurrency(resumoContas.saldo)}</CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardDescription>Saldo em investimentos</CardDescription>
-                    <CardTitle className="text-3xl">{formatCurrency(resumoContas.investimento)}</CardTitle>
-                  </CardHeader>
-                </Card>
+          </section>
+        ) : (
+          <>
+            <section aria-label="Resumo" className="painel-profundo flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
+              <div className="min-w-0">
+                <p className="text-sobre-profundo-suave">Saldo nas contas</p>
+                <p className="break-words font-titulo text-[40px] font-bold leading-[44px] tabular-nums sm:text-[56px] sm:leading-[60px]">
+                  {formatarReais(resumo.saldoContas)}
+                </p>
               </div>
-
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <CardTitle>Lista de contas</CardTitle>
-                      <CardDescription>Gerencie saldos, instituições e tipos de conta.</CardDescription>
-                    </div>
-                    <Button variant="outline" onClick={carregarDados}>
-                      Atualizar lista
-                    </Button>
+              <dl className="flex flex-wrap gap-x-10 gap-y-3">
+                {[
+                  { nome: "Investido", valor: resumo.totalInvestido },
+                  { nome: "Faturas em aberto", valor: resumo.faturasEmAberto },
+                ].map(({ nome, valor }) => (
+                  <div key={nome}>
+                    <dt className="text-sm text-sobre-profundo-suave">{nome}</dt>
+                    <dd className="font-titulo text-[22px] font-semibold leading-7 tabular-nums">{formatarReais(valor)}</dd>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                      Carregando contas...
-                    </div>
-                  ) : contas.length === 0 ? (
-                    <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-                      <Landmark className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">
-                        Ainda não existem contas cadastradas.
-                      </p>
-                    </div>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Conta</TableHead>
-                          <TableHead>Instituição</TableHead>
-                          <TableHead>Tipo</TableHead>
-                          <TableHead>Saldo</TableHead>
-                          <TableHead>Investimento</TableHead>
-                          <TableHead className="text-right">Ações</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {contas.map((conta) => (
-                          <TableRow key={conta.id}>
-                            <TableCell>
-                              <div>
-                                <p className="font-medium">{conta.nomeConta}</p>
-                                <p className="text-xs text-muted-foreground">{conta.descricao || "Sem descrição"}</p>
-                              </div>
-                            </TableCell>
-                            <TableCell>{conta.instituicao}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{getTipoContaLabel(conta.tipo)}</Badge>
-                            </TableCell>
-                            <TableCell>{formatCurrency(conta.saldo)}</TableCell>
-                            <TableCell>{formatCurrency(conta.saldoInvestimento)}</TableCell>
-                            <TableCell>
-                              <div className="flex justify-end gap-2">
-                                <Button variant="ghost" size="icon" onClick={() => abrirEditarConta(conta)}>
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-destructive hover:text-destructive"
-                                  onClick={() => setDeleteTarget({ kind: "conta", item: conta })}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
+                ))}
+              </dl>
+            </section>
 
-            <TabsContent value="cartoes" className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-3">
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardDescription>Total de cartões</CardDescription>
-                    <CardTitle className="text-3xl">{cartoes.length}</CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardDescription>Cartões de crédito</CardDescription>
-                    <CardTitle className="text-3xl">{resumoCartoes.credito}</CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardDescription>Saldo total dos cartões</CardDescription>
-                    <CardTitle className="text-3xl">{formatCurrency(resumoCartoes.saldo)}</CardTitle>
-                  </CardHeader>
-                </Card>
-              </div>
+            <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-2">
+              <Secao titulo="Contas" acao="Nova conta" aoAdicionar={novaConta} vazio="Nenhuma conta cadastrada. Os cartões funcionam mesmo assim.">
+                {resumo.contas.map(({ conta, quantidadeLancamentos }) => (
+                  <li key={conta.id} className="flex items-start gap-3 border-t py-4 pl-4 pr-1 md:pl-6 md:pr-3">
+                    <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3 gap-y-1">
+                      <div className="min-w-0">
+                        <h3 className="break-words font-sans text-base font-semibold">{conta.nomeConta}</h3>
+                        <p className="break-words text-sm text-muted-foreground">
+                          {[tiposDeConta[conta.tipo], conta.instituicao].filter(Boolean).join(", ")}
+                        </p>
+                      </div>
+                      <div className="ml-auto text-right tabular-nums">
+                        <p className={cn("font-titulo text-xl font-semibold leading-6", conta.saldo < 0 && "text-saida")}>
+                          {formatarReais(conta.saldo)}
+                        </p>
+                        {conta.saldoInvestimento > 0 ? (
+                          <p className="text-sm text-muted-foreground">
+                            Mais {formatarReais(conta.saldoInvestimento)} investidos
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <MenuDeAcoes
+                      nome={conta.nomeConta}
+                      lancamentos={`/lancamentos?conta=${conta.id}`}
+                      aoEditar={() => setFormConta({ conta })}
+                      aoExcluir={() =>
+                        setParaExcluir({ tipo: "conta", id: conta.id, nome: conta.nomeConta, usos: quantidadeLancamentos })
+                      }
+                    />
+                  </li>
+                ))}
+              </Secao>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <CardTitle>Lista de cartões</CardTitle>
-                      <CardDescription>Gerencie bandeira, vencimento e demais dados do cartão.</CardDescription>
-                    </div>
-                    <Button variant="outline" onClick={carregarDados}>
-                      Atualizar lista
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                      Carregando cartões...
-                    </div>
-                  ) : cartoes.length === 0 ? (
-                    <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-                      <CreditCard className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">
-                        Ainda não existem cartões cadastrados.
-                      </p>
-                    </div>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Cartão</TableHead>
-                          <TableHead>Instituição</TableHead>
-                          <TableHead>Tipo</TableHead>
-                          <TableHead>Bandeira</TableHead>
-                          <TableHead>Fechamento / Venc.</TableHead>
-                          <TableHead className="text-right">Ações</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {cartoes.map((cartao) => (
-                          <TableRow key={cartao.id}>
-                            <TableCell>
-                              <div>
-                                <p className="font-medium">{cartao.nomeCartao}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  Final {cartao.ultimos4Digitos}
-                                  {cartao.descricao ? ` - ${cartao.descricao}` : ""}
-                                </p>
-                              </div>
-                            </TableCell>
-                            <TableCell>{cartao.instituicao}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{getTipoCartaoLabel(cartao.tipo)}</Badge>
-                            </TableCell>
-                            <TableCell>{cartao.bandeira}</TableCell>
-                            <TableCell>
-                              {cartao.diaFechamento} / {cartao.diaVencimento}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex justify-end gap-2">
-                                <Button variant="ghost" size="icon" onClick={() => abrirEditarCartao(cartao)}>
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-destructive hover:text-destructive"
-                                  onClick={() => setDeleteTarget({ kind: "cartao", item: cartao })}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </div>
+              <Secao titulo="Cartões" acao="Novo cartão" aoAdicionar={novoCartao} vazio="Nenhum cartão cadastrado.">
+                {resumo.cartoes.map((item) => (
+                  <ItemCartao
+                    key={item.cartao.id}
+                    item={item}
+                    contaQuePaga={nomesDasContas.get(item.cartao.contaPagamentoId ?? "")}
+                    aoPagar={setParaPagar}
+                    menu={
+                      <MenuDeAcoes
+                        nome={item.cartao.nomeCartao}
+                        lancamentos={`/lancamentos?cartao=${item.cartao.id}`}
+                        aoEditar={() => setFormCartao({ cartao: item.cartao })}
+                        aoExcluir={() =>
+                          setParaExcluir({
+                            tipo: "cartao",
+                            id: item.cartao.id,
+                            nome: item.cartao.nomeCartao,
+                            usos: item.quantidadeLancamentos,
+                          })
+                        }
+                      />
+                    }
+                  />
+                ))}
+              </Secao>
+            </div>
+          </>
+        )}
       </div>
 
       <ContaModal
-        open={contaModalOpen}
-        onOpenChange={setContaModalOpen}
-        mode={contaModalMode}
-        initialData={selectedConta}
-        onSubmit={handleSalvarConta}
+        aberto={Boolean(formConta)}
+        aoMudarAberto={(aberto) => !aberto && setFormConta(null)}
+        conta={formConta?.conta ?? null}
+        aoSalvar={salvarConta}
       />
-
       <CartaoModal
-        open={cartaoModalOpen}
-        onOpenChange={setCartaoModalOpen}
-        mode={cartaoModalMode}
-        initialData={selectedCartao}
-        onSubmit={handleSalvarCartao}
+        aberto={Boolean(formCartao)}
+        aoMudarAberto={(aberto) => !aberto && setFormCartao(null)}
+        cartao={formCartao?.cartao ?? null}
+        contas={contas}
+        aoSalvar={salvarCartao}
       />
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? `Tem certeza que deseja excluir ${deleteTarget.kind === "conta" ? "a conta" : "o cartão"} "${getDeleteTargetName(deleteTarget)}"?`
-                : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmarExclusao} disabled={isDeleting}>
-              {isDeleting ? "Excluindo..." : "Excluir"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <PagarFaturaDialogo alvo={paraPagar} contas={contas} aoFechar={() => setParaPagar(null)} aoPagar={pagar} />
+      <ConfirmarExclusao
+        alvo={paraExcluir}
+        cartoesDaConta={cartoesDaConta}
+        aoFechar={() => setParaExcluir(null)}
+        aoExcluir={excluir}
+      />
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={aviso?.desfazer ? () => void desfazer(aviso.desfazer!) : undefined}
+        ocupado={ocupado}
+      />
+    </main>
   );
+}
+
+function Secao({
+  titulo,
+  acao,
+  aoAdicionar,
+  vazio,
+  children,
+}: {
+  titulo: string;
+  acao: string;
+  aoAdicionar: () => void;
+  vazio: string;
+  children: ReactNode[];
+}) {
+  return (
+    <section aria-label={titulo} className="rounded-xl border bg-card">
+      <div className="flex items-center justify-between gap-3 py-3 pl-4 pr-2 md:pl-6 md:pr-3">
+        <h2 className="text-lg font-semibold leading-6">{titulo}</h2>
+        <Button variant="ghost" className="h-11 gap-2 px-3 text-[15px] font-semibold text-primary" onClick={aoAdicionar}>
+          <Plus className="h-5 w-5" aria-hidden />
+          {acao}
+        </Button>
+      </div>
+      {children.length > 0 ? (
+        <ul>{children}</ul>
+      ) : (
+        <p className="border-t px-4 py-6 text-muted-foreground md:px-6">{vazio}</p>
+      )}
+    </section>
+  );
+}
+
+function ItemCartao({
+  item: { cartao, faturas },
+  contaQuePaga,
+  aoPagar,
+  menu,
+}: {
+  item: CartaoComFaturas;
+  contaQuePaga?: string;
+  aoPagar: (alvo: FaturaParaPagar) => void;
+  menu: ReactNode;
+}) {
+  const credito = cartao.tipo === TIPO_CARTAO.credito;
+  const [atual, ...demais] = faturas;
+  const seguintes = demais.slice(0, FATURAS_SEGUINTES);
+  const restantes = demais.length - seguintes.length;
+  const detalhe = credito
+    ? cartao.diaFechamento && cartao.diaVencimento
+      ? `Fecha no dia ${cartao.diaFechamento} e vence no dia ${cartao.diaVencimento}`
+      : ""
+    : contaQuePaga
+      ? `Compras saem de ${contaQuePaga}`
+      : "";
+
+  return (
+    <li className="border-t py-4 pl-4 pr-1 md:pl-6 md:pr-3">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words font-sans text-base font-semibold">{cartao.nomeCartao}</h3>
+          <p className="break-words text-sm text-muted-foreground">
+            {[credito ? "Crédito" : "Débito", cartao.bandeira, cartao.ultimos4Digitos && `final ${cartao.ultimos4Digitos}`]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+          {detalhe ? <p className="break-words text-sm text-muted-foreground">{detalhe}</p> : null}
+          {credito && contaQuePaga ? (
+            <p className="break-words text-sm text-muted-foreground">Fatura paga com {contaQuePaga}</p>
+          ) : null}
+          {credito && !atual ? <p className="mt-2 text-sm">Nenhuma compra em aberto</p> : null}
+        </div>
+        {menu}
+      </div>
+
+      {atual ? (
+        <div className="mr-3 mt-3 grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-md bg-muted px-4 py-3.5">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{nomeDaFatura(atual.dataVencimento)}</p>
+              <p className="font-titulo text-[22px] font-semibold leading-7 tabular-nums">{formatarReais(atual.valor)}</p>
+              <p className={cn("text-sm", atual.atrasada ? "font-semibold text-saida" : "text-muted-foreground")}>
+                {atual.atrasada ? "Venceu" : "Vence"} em {formatarDiaEMes(atual.dataVencimento)}
+              </p>
+            </div>
+            {atual.fechada ? (
+              <Button
+                className="h-11 flex-1 px-4 text-[15px] font-semibold sm:flex-none"
+                aria-label={`Pagar fatura de ${cartao.nomeCartao}`}
+                onClick={() => aoPagar({ cartao, fatura: atual })}
+              >
+                Pagar fatura
+              </Button>
+            ) : (
+              <EtiquetaSituacao situacao="pendente">Em formação</EtiquetaSituacao>
+            )}
+          </div>
+          {seguintes.length > 0 ? (
+            <dl className="flex flex-wrap gap-x-8 gap-y-2 pl-4">
+              {seguintes.map((fatura) => (
+                <div key={fatura.dataVencimento}>
+                  <dt className="text-sm text-muted-foreground">{nomeCurtoDaFatura(fatura, faturas)}</dt>
+                  <dd className="text-[15px] font-semibold tabular-nums">{formatarReais(fatura.valor)}</dd>
+                </div>
+              ))}
+              {restantes > 0 ? (
+                <div className="self-end text-sm text-muted-foreground">
+                  e mais {restantes} {restantes === 1 ? "fatura" : "faturas"}
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function MenuDeAcoes({
+  nome,
+  lancamentos,
+  aoEditar,
+  aoExcluir,
+}: {
+  nome: string;
+  lancamentos: string;
+  aoEditar: () => void;
+  aoExcluir: () => void;
+}) {
+  const estiloItem = "min-h-11 gap-3 px-3 text-[15px] [&>svg]:h-[18px] [&>svg]:w-[18px]";
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="-mt-2 h-11 w-11 shrink-0" aria-label={`Mais ações de ${nome}`}>
+          <EllipsisVertical className="h-5 w-5" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuItem asChild className={estiloItem}>
+          <Link href={lancamentos}>
+            <List aria-hidden />
+            Ver lançamentos
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={estiloItem} onSelect={aoEditar}>
+          <Pencil aria-hidden />
+          Editar
+        </DropdownMenuItem>
+        <DropdownMenuItem className={cn(estiloItem, "text-destructive focus:text-destructive")} onSelect={aoExcluir}>
+          <Trash2 aria-hidden />
+          Excluir
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function ConfirmarExclusao({
+  alvo,
+  cartoesDaConta,
+  aoFechar,
+  aoExcluir,
+}: {
+  alvo: Exclusao | null;
+  cartoesDaConta: number;
+  aoFechar: () => void;
+  aoExcluir: (alvo: Exclusao) => void;
+}) {
+  const esta = alvo?.tipo === "conta" ? "esta conta" : "este cartão";
+  const emUso = Boolean(alvo?.usos);
+  const consequencia =
+    cartoesDaConta === 0
+      ? ""
+      : cartoesDaConta === 1
+        ? " O cartão ligado a ela fica sem conta que paga."
+        : ` Os ${cartoesDaConta} cartões ligados a ela ficam sem conta que paga.`;
+
+  return (
+    <AlertDialog open={Boolean(alvo)} onOpenChange={(aberto) => !aberto && aoFechar()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{emUso ? `Não dá para excluir ${alvo?.nome}` : `Excluir ${alvo?.nome}?`}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {alvo?.usos === 1
+              ? `1 lançamento usa ${esta}. Mude ou exclua esse lançamento antes.`
+              : emUso
+                ? `${alvo?.usos} lançamentos usam ${esta}. Mude ou exclua esses lançamentos antes.`
+                : `Nenhum lançamento usa ${esta}.${consequencia} Não é possível desfazer.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{emUso ? "Fechar" : "Manter"}</AlertDialogCancel>
+          {emUso ? (
+            <AlertDialogAction asChild>
+              <Link href={`/lancamentos?${alvo?.tipo}=${alvo?.id}&desde=2000-01-01`}>Ver lançamentos</Link>
+            </AlertDialogAction>
+          ) : (
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => alvo && aoExcluir(alvo)}
+            >
+              Excluir
+            </AlertDialogAction>
+          )}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function Carregando() {
+  return (
+    <>
+      <div className="painel-profundo grid gap-2">
+        <p role="status" className="text-sobre-profundo-suave">
+          Carregando contas e cartões…
+        </p>
+        <Skeleton className="h-[52px] w-64 max-w-full bg-white/15" />
+      </div>
+      <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-2">
+        {["Contas", "Cartões"].map((titulo) => (
+          <div key={titulo} aria-hidden className="rounded-xl border bg-card">
+            <p className="px-4 py-6 font-titulo text-lg font-semibold leading-6 md:px-6">{titulo}</p>
+            {[60, 45].map((largura) => (
+              <div key={largura} className="grid gap-2.5 border-t px-4 py-5 md:px-6">
+                <Skeleton className="h-5" style={{ width: `${largura}%` }} />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function mensagemDeErro(error: unknown, padrao: string) {
+  return error instanceof ApiError ? error.message : padrao;
 }

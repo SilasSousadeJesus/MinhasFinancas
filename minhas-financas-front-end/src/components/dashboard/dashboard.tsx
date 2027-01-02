@@ -7,7 +7,6 @@ import { CircleAlert, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { CartaoMfScore } from "@/components/dashboard/CartaoMfScore";
 import { ContasAPagar } from "@/components/dashboard/ContasAPagar";
 import { PainelSaldo } from "@/components/dashboard/PainelSaldo";
-import { GerenciarContasCartoesModal } from "@/components/contas-cartoes/GerenciarContasCartoesModal";
 import { NovoLancamentoModal } from "@/components/lancamentos/NovoLancamentoModal";
 import { AlvoEfetivacao, useEfetivacao } from "@/components/lancamentos/useEfetivacao";
 import { Button } from "@/components/ui/button";
@@ -90,14 +89,9 @@ export function PainelDashboard() {
         </div>
         {visao && !vazio ? (
           <div className="flex w-full gap-2 sm:w-auto sm:gap-3">
-            <GerenciarContasCartoesModal
-              onCreated={carregar}
-              gatilho={
-                <Button variant="outline" className="h-11 flex-1 px-4 font-semibold sm:flex-none">
-                  Gerenciar contas
-                </Button>
-              }
-            />
+            <Button asChild variant="outline" className="h-11 flex-1 px-4 font-semibold sm:flex-none">
+              <Link href="/contas-e-cartoes">Gerenciar contas</Link>
+            </Button>
             <NovoLancamentoModal onCreated={carregar} gatilho={botaoNovoLancamento} />
           </div>
         ) : null}
@@ -304,14 +298,9 @@ function EstadoVazio({
               ? `Hoje você tem ${formatarReais(visao.saldoHoje)}.`
               : "O saldo de hoje parte do dinheiro que você já tem."}
           </p>
-          <GerenciarContasCartoesModal
-            onCreated={aoCriar}
-            gatilho={
-              <Button variant="outline" className="h-11 font-semibold">
-                Gerenciar contas
-              </Button>
-            }
-          />
+          <Button asChild variant="outline" className="h-11 font-semibold">
+            <Link href="/contas-e-cartoes">Gerenciar contas</Link>
+          </Button>
         </section>
         <CartaoMfScore versao={versao} />
       </div>

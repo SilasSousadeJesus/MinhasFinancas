@@ -582,6 +582,17 @@ Organiza os meios financeiros utilizados pelo usuÃ¡rio. Esse mÃ³dulo dÃ¡ e
 - remove ou inativa registros
 - usa contas e cartÃµes nos lanÃ§amentos
 
+### Faturas e conta que paga
+
+A tela mostra o saldo das contas, o valor investido e as faturas em aberto. O cálculo fica em `ContasCartoesService`.
+
+- A fatura soma as compras pendentes do cartão de crédito com o mesmo vencimento. O total de faturas em aberto inclui as próximas parcelas.
+- **Pagar fatura** aparece na fatura mais antiga em aberto, a partir do dia do fechamento. Antes disso, ela aparece como “Em formação”. Sem datas válidas no cartão, o pagamento fica liberado.
+- Pagar marca todas as compras da fatura como pagas e desconta o valor da conta escolhida. Com **Não alterar saldo de nenhuma conta**, só as compras mudam. **Desfazer** reverte os dois.
+- A conta que paga é opcional. Quando existe, já vem marcada no pagamento. **Usar sempre esta conta neste cartão** salva a escolha.
+- Cartão de débito não tem fatura e não exige dias de fechamento e vencimento.
+- Conta ou cartão com lançamentos não pode ser excluído. A tela informa quantos lançamentos impedem e abre a lista filtrada. Ao excluir uma conta sem lançamentos, os cartões ligados a ela continuam, sem conta.
+
 ### Dados gerados ou mantidos
 - contas
 - cartÃµes

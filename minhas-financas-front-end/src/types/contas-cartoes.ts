@@ -18,6 +18,7 @@ export interface CartaoItem {
   diaFechamento: string;
   diaVencimento: string;
   contaPadraoPagamento: string;
+  contaPagamentoId: string | null;
   descricao: string;
   instituicao: string;
   tipo: number;
@@ -42,8 +43,35 @@ export interface CartaoPayload {
   diaFechamento: string;
   diaVencimento: string;
   contaPadraoPagamento: string;
+  contaPagamentoId: string | null;
   descricao: string;
   instituicao: string;
   tipo: number;
   usuarioId?: string;
+}
+
+export const TIPO_CARTAO = { credito: 0, debito: 1 } as const;
+
+export interface FaturaCartao {
+  dataVencimento: string;
+  valor: number;
+  atrasada: boolean;
+  /** Não recebe mais compras e pode ser paga. */
+  fechada: boolean;
+  lancamentoIds: string[];
+}
+
+export interface CartaoComFaturas {
+  cartao: CartaoItem;
+  quantidadeLancamentos: number;
+  /** Da mais antiga para a mais nova. */
+  faturas: FaturaCartao[];
+}
+
+export interface ResumoContasCartoes {
+  saldoContas: number;
+  totalInvestido: number;
+  faturasEmAberto: number;
+  contas: { conta: ContaItem; quantidadeLancamentos: number }[];
+  cartoes: CartaoComFaturas[];
 }
