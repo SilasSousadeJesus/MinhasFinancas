@@ -40,10 +40,16 @@ namespace MinhasFinancas.Application.Services
                 };
             }
 
-            var resultado = await _signInManager.PasswordSignInAsync(loginDTO.Email, loginDTO.Senha, false, true);
+            // Contas criadas antes desta regra foram gravadas com o bloqueio por tentativas desligado.
+            if (!await _userManager.GetLockoutEnabledAsync(user))
+            {
+                await _userManager.SetLockoutEnabledAsync(user, true);
+            }
+
+            var resultado = await _signInManager.PasswordSignInAsync(user, loginDTO.Senha, false, true);
 
             mensagem = resultado.Succeeded ? "Login efetuado com sucesso" :
-                           resultado.IsLockedOut ? "Esta Conta está bloqueada" :
+                           resultado.IsLockedOut ? "Muitas tentativas seguidas. Espere 5 minutos antes de tentar de novo." :
                            resultado.IsNotAllowed ? "Esta Conta não tem permissão para fazer login" :
                            resultado.RequiresTwoFactor ? "É necessário confirmar o login no seu email" :
                            "Erro ao tentar efetuar o login";
@@ -53,7 +59,7 @@ namespace MinhasFinancas.Application.Services
                 return new RetornoGenerico
                 {
                     Sucesso = false,
-                    HttpStatusCode = System.Net.HttpStatusCode.Unauthorized,
+                    HttpStatusCode = resultado.IsLockedOut ? System.Net.HttpStatusCode.TooManyRequests : System.Net.HttpStatusCode.Unauthorized,
                     MensagemSistema = mensagem,
                     MensagemUsuario = mensagem,
                     Dados = null

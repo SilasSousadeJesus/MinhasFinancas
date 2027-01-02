@@ -50,7 +50,6 @@ namespace MinhasFinancas.Application.Services
 
             var result = await _userManager.CreateAsync(identityUser, cadastroUsuarioDTO.Senha);
             if (result.Succeeded) {
-                await _userManager.SetLockoutEnabledAsync(identityUser, false);
                 await InformacoesComplementares(identityUser.Id);
                 await _perfilFinanceiroInicialService.GarantirPerfilFinanceiroValidoAsync(identityUser.Id);
             }

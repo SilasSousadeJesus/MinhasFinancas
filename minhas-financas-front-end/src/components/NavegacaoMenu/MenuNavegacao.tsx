@@ -87,6 +87,13 @@ const grupos: { titulo?: string; itens: ItemMenu[] }[] = [
   },
 ];
 
+/** Nome da página no menu, também para endereços internos dela, como o detalhe de uma projeção. */
+export function tituloDaRota(caminho: string) {
+  return grupos
+    .flatMap(({ itens }) => itens.flatMap((item) => item.subitens ?? [item]))
+    .find(({ href }) => caminho === href || caminho.startsWith(`${href}/`))?.titulo;
+}
+
 export const estiloItemMenu =
   "flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-[15px] font-medium leading-5 outline-none hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-ring";
 
