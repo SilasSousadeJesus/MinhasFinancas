@@ -11,6 +11,8 @@ namespace MinhasFinancas.Application.DTOs.Projecao
         public string UsuarioId { get; set; } = string.Empty;
         public List<RendaProjecaoDTO> Rendas { get; set; } = new();
         public List<RendaExtraMensalProjecaoDTO> RendasExtrasMensais { get; set; } = new();
+        /// <summary>Preenche os meses que não vieram em <see cref="DividasManuaisMensais"/>.</summary>
+        public decimal? DespesaMensalFixa { get; set; }
         public List<DividaManualMensalProjecaoDTO> DividasManuaisMensais { get; set; } = new();
     }
 }

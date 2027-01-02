@@ -1,379 +1,210 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/providers/auth-provider";
-import { ApiError } from "@/types/api";
-import { ProjecaoResumo } from "@/types/projecao";
-import { criarProjecao, excluirProjecao, listarProjecoes } from "@/services/api/projecao";
+import { CircleAlert, Info, Plus, RefreshCw, TriangleAlert } from "lucide-react";
+
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { ProjecaoPainel } from "@/components/projecao/ProjecaoPainel";
+import { duracao, mesPorExtenso, prazo, prazoJaPassou, situacaoDe } from "@/components/projecao/situacao";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { ProjecaoLoadingOverlay } from "./ProjecaoLoadingOverlay";
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value ?? 0);
-}
-
-function formatMonth(value?: string | null) {
-  if (!value) {
-    return "Não calculada";
-  }
-
-  const [year, month] = value.split("-");
-  if (!year || !month) {
-    return value;
-  }
-
-  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("pt-BR", {
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function getTodayMonthDate() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01T00:00:00`;
-}
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatarReais } from "@/lib/formatos";
+import { useAuth } from "@/providers/auth-provider";
+import { criarProjecao, excluirProjecao, listarProjecoes } from "@/services/api/projecao";
+import { ApiError } from "@/types/api";
+import { EditarProjecaoPayload, ProjecaoResumo } from "@/types/projecao";
 
 export function ProjecoesOverview() {
-  const router = useRouter();
   const { session } = useAuth();
-  const [projecoes, setProjecoes] = useState<ProjecaoResumo[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<ProjecaoResumo | null>(null);
-  const [novoNome, setNovoNome] = useState("");
-  const [novaAtreladaADespesas, setNovaAtreladaADespesas] = useState(true);
+  const usuarioId = session?.usuario.id ?? "";
+  const token = session?.token ?? "";
+  const [projecoes, setProjecoes] = useState<ProjecaoResumo[] | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState(false);
+  const [erro, setErro] = useState("");
+  const [painelAberto, setPainelAberto] = useState(false);
+  const [aviso, setAviso] = useState<{ texto: string; id: string | null } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
 
-  async function carregarProjecoes() {
-    if (!session?.usuario.id || !session.token) {
-      setErrorMessage("Sessão inválida. Faça login novamente.");
-      setIsLoading(false);
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !token) {
       return;
     }
 
     try {
-      setIsLoading(true);
-      setErrorMessage("");
-      const response = await listarProjecoes(session.usuario.id, session.token);
-      setProjecoes(response.dados ?? []);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível carregar as projeções.");
-      }
-    } finally {
-      setIsLoading(false);
+      setErroAoCarregar(false);
+      setProjecoes((await listarProjecoes(usuarioId, token)).dados ?? []);
+    } catch {
+      setErroAoCarregar(true);
     }
-  }
+  }, [usuarioId, token]);
 
   useEffect(() => {
-    void carregarProjecoes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.token, session?.usuario.id]);
+    void carregar();
+  }, [carregar]);
 
-  async function handleCriarProjecao() {
-    if (!session?.usuario.id || !session.token) {
-      setErrorMessage("Sessão inválida. Faça login novamente.");
-      return;
-    }
+  async function criar(dados: EditarProjecaoPayload) {
+    const { dados: id } = await criarProjecao({ ...dados, usuarioId }, token);
+    setErro("");
+    setAviso({ texto: "Projeção criada.", id });
+    await carregar();
+  }
 
-    if (!novoNome.trim()) {
-      setErrorMessage("Informe um nome para a projeção.");
-      return;
-    }
-
+  async function desfazer(id: string) {
     try {
-      setIsSubmitting(true);
-      setErrorMessage("");
-
-      const response = await criarProjecao(
-        {
-          nome: novoNome.trim(),
-          usuarioId: session.usuario.id,
-          dataInicial: getTodayMonthDate(),
-          valorAcumuladoInicial: 0,
-          valorObjetivo: 0,
-          mesesLimite: 60,
-          atreladaADespesas: novaAtreladaADespesas,
-          rendas: [{ nome: "Salário principal", valorMensal: 0 }],
-          rendasExtrasMensais: [],
-          dividasManuaisMensais: [],
-        },
-        session.token
-      );
-
-      const projecaoId = response.dados;
-      setCreateDialogOpen(false);
-      setNovoNome("");
-      setNovaAtreladaADespesas(true);
-
-      if (projecaoId) {
-        router.push(`/projecao/${projecaoId}`);
-        return;
-      }
-
-      await carregarProjecoes();
+      setErro("");
+      setOcupado(true);
+      await excluirProjecao(usuarioId, id, token);
+      await carregar();
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível criar a projeção.");
-      }
+      setErro(error instanceof ApiError ? error.message : "Não foi possível desfazer.");
+      window.scrollTo({ top: 0 });
     } finally {
-      setIsSubmitting(false);
+      setAviso(null);
+      setOcupado(false);
     }
   }
 
-  async function handleExcluirProjecao() {
-    if (!deleteTarget || !session?.usuario.id || !session.token) {
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      setErrorMessage("");
-      await excluirProjecao(session.usuario.id, deleteTarget.id, session.token);
-      setDeleteTarget(null);
-      await carregarProjecoes();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível excluir a projeção.");
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  const abrirNova = () => setPainelAberto(true);
+  const criada = aviso?.id;
 
   return (
-    <main className="relative min-w-0 flex-1 px-6 py-8 md:px-8">
-      <ProjecaoLoadingOverlay
-        visible={isLoading || isSubmitting}
-        message={isLoading ? "Carregando projeções..." : "Salvando projeção..."}
-      />
-
-      <div className="mx-auto max-w-7xl space-y-6">
-        <Card className="border-0 bg-transparent shadow-none">
-          <CardHeader className="px-0 pt-0">
-            <CardTitle className="text-3xl">Projeções</CardTitle>
-            <CardDescription className="mt-2 max-w-3xl text-base">
-              Crie cenários independentes para simular objetivos diferentes e abra cada card
-              para editar os dados completos da projeção.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <div className="flex justify-end">
-          <Button onClick={() => setCreateDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Criar projeções
-          </Button>
+    <main className="min-w-0 flex-1 px-4 py-5 md:p-8">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-4 md:gap-5">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[32px] font-bold leading-9">Projeções</h1>
+          {projecoes?.length ? (
+            <Button className="h-11 w-full gap-2 font-semibold sm:w-auto" onClick={abrirNova}>
+              <Plus className="h-5 w-5" aria-hidden />
+              Nova projeção
+            </Button>
+          ) : null}
         </div>
 
-        {errorMessage ? (
-          <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {errorMessage}
-          </div>
+        {erro ? (
+          <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <span className="min-w-0 break-words">{erro}</span>
+          </p>
         ) : null}
 
-        {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Card key={index} className="min-h-[220px] animate-pulse" />
+        {erroAoCarregar ? (
+          <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold">Não foi possível carregar as projeções</p>
+              <p>Elas estão guardadas. Confira a conexão e tente de novo.</p>
+              <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Tentar de novo
+              </Button>
+            </div>
+          </div>
+        ) : !projecoes ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+            <p role="status" className="sr-only">
+              Carregando suas projeções…
+            </p>
+            {[1, 2, 3, 4].map((posicao) => (
+              <div key={posicao} aria-hidden className="grid gap-3 rounded-xl border bg-card p-5 md:p-6">
+                <Skeleton className="h-5 w-2/5" />
+                <Skeleton className="h-9 w-4/5" />
+                <Skeleton className="h-2.5 w-full" />
+                <Skeleton className="h-5 w-3/5" />
+              </div>
             ))}
           </div>
         ) : projecoes.length === 0 ? (
-          <Card>
-            <CardContent className="flex min-h-[220px] flex-col items-center justify-center gap-4 text-center">
-              <div className="space-y-2">
-                <h2 className="text-xl font-semibold">Nenhuma projeção criada</h2>
-                <p className="max-w-xl text-sm text-muted-foreground">
-                  Crie sua primeira projeção para acompanhar quando cada objetivo pode
-                  ser alcançado com base nas suas rendas e nos lançamentos já existentes.
-                </p>
-              </div>
-              <Button onClick={() => setCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Criar primeira projeção
-              </Button>
-            </CardContent>
-          </Card>
+          <section className="painel-profundo grid justify-items-start gap-5">
+            <div>
+              <h2 className="max-w-[28ch] text-2xl font-bold leading-[31px] sm:text-[30px] sm:leading-[38px]">
+                Descubra em que mês você chega ao seu objetivo
+              </h2>
+              <p className="mt-1.5 max-w-[62ch] text-sobre-profundo-suave">
+                Diga quanto você precisa, quanto já guardou e quanto entra e sai por mês.
+              </p>
+            </div>
+            <Button className="h-11 gap-2 bg-white font-semibold text-[#07343c] hover:bg-white/90" onClick={abrirNova}>
+              <Plus className="h-5 w-5" aria-hidden />
+              Nova projeção
+            </Button>
+          </section>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {projecoes.map((projecao) => (
-              <Card
-                key={projecao.id}
-                className="group border-border/60 transition-all hover:-translate-y-1 hover:shadow-lg"
-              >
-                <CardHeader className="space-y-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <CardTitle className="text-2xl">{projecao.nome}</CardTitle>
-                      <CardDescription>
-                        Início em {formatMonth(projecao.dataInicial.slice(0, 7))}
-                      </CardDescription>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() => setDeleteTarget(projecao)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  <div className="rounded-2xl border bg-muted/30 p-4 text-center">
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      Objetivo
-                    </p>
-                    <p className="mt-3 text-2xl font-semibold">
-                      {formatCurrency(projecao.valorObjetivo)}
-                    </p>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  <div className="grid gap-2 text-sm text-muted-foreground">
-                    <div className="flex items-center justify-between">
-                      <span>Acumulado inicial</span>
-                      <span className="font-medium text-foreground">
-                        {formatCurrency(projecao.valorAcumuladoInicial)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Atrelada a despesas</span>
-                      <span className="font-medium text-foreground">
-                        {projecao.atreladaADespesas ? "Sim" : "Não"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Rendas cadastradas</span>
-                      <span className="font-medium text-foreground">{projecao.quantidadeRendas}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Meses simulados</span>
-                      <span className="font-medium text-foreground">{projecao.mesesLimite}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Status</span>
-                      <span className="text-right font-medium text-foreground">
-                        {projecao.resultadoAtual
-                          ? projecao.resultadoAtual.objetivoAlcancado
-                            ? `Atinge em ${formatMonth(projecao.resultadoAtual.mesObjetivo)}`
-                            : `Falta ${formatCurrency(projecao.resultadoAtual.valorRestanteParaObjetivo)}`
-                          : "Complete a configuração"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <Button asChild className="w-full">
-                    <Link href={`/projecao/${projecao.id}`}>Abrir projeção</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <>
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+              {projecoes.map((projecao) => (
+                <CartaoProjecao key={projecao.id} projecao={projecao} />
+              ))}
+            </ul>
+            <p className="flex gap-3 rounded-md bg-secondary p-4">
+              <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+              <span>
+                Cada projeção conta com toda a sobra do mês. Se você for guardar para mais de um objetivo ao mesmo tempo, os prazos
+                serão maiores.
+              </span>
+            </p>
+          </>
         )}
       </div>
 
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Nova projeção</DialogTitle>
-            <DialogDescription>
-              Crie o card agora e depois configure rendas, objetivo e acumulado na tela detalhada.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Nome da projeção</label>
-              <Input
-                value={novoNome}
-                onChange={(event) => setNovoNome(event.target.value)}
-                placeholder="Ex: reserva de emergência, carro, viagem"
-              />
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl border p-3">
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Atrelada a despesas</p>
-                <p className="text-xs text-muted-foreground">
-                  Se desligar, a coluna de dívidas será preenchida manualmente na tabela.
-                </p>
-              </div>
-              <Switch
-                checked={novaAtreladaADespesas}
-                onCheckedChange={setNovaAtreladaADespesas}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={handleCriarProjecao} disabled={isSubmitting}>
-              {isSubmitting ? "Criando..." : "Criar projeções"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir projeção</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta ação remove a projeção e todas as rendas vinculadas a ela.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleExcluirProjecao} disabled={isSubmitting}>
-              Excluir
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ProjecaoPainel aberto={painelAberto} projecao={null} aoFechar={() => setPainelAberto(false)} aoSalvar={criar} />
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={criada ? () => desfazer(criada) : undefined}
+        ocupado={ocupado}
+      />
     </main>
+  );
+}
+
+function CartaoProjecao({ projecao }: { projecao: ProjecaoResumo }) {
+  const { id, nome, valorAcumuladoInicial, valorObjetivo, mesesLimite, resultadoAtual } = projecao;
+  const situacao = situacaoDe(projecao);
+  const titulo = {
+    incompleta: "Falta completar",
+    alcancado: "Objetivo alcançado",
+    chega: mesPorExtenso(resultadoAtual?.mesObjetivo ?? ""),
+    "nao-chega": `Não chega em ${duracao(mesesLimite)}`,
+  }[situacao];
+  const apoio = {
+    incompleta: "Diga quanto você precisa e quanto entra por mês.",
+    alcancado: "Você já tem o valor que queria.",
+    chega: prazoJaPassou(projecao) ? "Esse mês já passou. Atualize os valores." : prazo(projecao),
+    "nao-chega": "Veja o que mudar para chegar antes.",
+  }[situacao];
+  const percentual = valorObjetivo > 0 ? Math.min((valorAcumuladoInicial / valorObjetivo) * 100, 100) : 0;
+  const prazoOtimista = situacao === "chega" && (resultadoAtual?.mesesSemDespesasLancadas ?? 0) > 0;
+
+  return (
+    <li className="grid min-w-0">
+      <Link
+        href={`/projecao/${id}`}
+        className="grid grid-cols-1 content-start gap-3 rounded-xl border bg-card p-5 outline-none transition-colors hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring md:p-6"
+      >
+        <span className="min-w-0">
+          <span className="block break-words text-muted-foreground">{nome}</span>
+          <span className="block font-titulo text-[26px] font-bold leading-[33px] sm:text-[30px] sm:leading-[38px]">{titulo}</span>
+          <span className="block">{apoio}</span>
+        </span>
+        {valorObjetivo > 0 ? (
+          <span>
+            <span className="block h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${percentual}%` }} />
+            </span>
+            <span className="mt-2 flex flex-wrap justify-between gap-x-4 tabular-nums">
+              <span>{formatarReais(valorAcumuladoInicial)} guardados</span>
+              <span className="text-muted-foreground">de {formatarReais(valorObjetivo)}</span>
+            </span>
+          </span>
+        ) : null}
+        {prazoOtimista ? (
+          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-atencao-suave px-2.5 py-1 text-[13px] font-semibold leading-[18px]">
+            <TriangleAlert className="h-4 w-4 shrink-0 text-atencao" aria-hidden />
+            Meses sem despesas lançadas
+          </span>
+        ) : null}
+      </Link>
+    </li>
   );
 }

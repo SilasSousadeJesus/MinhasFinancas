@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 02/01/2027
 
+- Nova tela de Projeções. Mostra primeiro em que mês você chega ao objetivo e avisa quando o prazo pode estar otimista por falta de despesas lançadas. As despesas podem ser um valor fixo por mês, com ajuste de um mês específico, e toda ação pode ser desfeita. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-projecoes/RECORD.md).
+
 - Nova tela de Compromissos financeiros. Mostra primeiro o que está em andamento, do mais antigo ao mais novo, e depois os encerrados. Um compromisso encerrado pode ser retomado, e toda ação pode ser desfeita. Ao cancelar, a tela avisa sobre o efeito na nota de Saúde financeira. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-compromissos-financeiros/RECORD.md).
 
 - Nova tela de Fluxo de caixa. Mostra quanto sobra em cada um de 12 meses, a comparação com o mês anterior e com a meta do perfil, e as receitas e despesas por categoria ou por data, com o que já foi pago ou recebido. A exportação para Excel continua com as mesmas opções. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-fluxo-de-caixa/RECORD.md).
