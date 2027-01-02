@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 01/01/2027
 
+- Nova tela de Contas e cartões. Mostra o saldo, o valor investido e as faturas de cada cartão, com pagamento da fatura e opção de desfazer. O cartão passou a ter uma conta de pagamento opcional, escolhida em lista. Excluir uma conta ou cartão em uso agora explica o motivo. A mudança inclui a migration `conta_pagamento_cartao`, aplicada quando a API é iniciada. Consulte o [registro](../.sdd/features/2027-01-01-nova-tela-contas-cartoes/RECORD.md).
+
 - Nova tela de Lançamentos. O mês, a busca e o botão Filtros ficam em uma linha, e a lista aparece logo abaixo. Os totais passaram a somar tudo o que foi filtrado, e há filtro de contas atrasadas. A lista abre por vencimento crescente, com 20 itens, e Limpar mantém o mês. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-01-nova-tela-lancamentos/RECORD.md).
 
 - Novo Dashboard com saldo previsto para o fim do mês, saldo de cada dia, contas atrasadas e dos próximos 7 dias e MF Score. O cálculo fica na camada `AnaliseFinanceira`. Saíram da tela o filtro de período, o cartão Resultado e o gráfico mensal de receitas e despesas.

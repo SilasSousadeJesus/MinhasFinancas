@@ -91,6 +91,8 @@ Valores usam `tabular-nums`. Em tabelas, alinhe à direita.
 | Pagar e receber | [useEfetivacao](../minhas-financas-front-end/src/components/lancamentos/useEfetivacao.tsx) | Qualquer botão que marque lançamento como pago ou recebido. Pergunta a conta quando falta. |
 | Situação do lançamento | [EtiquetaSituacao](../minhas-financas-front-end/src/components/lancamentos/EtiquetaSituacao.tsx) | Concluído, pendente, atrasado ou cancelado. Sempre com ícone e texto. |
 | Painel de filtros | [PainelFiltros](../minhas-financas-front-end/src/components/lancamentos/PainelFiltros.tsx) | Referência para telas com muitos filtros. |
+| Painel de formulário | [PainelFormulario](../minhas-financas-front-end/src/components/contas-cartoes/PainelFormulario.tsx) | Cadastro e edição curtos, sem sair da tela. Ações fixas no rodapé. |
+| Aviso com Desfazer | [AvisoFlutuante](../minhas-financas-front-end/src/components/AvisoFlutuante.tsx) | Confirma uma ação por 8 segundos e oferece desfazer quando possível. |
 | Valores e datas | [formatos.ts](../minhas-financas-front-end/src/lib/formatos.ts) | Reais, sinal e dia do mês. |
 | Botões, campos, diálogos e tabelas | [components/ui](../minhas-financas-front-end/src/components/ui/) | Já seguem as cores e os raios. |
 
@@ -126,4 +128,4 @@ Complementa as regras de idioma do [PROJECT_RULES](../PROJECT_RULES.md).
 
 ## Situação da adoção
 
-O Dashboard, a tela de Lançamentos e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
+O Dashboard, as telas de Lançamentos e de Contas e cartões e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
