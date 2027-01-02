@@ -31,12 +31,12 @@
 - O aviso diz "há 3 meses ou mais", que é a regra exata.
 - Salvar em Atualizar valores marca todos os itens como conferidos hoje, e o painel avisa antes.
 - O botão de gerar snapshot saiu da tela. Os snapshots guardados e a rota continuam.
-- `AtivoPatrimonialModal`, `PassivoPatrimonialModal` e `SnapshotPatrimonialModal` ficaram sem uso. Não foram removidos, porque a remoção de arquivos exige autorização.
+- `AtivoPatrimonialModal`, `PassivoPatrimonialModal` e `SnapshotPatrimonialModal` ficaram sem uso e foram removidos depois, com autorização do usuário em 02/01/2027. As funções do front usadas só por eles também saíram.
 
 ## Descobertas fora do escopo
 
-- O item "Investimento em Conta" também guarda valor próprio e pode divergir do valor investido das contas.
-- Depósitos, saques e movimentos de investimento mudam o saldo ao serem cadastrados, mesmo pendentes, e a exclusão não devolve o valor.
+- O item "Investimento em Conta" também guarda valor próprio e pode divergir do valor investido das contas. Registrado na [issue 19](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/19).
+- Depósitos, saques e movimentos de investimento mudam o saldo ao serem cadastrados, mesmo pendentes, e a exclusão não devolve o valor. Hoje esses tipos entram só pela planilha ou pela API. Registrado na [issue 20](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/20).
 
 ## Lacunas
 

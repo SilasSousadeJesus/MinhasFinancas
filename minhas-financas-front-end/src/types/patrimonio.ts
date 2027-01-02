@@ -107,8 +107,3 @@ export interface PassivoPatrimonialPayload {
   dataFim: string | null;
   usuarioId: string;
 }
-
-export interface SnapshotPatrimonialPayload {
-  dataReferencia: string;
-  observacao: string;
-}
