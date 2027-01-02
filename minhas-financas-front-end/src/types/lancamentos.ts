@@ -34,6 +34,7 @@ export interface FiltroLancamentosParams {
   contaId?: string;
   cartaoId?: string;
   statusLancamento?: string;
+  atrasados?: boolean;
   dataInicialLancamento?: string;
   dataFinalLancamento?: string;
   dataInicialVencimento?: string;
@@ -54,7 +55,16 @@ export interface ResultadoPaginado<T> {
   totalPaginas: number;
 }
 
-export type RespostaLancamentos = ResultadoPaginado<LancamentoResumo> | LancamentoResumo[];
+/** Somas de todos os lançamentos filtrados, sem os cancelados. */
+export interface TotaisLancamentos {
+  receitas: number;
+  despesas: number;
+  diferenca: number;
+}
+
+export interface RespostaLancamentos extends ResultadoPaginado<LancamentoResumo> {
+  totais: TotaisLancamentos;
+}
 
 export interface ResultadoImportacaoLancamentos {
   totalLinhas: number;

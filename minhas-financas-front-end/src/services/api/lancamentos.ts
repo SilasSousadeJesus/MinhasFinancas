@@ -22,6 +22,7 @@ const keyMap: Record<string, string> = {
   contaId: "ContaId",
   cartaoId: "CartaoId",
   statusLancamento: "StatusLancamento",
+  atrasados: "Atrasados",
   dataInicialLancamento: "DataInicialLancamento",
   dataFinalLancamento: "DataFinalLancamento",
   dataInicialVencimento: "DataInicialVencimento",

@@ -34,14 +34,14 @@ const SEM_CONTA = "sem-conta";
  * Marca lançamentos como pagos ou recebidos. Quando falta a conta, abre o diálogo de escolha.
  * Quem usa precisa renderizar `dialogo`.
  */
-export function useEfetivacao(aoConcluir: (alvo: AlvoEfetivacao) => void | Promise<void>) {
+export function useEfetivacao(aoConcluir: (alvo: AlvoEfetivacao, desfeito: boolean) => void | Promise<void>) {
   const { session } = useAuth();
   const [emAndamento, setEmAndamento] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [escolha, setEscolha] = useState<{ alvo: AlvoEfetivacao; contas: ContaItem[] } | null>(null);
   const [contaEscolhida, setContaEscolhida] = useState("");
 
-  async function executar(alvo: AlvoEfetivacao, acao: (token: string) => Promise<boolean>) {
+  async function executar(alvo: AlvoEfetivacao, acao: (token: string) => Promise<boolean>, desfeito = false) {
     if (!session?.token || emAndamento) {
       return;
     }
@@ -52,7 +52,7 @@ export function useEfetivacao(aoConcluir: (alvo: AlvoEfetivacao) => void | Promi
 
       if (await acao(session.token)) {
         setEscolha(null);
-        await aoConcluir(alvo);
+        await aoConcluir(alvo, desfeito);
       }
     } catch (error) {
       setErro(error instanceof ApiError ? error.message : "Não foi possível salvar. Confira sua conexão e tente de novo.");
@@ -98,7 +98,7 @@ export function useEfetivacao(aoConcluir: (alvo: AlvoEfetivacao) => void | Promi
     return executar(alvo, async (token) => {
       await desfazerEfetivacao(alvo.lancamentoIds, token);
       return true;
-    });
+    }, true);
   }
 
   const receita = escolha?.alvo.receita;
