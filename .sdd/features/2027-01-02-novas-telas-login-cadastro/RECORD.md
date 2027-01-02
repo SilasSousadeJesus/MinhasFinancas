@@ -33,7 +33,7 @@
 - [Issue 33](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/33): a API aceita senhas fracas e recusa senhas longas.
 - [Issue 34](https://github.com/SilasSousadeJesus/MinhasFinancas/issues/34): uma falha no meio do cadastro deixa a conta incompleta.
 - Editar o usuário aceita um e-mail que já é de outra conta. Depois disso, nenhuma das duas consegue entrar. Proposta ao usuário, sem issue.
-- `fundoCinza.jpg` e `logo02.webp` ficaram sem uso. A remoção depende de autorização.
+- `fundoCinza.jpg` e `logo02.webp` ficaram sem uso e foram removidos em 02/01/2027, com autorização do usuário.
 
 ## Lacunas
 
