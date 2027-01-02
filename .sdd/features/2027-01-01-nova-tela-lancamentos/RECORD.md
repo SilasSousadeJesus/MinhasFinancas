@@ -22,6 +22,7 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md) e o padrã
 - **Lint e build web** — concluídos sem erro.
 - **Conferência visual** — tela aberta no Chrome com uma API simulada e dados fictícios, em 1280, 1100, 820 e 390 px, com tema escuro em 1280 e 390 px, e nos estados carregando, vazio e erro. Não houve rolagem horizontal da página nem erro no console. Em 1280 px, a primeira linha da lista começa a 271 px do topo. O Dashboard foi reaberto em 1280 px por usar a etiqueta compartilhada.
 - **Fluxos no navegador** — pagar com conta vinculada, pagar o cartão escolhendo a conta, desfazer pelo aviso e pelo menu, combinar filtros, tirar etiquetas, limpar, buscar, trocar o mês, usar período livre, ordenar por valor, paginar, excluir e abrir a edição.
+- **Teste do usuário** — em 01/01/2027, o usuário informou que testou e aprovou a entrega. O ambiente e os fluxos usados não foram detalhados.
 
 ## Decisões e desvios
 
@@ -34,6 +35,5 @@ As regras estão no [guia de módulos](../../../docs/MODULE_GUIDE.md) e o padrã
 
 ## Lacunas ou próximos passos confirmados
 
-- **PENDENTE** — teste do usuário com a API, o MySQL e os dados reais. A API não foi iniciada e nenhum banco foi acessado.
-- **PENDENTE** — conferir no navegador importar, baixar modelo, exportar e gerenciar parcelas. Os serviços chamados são os mesmos, mas esses fluxos não foram executados nesta entrega.
+- **PENDENTE** — conferir no navegador importar, baixar modelo, exportar e gerenciar parcelas. Os serviços chamados são os mesmos, mas esses fluxos não foram executados na validação automatizada desta entrega, que usou uma API simulada.
 - Redesenhar o conteúdo das demais telas, uma por vez.
