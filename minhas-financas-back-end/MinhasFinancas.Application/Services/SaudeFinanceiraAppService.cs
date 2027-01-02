@@ -41,7 +41,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = ex.ToString();
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possível carregar a saúde financeira.";
                 retorno.Dados = null;
                 return retorno;

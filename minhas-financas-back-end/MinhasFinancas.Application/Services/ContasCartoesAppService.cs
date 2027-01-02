@@ -27,7 +27,7 @@ namespace MinhasFinancas.Application.Services
             catch (Exception ex)
             {
                 return new RetornoGenerico(
-                    false, $"{ex}", "Não foi possível carregar suas contas e cartões.", HttpStatusCode.InternalServerError);
+                    false, FalhaInterna.Registrar(ex), "Não foi possível carregar suas contas e cartões.", HttpStatusCode.InternalServerError);
             }
         }
     }

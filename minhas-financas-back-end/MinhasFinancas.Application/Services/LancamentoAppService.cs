@@ -72,7 +72,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel buscar a lista de lançamentos";
                 retorno.Dados = null;
                 return retorno;
@@ -127,7 +127,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel buscar a lista de lançamentos";
                 retorno.Dados = null;
                 return retorno;
@@ -178,7 +178,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possível carregar o fluxo de caixa simples.";
                 retorno.Dados = null;
                 return retorno;
@@ -240,7 +240,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possível exportar os lançamentos.";
                 retorno.Dados = null;
                 return retorno;
@@ -283,7 +283,7 @@ namespace MinhasFinancas.Application.Services
             }
             catch (Exception ex)
             {
-                return new RetornoGenerico(false, ex.ToString(), "Não foi possível gerar o modelo de importação.", HttpStatusCode.InternalServerError);
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível gerar o modelo de importação.", HttpStatusCode.InternalServerError);
             }
         }
 
@@ -382,7 +382,7 @@ namespace MinhasFinancas.Application.Services
             }
             catch (Exception ex)
             {
-                return new RetornoGenerico(false, ex.ToString(), "Não foi possível ler a planilha. Baixe um novo modelo e tente novamente.", HttpStatusCode.BadRequest);
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível ler a planilha. Baixe um novo modelo e tente novamente.", HttpStatusCode.BadRequest);
             }
         }
 
@@ -617,7 +617,7 @@ namespace MinhasFinancas.Application.Services
                 retorno.HttpStatusCode = ex is InvalidOperationException || ex is ArgumentOutOfRangeException
                     ? HttpStatusCode.BadRequest
                     : HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = ex is InvalidOperationException || ex is ArgumentOutOfRangeException
                     ? ex.Message
                     : "Não foi possível exportar o fluxo de caixa simples.";
@@ -645,7 +645,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel encontrar a lancamento";
                 retorno.Dados = null;
                 return retorno;
@@ -729,7 +729,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possível carregar o parcelamento.";
                 retorno.Dados = null;
                 return retorno;
@@ -826,7 +826,7 @@ namespace MinhasFinancas.Application.Services
                 retorno.HttpStatusCode = ex is InvalidOperationException
                     ? HttpStatusCode.BadRequest
                     : HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = ex is InvalidOperationException
                     ? ex.Message
                     : "Não foi possível atualizar o parcelamento.";
@@ -878,7 +878,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel criar o Lançamento";
                 retorno.Dados = null;
                 return retorno;
@@ -1228,7 +1228,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel deletar o Lancamento";
                 retorno.Dados = null;
                 return retorno;
@@ -1277,7 +1277,7 @@ namespace MinhasFinancas.Application.Services
                 retorno.HttpStatusCode = ex is InvalidOperationException
                     ? HttpStatusCode.BadRequest
                     : HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = ex is InvalidOperationException
                     ? ex.Message
                     : "Não foi possível editar o lançamento";
@@ -1389,7 +1389,7 @@ namespace MinhasFinancas.Application.Services
             var retorno = ex is InvalidOperationException
                 ? CriarRetornoStatus(HttpStatusCode.BadRequest, ex.Message)
                 : CriarRetornoStatus(HttpStatusCode.InternalServerError, mensagem);
-            retorno.MensagemSistema = $"{ex}";
+            retorno.MensagemSistema = FalhaInterna.Registrar(ex);
             return retorno;
         }
 
@@ -1424,7 +1424,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel buscar a lista de elementos";
                 retorno.Dados = null;
                 return retorno;

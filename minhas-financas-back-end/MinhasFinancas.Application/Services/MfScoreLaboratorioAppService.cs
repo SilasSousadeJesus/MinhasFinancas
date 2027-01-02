@@ -657,7 +657,7 @@ namespace MinhasFinancas.Application.Services
 
         private static RetornoGenerico CriarErro(Exception ex, string mensagemUsuario)
         {
-            return new RetornoGenerico(false, ex.ToString(), mensagemUsuario, HttpStatusCode.InternalServerError, null);
+            return new RetornoGenerico(false, FalhaInterna.Registrar(ex), mensagemUsuario, HttpStatusCode.InternalServerError, null);
         }
     }
 }

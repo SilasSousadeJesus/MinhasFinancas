@@ -38,9 +38,7 @@ export async function apiRequest<T>(
 
     if (!response.ok || !data?.sucesso) {
       throw new ApiError(
-        data?.mensagemUsuario ||
-          data?.mensagemSistema ||
-          (rawBody && !data ? rawBody : "Erro ao processar a requisicao."),
+        data?.mensagemUsuario || "Não foi possível concluir. Tente de novo em instantes.",
         response.status,
         data ?? undefined
       );
@@ -80,10 +78,7 @@ export async function downloadRequest(
       }
 
       throw new ApiError(
-        data?.mensagemUsuario ||
-          data?.mensagemSistema ||
-          rawBody ||
-          "Erro ao baixar o arquivo.",
+        data?.mensagemUsuario || "Não foi possível baixar o arquivo.",
         response.status,
         data ?? undefined
       );

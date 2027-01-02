@@ -284,6 +284,7 @@ namespace minhas_financas_back_end
             }
 
             app.UseCors("Frontend");
+            app.UseFalhaInterna();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();

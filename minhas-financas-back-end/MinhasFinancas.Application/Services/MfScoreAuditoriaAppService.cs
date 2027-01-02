@@ -63,7 +63,7 @@ namespace MinhasFinancas.Application.Services
             {
                 return Task.FromResult(new RetornoGenerico(
                     false,
-                    ex.ToString(),
+                    FalhaInterna.Registrar(ex),
                     "Nao foi possivel gerar a auditoria do MF Score.",
                     HttpStatusCode.InternalServerError,
                     null));
@@ -99,7 +99,7 @@ namespace MinhasFinancas.Application.Services
             {
                 return Task.FromResult(new RetornoGenerico(
                     false,
-                    ex.ToString(),
+                    FalhaInterna.Registrar(ex),
                     "Nao foi possivel gerar a auditoria humana do MF Score.",
                     HttpStatusCode.InternalServerError,
                     null));

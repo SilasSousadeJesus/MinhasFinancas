@@ -55,7 +55,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel criar  Conta";
                 retorno.Dados = null;
                 return retorno;
@@ -95,7 +95,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel buscar a lista de contas";
                 retorno.Dados = null;
                 return retorno;
@@ -134,7 +134,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel encontrar o Conta";
                 retorno.Dados = null;
                 return retorno;
@@ -177,7 +177,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel Deletar a conta";
                 retorno.Dados = null;
                 return retorno;
@@ -220,7 +220,7 @@ namespace MinhasFinancas.Application.Services
             {
                 retorno.Sucesso = false;
                 retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = $"{ex}";
+                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
                 retorno.MensagemUsuario = "Não foi possivel Editar a conta";
                 retorno.Dados = null;
                 return retorno;

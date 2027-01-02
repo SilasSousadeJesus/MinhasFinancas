@@ -63,7 +63,7 @@ namespace MinhasFinancas.Application.Services
             }
             catch (Exception ex)
             {
-                return new RetornoGenerico(false, ex.ToString(), "Não foi possível carregar o histórico de análises.", HttpStatusCode.InternalServerError, null);
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível carregar o histórico de análises.", HttpStatusCode.InternalServerError, null);
             }
         }
 
@@ -93,7 +93,7 @@ namespace MinhasFinancas.Application.Services
             }
             catch (Exception ex)
             {
-                return new RetornoGenerico(false, ex.ToString(), "Não foi possível carregar a análise histórica.", HttpStatusCode.InternalServerError, null);
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível carregar a análise histórica.", HttpStatusCode.InternalServerError, null);
             }
         }
 
@@ -126,7 +126,7 @@ namespace MinhasFinancas.Application.Services
             }
             catch (Exception ex)
             {
-                return new RetornoGenerico(false, ex.ToString(), "Não foi possível excluir a análise histórica.", HttpStatusCode.InternalServerError, null);
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível excluir a análise histórica.", HttpStatusCode.InternalServerError, null);
             }
         }
 
