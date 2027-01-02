@@ -127,6 +127,60 @@ namespace MinhasFinancas.Infra.Data.Repositories
             await _context.SaveChangesAsync();
         }
 
+        public async Task<List<UsoDeCategoria>> BuscarUsoAsync(string usuarioId)
+        {
+            return await _context.Lancamento
+                .Where(x => x.UsuarioId == usuarioId && (x.CategoriaId != null || x.SubCategoriaId != null))
+                .GroupBy(x => new { x.CategoriaId, x.SubCategoriaId })
+                .Select(x => new UsoDeCategoria(x.Key.CategoriaId, x.Key.SubCategoriaId, x.Count()))
+                .ToListAsync();
+        }
+
+        public async Task<int> ContarLancamentosDaCategoriaAsync(Categoria categoria)
+        {
+            var subCategorias = IdsDasSubCategorias(categoria);
+
+            return await _context.Lancamento.CountAsync(x =>
+                x.CategoriaId == categoria.Id || (x.SubCategoriaId != null && subCategorias.Contains(x.SubCategoriaId.Value)));
+        }
+
+        public async Task<int> ContarLancamentosDaSubCategoriaAsync(Guid subCategoriaId)
+        {
+            return await _context.Lancamento.CountAsync(x => x.SubCategoriaId == subCategoriaId);
+        }
+
+        public async Task MoverEDeletarCategoriaAsync(Categoria categoria, Guid destinoId)
+        {
+            var subCategorias = IdsDasSubCategorias(categoria);
+            await using var transacao = await _context.Database.BeginTransactionAsync();
+
+            // A subcategoria pertence à categoria que vai sair, então não acompanha o lançamento.
+            await _context.Lancamento
+                .Where(x => x.SubCategoriaId != null && subCategorias.Contains(x.SubCategoriaId.Value))
+                .ExecuteUpdateAsync(x => x.SetProperty(l => l.SubCategoriaId, (Guid?)null));
+            await _context.Lancamento
+                .Where(x => x.CategoriaId == categoria.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(l => l.CategoriaId, destinoId));
+
+            await DeletarElementoAsync(categoria);
+            await transacao.CommitAsync();
+        }
+
+        public async Task MoverEDeletarSubCategoriaAsync(SubCategoria subCategoria, Guid? destinoId)
+        {
+            await using var transacao = await _context.Database.BeginTransactionAsync();
+
+            await _context.Lancamento
+                .Where(x => x.SubCategoriaId == subCategoria.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(l => l.SubCategoriaId, destinoId));
+
+            await DeletarSubCategoriaAsync(subCategoria);
+            await transacao.CommitAsync();
+        }
+
+        private static List<Guid> IdsDasSubCategorias(Categoria categoria) =>
+            categoria.SubCategorias?.Select(x => x.Id).ToList() ?? [];
+
         public async Task DeletarSubCategoriaAsync(SubCategoria subCategoria)
         {
             _context.Set<SubCategoria>().Remove(subCategoria);

@@ -20,6 +20,8 @@ O **MF Score oficial no código é `mf-score-v2.7-1000`**. A versão adota as se
 
 **Nova tela de Saúde financeira.** Implementada na branch `claude/project-thread-ta7yfl`, atualizada a partir da `develop`. A API passou a devolver `leitura`, com histórico por mês, próximos passos, números de cada área e descontos. Não há migration e a nota não mudou. O usuário aprovou a tela em 02/01/2027. Essa entrega foi integrada à `develop`. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-saude-financeira/RECORD.md).
 
+**Nova tela de Configurações.** Implementada na branch `claude/project-thread-ta7yfl`. Excluir uma categoria com lançamentos agora pede um destino e move tudo antes. As categorias iniciais ganharam acentos, só para contas novas. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
+
 **Novas telas de Login e Cadastro.** Implementadas na branch `claude/project-thread-ta7yfl`. A API bloqueia a conta por 5 minutos depois de 5 senhas erradas seguidas e responde 429. Contas antigas ganham o bloqueio na primeira tentativa de login. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-novas-telas-login-cadastro/RECORD.md).
 
 **Nova tela de Projeções.** Implementada na branch `claude/project-thread-ta7yfl`. Lista e detalhe mostram primeiro em que mês o objetivo é alcançado. A API aceita `despesaMensalFixa` e informa os meses sem despesas lançadas, que contam como zero. Não há migration. O teste do usuário na `develop` está pendente. Consulte o [registro](.sdd/features/2027-01-02-nova-tela-projecoes/RECORD.md).

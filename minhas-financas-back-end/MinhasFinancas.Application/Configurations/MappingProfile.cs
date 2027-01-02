@@ -22,7 +22,7 @@ namespace MinhasFinancas.Application.Configurations
             CreateMap<CadastrarCartaoDTO, Cartao>();
             CreateMap<EditarCartaoDTO, Cartao>();
 
-            CreateMap<CadastrarCategoriaDTO, Categoria>();
+            CreateMap<CadastrarCategoriaDTO, Categoria>().ForMember(x => x.SubCategorias, x => x.Ignore());
             CreateMap<EditarCategoriaDTO, Categoria>();
             CreateMap<CadastrarSubCategoriaDTO, SubCategoria>();
             CreateMap<EditarSubCategoriaDTO, SubCategoria>();

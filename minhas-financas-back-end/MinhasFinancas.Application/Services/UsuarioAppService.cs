@@ -136,8 +136,11 @@ namespace MinhasFinancas.Application.Services
                 };
             }
 
-            user.Nome = editarUsuarioDTO.Nome != user.Nome ? editarUsuarioDTO.Nome : user.Nome;
-            user.Email = editarUsuarioDTO.Email != user.Email ? editarUsuarioDTO.Email : user.Email;
+            user.Nome = editarUsuarioDTO.Nome.Trim();
+            if (!string.IsNullOrWhiteSpace(editarUsuarioDTO.Email))
+            {
+                user.Email = editarUsuarioDTO.Email;
+            }
 
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
@@ -158,7 +161,8 @@ namespace MinhasFinancas.Application.Services
                 HttpStatusCode = System.Net.HttpStatusCode.OK,
                 MensagemSistema = "Usuário atualizado com sucesso",
                 MensagemUsuario = "Usuário atualizado com sucesso",
-                Dados = user
+                // A entidade completa levaria o hash da senha na resposta.
+                Dados = new { user.Id, user.Nome, user.Email }
             };
         }
 

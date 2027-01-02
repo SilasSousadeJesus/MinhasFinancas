@@ -62,6 +62,13 @@ namespace MinhasFinancas.API.Controllers
             return Ok(dados);
         }
         [Authorize]
+        [HttpGet("BuscarCategoriasComUso/{usuarioId}")]
+        public async Task<IActionResult> BuscarCategoriasComUso([FromRoute] string usuarioId)
+        {
+            var dados = await _appService.BuscarCategoriasComUsoAsync(usuarioId);
+            return dados.Sucesso ? Ok(dados) : StatusCode((int)dados.HttpStatusCode!, dados);
+        }
+        [Authorize]
         [HttpGet("BuscarUmaCategoria/{usuarioId}/{categoriaId}")]
         public async Task<IActionResult> BuscarUmaCategoria([FromRoute] string usuarioId, [FromRoute] Guid categoriaId)
         {
@@ -97,6 +104,7 @@ namespace MinhasFinancas.API.Controllers
                     System.Net.HttpStatusCode.Unauthorized => Unauthorized(dados),
                     System.Net.HttpStatusCode.NotFound => NotFound(dados),
                     System.Net.HttpStatusCode.BadRequest => BadRequest(dados),
+                    System.Net.HttpStatusCode.Conflict => Conflict(dados),
                     System.Net.HttpStatusCode.InternalServerError => StatusCode(500, dados),
                     _ => BadRequest(dados)
                 };
@@ -106,10 +114,10 @@ namespace MinhasFinancas.API.Controllers
         }
         [Authorize]
         [HttpDelete("DeletarCategoria/{usuarioId}/{categoriaId}")]
-        public async Task<IActionResult> DeletarCategoria([FromRoute] string usuarioId, [FromRoute] Guid categoriaId)
+        public async Task<IActionResult> DeletarCategoria([FromRoute] string usuarioId, [FromRoute] Guid categoriaId, [FromQuery] Guid? destinoId)
         {
 
-            var dados = await _appService.DeletarElementoAsync(usuarioId, categoriaId);
+            var dados = await _appService.DeletarCategoriaAsync(usuarioId, categoriaId, destinoId);
 
             if (!dados.Sucesso)
             {
@@ -118,6 +126,7 @@ namespace MinhasFinancas.API.Controllers
                     System.Net.HttpStatusCode.Unauthorized => Unauthorized(dados),
                     System.Net.HttpStatusCode.NotFound => NotFound(dados),
                     System.Net.HttpStatusCode.BadRequest => BadRequest(dados),
+                    System.Net.HttpStatusCode.Conflict => Conflict(dados),
                     System.Net.HttpStatusCode.InternalServerError => StatusCode(500, dados),
                     _ => BadRequest(dados)
                 };
@@ -218,10 +227,10 @@ namespace MinhasFinancas.API.Controllers
         }
         [Authorize]
         [HttpDelete("DeletarSubCategoria/{usuarioId}/{categoriaId}/{subCategoriaId}")]
-        public async Task<IActionResult> DeletarCategoria([FromRoute] string UsuarioId, [FromRoute] Guid categoriaId, [FromRoute] Guid subCategoriaId)
+        public async Task<IActionResult> DeletarCategoria([FromRoute] string UsuarioId, [FromRoute] Guid categoriaId, [FromRoute] Guid subCategoriaId, [FromQuery] Guid? destinoId)
         {
 
-            var dados = await _appService.DeletarSubCategoriaAsync(UsuarioId, categoriaId, subCategoriaId);
+            var dados = await _appService.DeletarSubCategoriaAsync(UsuarioId, categoriaId, subCategoriaId, destinoId);
 
             if (!dados.Sucesso)
             {
@@ -230,6 +239,7 @@ namespace MinhasFinancas.API.Controllers
                     System.Net.HttpStatusCode.Unauthorized => Unauthorized(dados),
                     System.Net.HttpStatusCode.NotFound => NotFound(dados),
                     System.Net.HttpStatusCode.BadRequest => BadRequest(dados),
+                    System.Net.HttpStatusCode.Conflict => Conflict(dados),
                     System.Net.HttpStatusCode.InternalServerError => StatusCode(500, dados),
                     _ => BadRequest(dados)
                 };

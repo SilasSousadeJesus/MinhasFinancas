@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MinhasFinancas.Application.DTOs.MfScoreLaboratorio;
 using MinhasFinancas.Application.DTOs.Usuario;
 using MinhasFinancas.Application.Interfaces;
+using MinhasFinancas.CrossCutting.Util;
 using MinhasFinancas.CrossCutting.Util.Enum;
 using MinhasFinancas.Domain.Entities;
 using MinhasFinancas.Infra;
@@ -627,7 +628,7 @@ namespace MinhasFinancas.Application.Services
 
             var data = CriarDataSegura(competencia, dia);
             var (status, efetivacao) = ResolverStatusLancamento(data, EnumTipoLancamento.Despesa, agora, false);
-            var subcategoria = nomeSubcategoria == null ? null : categoria.SubCategorias?.FirstOrDefault(x => x.NomeSubCategoria == nomeSubcategoria);
+            var subcategoria = nomeSubcategoria == null ? null : categoria.SubCategorias?.FirstOrDefault(x => Nomes.Iguais(x.NomeSubCategoria, nomeSubcategoria));
 
             lancamentos.Add(new Lancamento
             {
@@ -721,7 +722,7 @@ namespace MinhasFinancas.Application.Services
 
         private static Categoria BuscarCategoria(List<Categoria> categorias, string nome)
         {
-            return categorias.First(x => x.NomeCategoria == nome);
+            return categorias.First(x => Nomes.Iguais(x.NomeCategoria, nome));
         }
 
         private static UsuarioMfScoreLaboratorioDTO MapearUsuarioSintetico(Usuario usuario)
@@ -1170,7 +1171,7 @@ namespace MinhasFinancas.Application.Services
                     return null;
                 }
 
-                return categoria.SubCategorias?.FirstOrDefault(x => x.NomeSubCategoria == nomeSubCategoria);
+                return categoria.SubCategorias?.FirstOrDefault(x => Nomes.Iguais(x.NomeSubCategoria, nomeSubCategoria));
             }
         }
 

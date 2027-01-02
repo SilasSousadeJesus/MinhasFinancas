@@ -140,7 +140,20 @@ namespace MinhasFinancas.Application.Services
                     return retorno;
                 }
 
+                var nomesDasSubCategorias = (elementoDTO.SubCategorias ?? []).Select(NormalizarNome).ToList();
+
+                if (nomesDasSubCategorias.Any(x => x.Length is < 2 or > 20))
+                {
+                    return Recusar("Cada subcategoria deve ter de 2 a 20 caracteres.", HttpStatusCode.BadRequest);
+                }
+
+                if (nomesDasSubCategorias.Distinct(StringComparer.CurrentCultureIgnoreCase).Count() != nomesDasSubCategorias.Count)
+                {
+                    return Recusar("Há subcategorias com o mesmo nome.", HttpStatusCode.BadRequest);
+                }
+
                 var categoria = _mapper.Map<Categoria>(elementoDTO);
+                categoria.SubCategorias = nomesDasSubCategorias.Select(x => new SubCategoria { NomeSubCategoria = x }).ToList();
 
                 await _categoriaRepository.CadastrarElementoAsync(categoria);
 
@@ -162,44 +175,79 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
-        public async Task<RetornoGenerico> DeletarElementoAsync(string idPatrono, Guid idElemento)
-        {
-            var retorno = new RetornoGenerico();
+        public Task<RetornoGenerico> DeletarElementoAsync(string idPatrono, Guid idElemento) =>
+            DeletarCategoriaAsync(idPatrono, idElemento, null);
 
+        public async Task<RetornoGenerico> DeletarCategoriaAsync(string usuarioId, Guid categoriaId, Guid? destinoId)
+        {
             try
             {
-                var buscaPorCartao = await BuscarUmElementoAsync(idPatrono, idElemento);
-
-                if (!buscaPorCartao.Sucesso)
+                var categoria = await _categoriaRepository.BuscarUmElementoAsync(usuarioId, categoriaId);
+                if (categoria == null)
                 {
-                    retorno.Sucesso = buscaPorCartao.Sucesso;
-                    retorno.HttpStatusCode = buscaPorCartao.HttpStatusCode;
-                    retorno.MensagemSistema = buscaPorCartao.MensagemSistema;
-                    retorno.MensagemUsuario = buscaPorCartao.MensagemUsuario;
-                    retorno.Dados = null;
-
-                    return retorno;
+                    return Recusar("Categoria não encontrada.", HttpStatusCode.NotFound);
                 }
 
-                await _categoriaRepository.DeletarElementoAsync(buscaPorCartao.Dados);
+                var quantidade = await _categoriaRepository.ContarLancamentosDaCategoriaAsync(categoria);
+                if (quantidade == 0)
+                {
+                    await _categoriaRepository.DeletarElementoAsync(categoria);
+                    return new RetornoGenerico(true, "Categoria excluída", "Categoria excluída.", HttpStatusCode.OK);
+                }
 
-                retorno.Sucesso = true;
-                retorno.HttpStatusCode = HttpStatusCode.OK;
-                retorno.MensagemSistema = "categoria deletada com sucesso";
-                retorno.MensagemUsuario = "categoria Deletada";
-                retorno.Dados = null;
-                return retorno;
+                if (destinoId == null)
+                {
+                    return Recusar(MensagemEmUso(categoria.NomeCategoria, quantidade), HttpStatusCode.Conflict);
+                }
+
+                var destino = await _categoriaRepository.BuscarUmElementoAsync(usuarioId, destinoId.Value);
+                if (destino == null || destino.Id == categoria.Id || destino.Tipo != categoria.Tipo)
+                {
+                    return Recusar("Escolha outra categoria do mesmo tipo para receber os lançamentos.", HttpStatusCode.BadRequest);
+                }
+
+                await _categoriaRepository.MoverEDeletarCategoriaAsync(categoria, destino.Id);
+                return new RetornoGenerico(true, "Lançamentos movidos e categoria excluída", "Categoria excluída.", HttpStatusCode.OK);
             }
             catch (Exception ex)
             {
-                retorno.Sucesso = false;
-                retorno.HttpStatusCode = HttpStatusCode.InternalServerError;
-                retorno.MensagemSistema = FalhaInterna.Registrar(ex);
-                retorno.MensagemUsuario = "Não foi possivel deletar a categoria";
-                retorno.Dados = null;
-                return retorno;
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível excluir a categoria.", HttpStatusCode.InternalServerError);
             }
         }
+
+        public async Task<RetornoGenerico> BuscarCategoriasComUsoAsync(string usuarioId)
+        {
+            try
+            {
+                var categorias = await _categoriaRepository.BuscarTodosOsElementosAsync(usuarioId);
+                var uso = await _categoriaRepository.BuscarUsoAsync(usuarioId);
+
+                var dados = categorias.Select(categoria =>
+                {
+                    var subCategorias = (categoria.SubCategorias ?? [])
+                        .Select(x => new SubCategoriaComUsoDTO(x.Id, x.NomeSubCategoria, uso.Where(u => u.SubCategoriaId == x.Id).Sum(u => u.Quantidade)))
+                        .ToList();
+                    var quantidade = uso
+                        .Where(u => u.CategoriaId == categoria.Id || subCategorias.Any(x => x.Id == u.SubCategoriaId))
+                        .Sum(u => u.Quantidade);
+
+                    return new CategoriaComUsoDTO(categoria.Id, categoria.NomeCategoria, categoria.Icone, categoria.Tipo, quantidade, subCategorias);
+                }).ToList();
+
+                return new RetornoGenerico(true, "Categorias encontradas", "Categorias encontradas.", HttpStatusCode.OK) { Dados = dados };
+            }
+            catch (Exception ex)
+            {
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), "Não foi possível buscar as categorias.", HttpStatusCode.InternalServerError);
+            }
+        }
+
+        private static RetornoGenerico Recusar(string mensagem, HttpStatusCode codigo) => new(false, mensagem, mensagem, codigo);
+
+        private static string MensagemEmUso(string nome, int quantidade) =>
+            quantidade == 1
+                ? $"Há 1 lançamento em {nome}. Escolha para onde ele vai antes de excluir."
+                : $"Há {quantidade} lançamentos em {nome}. Escolha para onde eles vão antes de excluir.";
 
         public async Task<RetornoGenerico> EditarElementoAsync(string idPatrono, Guid elementoId, EditarCategoriaDTO elementoDTO)
         {
@@ -236,6 +284,12 @@ namespace MinhasFinancas.Application.Services
                     retorno.MensagemUsuario = "Voce ja possui uma categoria com esse nome";
                     retorno.Dados = null;
                     return retorno;
+                }
+
+                var atual = (Categoria)buscaPorBanco.Dados!;
+                if (atual.Tipo != elementoDTO.Tipo && await _categoriaRepository.ContarLancamentosDaCategoriaAsync(atual) > 0)
+                {
+                    return Recusar("O tipo não pode mudar, porque há lançamentos nesta categoria.", HttpStatusCode.Conflict);
                 }
 
                 var categoria = _mapper.Map<Categoria>(elementoDTO);
@@ -361,7 +415,7 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
-        public async Task<RetornoGenerico> DeletarSubCategoriaAsync(string usuarioId, Guid categoriaId, Guid subCategoriaId)
+        public async Task<RetornoGenerico> DeletarSubCategoriaAsync(string usuarioId, Guid categoriaId, Guid subCategoriaId, Guid? destinoId = null)
         {
             var retorno = new RetornoGenerico();
 
@@ -384,7 +438,26 @@ namespace MinhasFinancas.Application.Services
                     return new RetornoGenerico(false, "Subcategoria não encontrada", "Subcategoria não encontrada", HttpStatusCode.NotFound);
                 }
 
-                await _categoriaRepository.DeletarSubCategoriaAsync(subCategoria);
+                var quantidade = await _categoriaRepository.ContarLancamentosDaSubCategoriaAsync(subCategoriaId);
+                if (quantidade == 0)
+                {
+                    await _categoriaRepository.DeletarSubCategoriaAsync(subCategoria);
+                }
+                else if (destinoId == null)
+                {
+                    return Recusar(MensagemEmUso(subCategoria.NomeSubCategoria, quantidade), HttpStatusCode.Conflict);
+                }
+                else
+                {
+                    var soCategoria = destinoId == categoriaId;
+                    if (destinoId == subCategoriaId
+                        || (!soCategoria && await _categoriaRepository.BuscarUmaSubCategoriaAsync(categoriaId, destinoId.Value) == null))
+                    {
+                        return Recusar("Escolha outra subcategoria da mesma categoria para receber os lançamentos.", HttpStatusCode.BadRequest);
+                    }
+
+                    await _categoriaRepository.MoverEDeletarSubCategoriaAsync(subCategoria, soCategoria ? null : destinoId);
+                }
 
                 return new RetornoGenerico(true, "Subcategoria deletada com sucesso", "Subcategoria deletada", HttpStatusCode.OK);
             }

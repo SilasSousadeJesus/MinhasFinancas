@@ -1,12 +1,12 @@
 [
   {
-    "nomeCategoria": "Salario",
+    "nomeCategoria": "Salário",
     "icone": "Receita.png",
     "tipo": "Receita",
     "subCategorias": [
       "CLT",
       "Adiantamento",
-      "Decimo Terceiro",
+      "Décimo Terceiro",
       "Horas Extras"
     ]
   },
@@ -16,7 +16,7 @@
     "tipo": "Receita",
     "subCategorias": [
       "INSS",
-      "Previdencia Privada"
+      "Previdência Privada"
     ]
   },
   {
@@ -24,7 +24,7 @@
     "icone": "Receita.png",
     "tipo": "Receita",
     "subCategorias": [
-      "Acoes",
+      "Ações",
       "FIIs",
       "ETFs"
     ]
@@ -35,28 +35,28 @@
     "tipo": "Receita",
     "subCategorias": [
       "Freelance",
-      "Comissao",
+      "Comissão",
       "Bico",
       "Consultoria"
     ]
   },
   {
-    "nomeCategoria": "Pro labore",
+    "nomeCategoria": "Pró-labore",
     "icone": "Receita.png",
     "tipo": "Receita",
     "subCategorias": [
       "Mensal",
-      "Distribuicao"
+      "Distribuição"
     ]
   },
   {
-    "nomeCategoria": "Bonus",
+    "nomeCategoria": "Bônus",
     "icone": "Receita.png",
     "tipo": "Receita",
     "subCategorias": [
       "Meta",
       "Performance",
-      "Participacao nos Lucros"
+      "Participação (PLR)"
     ]
   },
   {
@@ -65,7 +65,7 @@
     "tipo": "Receita",
     "subCategorias": [
       "Trabalho",
-      "Saude",
+      "Saúde",
       "Viagem"
     ]
   },
@@ -74,9 +74,9 @@
     "icone": "Receita.png",
     "tipo": "Receita",
     "subCategorias": [
-      "Eletronicos",
+      "Eletrônicos",
       "Roupas",
-      "Moveis",
+      "Móveis",
       "Outros"
     ]
   },
@@ -85,17 +85,17 @@
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
-      "Condominio",
-      "Agua",
+      "Condomínio",
+      "Água",
       "Energia",
-      "Gas",
+      "Gás",
       "Internet",
-      "Manutencao",
+      "Manutenção",
       "Aluguel"
     ]
   },
   {
-    "nomeCategoria": "Alimentacao",
+    "nomeCategoria": "Alimentação",
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
@@ -111,27 +111,27 @@
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
-      "Combustivel",
+      "Combustível",
       "Aplicativo",
-      "Onibus",
-      "Metro",
-      "Manutencao",
+      "Ônibus",
+      "Metrô",
+      "Manutenção",
       "Estacionamento"
     ]
   },
   {
-    "nomeCategoria": "Saude",
+    "nomeCategoria": "Saúde",
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
-      "Farmacia",
+      "Farmácia",
       "Consultas",
       "Exames",
-      "Plano de Saude"
+      "Plano de Saúde"
     ]
   },
   {
-    "nomeCategoria": "Educacao",
+    "nomeCategoria": "Educação",
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
@@ -153,13 +153,13 @@
     ]
   },
   {
-    "nomeCategoria": "Vestuario",
+    "nomeCategoria": "Vestuário",
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
       "Roupas",
-      "Calcados",
-      "Acessorios"
+      "Calçados",
+      "Acessórios"
     ]
   },
   {
@@ -167,7 +167,7 @@
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
-      "Musica",
+      "Música",
       "Filmes",
       "Software",
       "Jogos"
@@ -189,10 +189,10 @@
     "icone": "Despesa.png",
     "tipo": "Despesa",
     "subCategorias": [
-      "Racao",
-      "Veterinario",
+      "Ração",
+      "Veterinário",
       "Banho e Tosa",
-      "Acessorios"
+      "Acessórios"
     ]
   },
   {
@@ -231,7 +231,7 @@
     "subCategorias": []
   },
   {
-    "nomeCategoria": "Renda Variavel",
+    "nomeCategoria": "Renda Variável",
     "icone": "Investimento.png",
     "tipo": "Investimento",
     "subCategorias": []
@@ -249,7 +249,7 @@
     "subCategorias": []
   },
   {
-    "nomeCategoria": "Previdencia",
+    "nomeCategoria": "Previdência",
     "icone": "Investimento.png",
     "tipo": "Investimento",
     "subCategorias": []

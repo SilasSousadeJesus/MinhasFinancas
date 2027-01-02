@@ -15,14 +15,31 @@ export interface CategoriaResumo {
   subCategorias?: SubCategoriaResumo[] | null;
 }
 
-export interface CadastrarCategoriaPayload {
+export interface SubCategoriaComUso {
+  id: string;
+  nomeSubCategoria: string;
+  quantidadeLancamentos: number;
+}
+
+export interface CategoriaComUso {
+  id: string;
+  nomeCategoria: string;
+  icone: string;
+  tipo: TipoCategoria;
+  quantidadeLancamentos: number;
+  subCategorias: SubCategoriaComUso[];
+}
+
+export interface EditarCategoriaPayload {
   nomeCategoria: string;
   icone: string;
   tipo: TipoCategoria;
   usuarioId: string;
 }
 
-export interface EditarCategoriaPayload extends CadastrarCategoriaPayload {}
+export interface CadastrarCategoriaPayload extends EditarCategoriaPayload {
+  subCategorias: string[];
+}
 
 export interface CadastrarSubCategoriaPayload {
   nomeSubCategoria: string;

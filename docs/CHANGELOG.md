@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 02/01/2027
 
+- Nova tela de Configurações. As categorias mostram as subcategorias e a quantidade de lançamentos. Excluir uma categoria em uso pergunta para onde os lançamentos vão. A aba Sua conta permite alterar o nome e escolher o tema. As categorias iniciais de contas novas têm acentos. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).
+
 - Novas telas de Login e Cadastro. Os erros explicam o que fazer, a senha pode ser mostrada e quem tentou abrir uma página volta para ela depois de entrar. A conta passou a ser bloqueada por 5 minutos depois de 5 senhas erradas seguidas, também nas contas antigas. Saíram os botões de GitHub e Google, que não tinham função. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-novas-telas-login-cadastro/RECORD.md).
 
 - Nova tela de Projeções. Mostra primeiro em que mês você chega ao objetivo e avisa quando o prazo pode estar otimista por falta de despesas lançadas. As despesas podem ser um valor fixo por mês, com ajuste de um mês específico, e toda ação pode ser desfeita. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-projecoes/RECORD.md).

@@ -1,11 +1,5 @@
-"use client";
-
-import { CategoriasManager } from "@/components/configuracoes/CategoriasManager";
+import { ConfiguracoesManager } from "@/components/configuracoes/ConfiguracoesManager";
 
 export default function Configuracoes() {
-  return (
-    <div className="flex flex-row">
-      <CategoriasManager />
-    </div>
-  );
+  return <ConfiguracoesManager />;
 }
