@@ -306,12 +306,13 @@ Marcar uma despesa como paga desconta o valor do saldo da conta. Marcar uma rece
 Ã‰ uma tela de conferÃªncia rÃ¡pida do mÃªs. Serve para responder, de forma objetiva, como estÃ¡ o fluxo financeiro do perÃ­odo sem exigir navegaÃ§Ã£o por muitos grÃ¡ficos ou filtros.
 
 ### O que o usuÃ¡rio faz aqui
-- navega entre meses
-- visualiza receitas do mÃªs
-- visualiza despesas do mÃªs
-- acompanha o saldo do mÃªs
-- confere listas separadas de receitas e despesas
-- exporta o mÃªs atual, um intervalo de meses ou um ano inteiro para Excel
+- compara quanto sobra em cada um de 12 meses e escolhe o mês no gráfico
+- vê a diferença para o mês anterior e para a meta de guardar do perfil
+- vê receitas e despesas por categoria ou por data, com o que já foi pago ou recebido e o que está atrasado
+- abre os lançamentos do mês em Lançamentos
+- exporta um mês, um período de até 12 meses ou um ano inteiro para Excel
+
+Meses futuros contam só o que já está lançado.
 
 ### Dados gerados ou mantidos
 - nÃ£o cria dados prÃ³prios
@@ -319,22 +320,15 @@ Marcar uma despesa como paga desconta o valor do saldo da conta. Marcar uma rece
 
 ### Impacto no restante do sistema
 - depende dos lanÃ§amentos jÃ¡ cadastrados
-- pode consumir perfil financeiro no futuro para comparar saldo real com economia desejada
+- usa a meta de guardar do perfil financeiro para comparar com a sobra do mês
 - pode servir como base de leitura para relatÃ³rios mensais
 
 ### O que jÃ¡ estÃ¡ funcional
-- navegaÃ§Ã£o mensal
-- resumo com receitas, despesas e saldo
-- grÃ¡fico comparativo simples
-- listagem de receitas
-- listagem de despesas
-- exportaÃ§Ã£o para Excel com uma aba por mÃªs exportado
+- tudo o que está listado em "O que o usuário faz aqui"
+- planilha do Excel com uma aba por mês exportado
 
 ### EvoluÃ§Ãµes futuras
-- comparaÃ§Ã£o com metas mensais
-- leitura comparativa com meses anteriores
-- alertas simples do mÃªs
-- consumo dos parÃ¢metros do perfil financeiro
+- alertas simples do mês
 
 ## ProjeÃ§Ãµes
 

@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 02/01/2027
 
+- Nova tela de Fluxo de caixa. Mostra quanto sobra em cada um de 12 meses, a comparação com o mês anterior e com a meta do perfil, e as receitas e despesas por categoria ou por data, com o que já foi pago ou recebido. A exportação para Excel continua com as mesmas opções. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-fluxo-de-caixa/RECORD.md).
+
 - Nova tela de Perfil financeiro. Compara cada meta e limite com a situação de hoje, mostra como fica antes de salvar e lista o que mudou. Salvar pode ser desfeito. O investimento mínimo saiu da tela porque nenhum cálculo o usa, e o valor guardado continua. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-perfil-financeiro/RECORD.md).
 
 - Nova tela de Patrimônio. Mostra o patrimônio líquido, a evolução de até 12 meses, a meta, o que você tem e o que você deve. Avisa sobre valores há 3 meses ou mais sem atualizar e permite atualizar todos de uma vez. Remover um item pode ser desfeito. O dinheiro em conta passou a ser a soma dos saldos das contas, também no MF Score, que pode mudar para quem tem contas. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-patrimonio/RECORD.md).
