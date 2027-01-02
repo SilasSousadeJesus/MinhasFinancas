@@ -2,6 +2,7 @@ using AutoMapper;
 using MinhasFinancas.Application.DTOs.Patrimonio;
 using MinhasFinancas.Application.Interfaces;
 using MinhasFinancas.Domain.Entities;
+using MinhasFinancas.Domain.Services.AnaliseFinanceira;
 using MinhasFinancas.Infra.Data.Interfaces;
 using System.Net;
 
@@ -10,22 +11,31 @@ namespace MinhasFinancas.Application.Services
     public class PatrimonioAppService : IPatrimonioAppService
     {
         private readonly IUsuarioAppService _usuarioAppService;
-        private readonly IBemMaterialRepository _bemMaterialRepository;
-        private readonly IPassivoRepository _passivoRepository;
         private readonly IPatrimonioRepository _patrimonioRepository;
+        private readonly IContaRepository _contaRepository;
+        private readonly ILancamentoRepository _lancamentoRepository;
+        private readonly IPerfilFinanceiroRepository _perfilFinanceiroRepository;
+        private readonly IPatrimonioService _patrimonioService;
+        private readonly TimeProvider _relogio;
         private readonly IMapper _mapper;
 
         public PatrimonioAppService(
             IUsuarioAppService usuarioAppService,
-            IBemMaterialRepository bemMaterialRepository,
-            IPassivoRepository passivoRepository,
             IPatrimonioRepository patrimonioRepository,
+            IContaRepository contaRepository,
+            ILancamentoRepository lancamentoRepository,
+            IPerfilFinanceiroRepository perfilFinanceiroRepository,
+            IPatrimonioService patrimonioService,
+            TimeProvider relogio,
             IMapper mapper)
         {
             _usuarioAppService = usuarioAppService;
-            _bemMaterialRepository = bemMaterialRepository;
-            _passivoRepository = passivoRepository;
             _patrimonioRepository = patrimonioRepository;
+            _contaRepository = contaRepository;
+            _lancamentoRepository = lancamentoRepository;
+            _perfilFinanceiroRepository = perfilFinanceiroRepository;
+            _patrimonioService = patrimonioService;
+            _relogio = relogio;
             _mapper = mapper;
         }
 
@@ -115,10 +125,65 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
+        public Task<RetornoGenerico> AtualizarValoresAsync(string usuarioId, List<ValorItemPatrimonioDTO> valores)
+        {
+            if (valores.Count == 0 || valores.Any(x => x.Valor < 0m) || valores.DistinctBy(x => x.Id).Count() != valores.Count)
+            {
+                const string mensagem = "Confira os valores informados. Eles não podem ser negativos.";
+                return Task.FromResult(new RetornoGenerico(false, mensagem, mensagem, HttpStatusCode.BadRequest));
+            }
+
+            return ExecutarAsync(
+                () => _patrimonioRepository.RegistrarValoresAsync(usuarioId, valores.ToDictionary(x => x.Id, x => x.Valor), Agora),
+                "Valores atualizados.",
+                "Não foi possível atualizar os valores. Tente de novo.");
+        }
+
+        public Task<RetornoGenerico> RemoverItemAsync(string usuarioId, Guid itemId) =>
+            ExecutarAsync(
+                () => _patrimonioRepository.RemoverItemAsync(usuarioId, itemId, Agora),
+                "Item removido do patrimônio.",
+                "Não foi possível remover o item. Tente de novo.");
+
+        public Task<RetornoGenerico> RestaurarItemAsync(string usuarioId, Guid itemId) =>
+            ExecutarAsync(
+                () => _patrimonioRepository.RestaurarItemAsync(usuarioId, itemId),
+                "Item de volta ao patrimônio.",
+                "Não foi possível desfazer a remoção. Tente de novo.");
+
+        private DateTime Agora => _relogio.GetLocalNow().DateTime;
+
+        private static async Task<RetornoGenerico> ExecutarAsync(Func<Task<bool>> operacao, string sucesso, string falha)
+        {
+            try
+            {
+                const string naoEncontrado = "Este item mudou em outra tela. Atualize a página e tente de novo.";
+                return await operacao()
+                    ? new RetornoGenerico(true, sucesso, sucesso, HttpStatusCode.OK)
+                    : new RetornoGenerico(false, naoEncontrado, naoEncontrado, HttpStatusCode.NotFound);
+            }
+            catch (Exception ex)
+            {
+                return new RetornoGenerico(false, FalhaInterna.Registrar(ex), falha, HttpStatusCode.InternalServerError);
+            }
+        }
+
         private async Task<VisaoGeralPatrimonioDTO> MontarVisaoGeralAsync(string usuarioId)
         {
-            var ativos = await _bemMaterialRepository.BuscarTodosOsElementosAsync(usuarioId);
-            var passivos = await _passivoRepository.BuscarTodosOsElementosAsync(usuarioId);
+            var hoje = Agora.Date;
+            var (bens, dividas) = await _patrimonioRepository.BuscarItensAsync(usuarioId);
+            var dinheiro = new DinheiroNasContas(
+                await _contaRepository.BuscarTodosOsElementosAsync(usuarioId),
+                await _lancamentoRepository.BuscarTodosOsElementosAsync(usuarioId));
+            var perfil = await _perfilFinanceiroRepository.BuscarPorUsuarioLeituraAsync(usuarioId);
+            var alvo = perfil?.Configuracoes
+                .Where(x => x.DataFimVigencia == null)
+                .OrderByDescending(x => x.DataInicioVigencia)
+                .ThenByDescending(x => x.DataCriacao)
+                .FirstOrDefault()?.PatrimonioLiquidoAlvo ?? 0m;
+
+            var ativos = dinheiro.Aplicar(bens.Where(x => x.Ativo).ToList(), hoje, hoje);
+            var passivos = dividas.Where(x => x.Ativo).ToList();
             var snapshots = await _patrimonioRepository.BuscarSnapshotsAsync(usuarioId);
 
             var ativosDTO = ativos
@@ -143,6 +208,7 @@ namespace MinhasFinancas.Application.Services
 
             return new VisaoGeralPatrimonioDTO
             {
+                Leitura = _patrimonioService.Ler(bens, dividas, dinheiro, alvo, hoje),
                 Resumo = resumo,
                 Ativos = ativosDTO,
                 Passivos = passivosDTO,

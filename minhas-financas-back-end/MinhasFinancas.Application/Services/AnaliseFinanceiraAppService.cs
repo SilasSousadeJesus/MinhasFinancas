@@ -12,6 +12,7 @@ namespace MinhasFinancas.Application.Services
         private readonly ILancamentoRepository _lancamentoRepository;
         private readonly IBemMaterialRepository _bemMaterialRepository;
         private readonly IPassivoRepository _passivoRepository;
+        private readonly IContaRepository _contaRepository;
         private readonly IPerfilFinanceiroInicialService _perfilFinanceiroInicialService;
         private readonly IPlanoEstrategicoFinanceiroRepository _planoEstrategicoFinanceiroRepository;
         private readonly ICompromissoFinanceiroRepository _compromissoFinanceiroRepository;
@@ -22,6 +23,7 @@ namespace MinhasFinancas.Application.Services
             ILancamentoRepository lancamentoRepository,
             IBemMaterialRepository bemMaterialRepository,
             IPassivoRepository passivoRepository,
+            IContaRepository contaRepository,
             IPerfilFinanceiroInicialService perfilFinanceiroInicialService,
             IPlanoEstrategicoFinanceiroRepository planoEstrategicoFinanceiroRepository,
             ICompromissoFinanceiroRepository compromissoFinanceiroRepository,
@@ -31,6 +33,7 @@ namespace MinhasFinancas.Application.Services
             _lancamentoRepository = lancamentoRepository;
             _bemMaterialRepository = bemMaterialRepository;
             _passivoRepository = passivoRepository;
+            _contaRepository = contaRepository;
             _perfilFinanceiroInicialService = perfilFinanceiroInicialService;
             _planoEstrategicoFinanceiroRepository = planoEstrategicoFinanceiroRepository;
             _compromissoFinanceiroRepository = compromissoFinanceiroRepository;
@@ -95,6 +98,7 @@ namespace MinhasFinancas.Application.Services
 
             var lancamentos = await _lancamentoRepository.BuscarTodosOsElementosAsync(usuarioId);
             var ativos = await _bemMaterialRepository.BuscarTodosOsElementosAsync(usuarioId);
+            var contas = await _contaRepository.BuscarTodosOsElementosAsync(usuarioId);
             var passivos = await _passivoRepository.BuscarTodosOsElementosAsync(usuarioId);
             var perfilFinanceiro = await _perfilFinanceiroInicialService.GarantirPerfilFinanceiroValidoAsync(usuarioId);
             var planoEstrategicoVigente = await _planoEstrategicoFinanceiroRepository.BuscarVigenteAsync(usuarioId);
@@ -106,11 +110,13 @@ namespace MinhasFinancas.Application.Services
                 .ThenByDescending(x => x.DataCriacao)
                 .FirstOrDefault();
 
+            var referencia = (dataReferencia ?? DateTime.Today).Date;
+
             return new ContextoAnaliseFinanceira
             {
-                DataReferencia = (dataReferencia ?? DateTime.Today).Date,
+                DataReferencia = referencia,
                 Lancamentos = lancamentos,
-                Ativos = ativos,
+                Ativos = new DinheiroNasContas(contas, lancamentos).Aplicar(ativos, referencia, DateTime.Today),
                 Passivos = passivos,
                 PlanoEstrategicoFinanceiroVigente = planoEstrategicoVigente,
                 CompromissosFinanceiros = compromissosFinanceiros,

@@ -84,6 +84,18 @@ export function inativarPassivoPatrimonial(
   });
 }
 
+export function atualizarValoresPatrimonio(valores: { id: string; valor: number }[], token: string) {
+  return apiRequest<null>("/Patrimonio/Valores", { method: "PUT", token, body: JSON.stringify(valores) });
+}
+
+export function removerItemPatrimonio(itemId: string, token: string) {
+  return apiRequest<null>(`/Patrimonio/Itens/${itemId}`, { method: "DELETE", token });
+}
+
+export function restaurarItemPatrimonio(itemId: string, token: string) {
+  return apiRequest<null>(`/Patrimonio/Itens/${itemId}/Restaurar`, { method: "POST", token });
+}
+
 export function gerarSnapshotPatrimonial(
   usuarioId: string,
   payload: SnapshotPatrimonialPayload,

@@ -106,7 +106,7 @@ Todos os indicadores usam a mesma escala de status:
 ### Reserva de Emergência Atual
 
 - **Finalidade:** medir a proteção imediata contra imprevistos.
-- **Fórmula:** soma dos ativos líquidos classificados como dinheiro em conta ou investimento.
+- **Fórmula:** soma dos ativos líquidos classificados como dinheiro em conta ou investimento. O dinheiro em conta é a soma dos saldos das contas ou, sem contas, o valor informado.
 - **Formato:** moeda
 - **Pilar principal:** `Liquidez e Reserva`
 - **Faixas oficiais por cobertura em meses:**

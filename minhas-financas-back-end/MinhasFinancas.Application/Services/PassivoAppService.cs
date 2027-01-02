@@ -133,7 +133,7 @@ namespace MinhasFinancas.Application.Services
                         {
                             Id = Guid.NewGuid(),
                             PassivoId = Guid.Empty,
-                            DataPermanencia = elementoDTO.DataInicio ?? DateTime.Now,
+                            DataPermanencia = DateTime.Now,
                             Valor = elementoDTO.ValorAtual
                         }
                     }
@@ -240,7 +240,9 @@ namespace MinhasFinancas.Application.Services
                     .OrderByDescending(x => x.DataPermanencia)
                     .FirstOrDefault();
 
-                if (ultimaPermanencia == null || ultimaPermanencia.Valor != elementoDTO.ValorAtual)
+                // Salvar sem mudar o valor confirma que ele continua certo.
+                if (ultimaPermanencia == null || ultimaPermanencia.Valor != elementoDTO.ValorAtual
+                    || ultimaPermanencia.DataPermanencia.Date < DateTime.Today)
                 {
                     await _passivoRepository.CadastrarPermanenciaAsync(new PermanenciaPassivo
                     {

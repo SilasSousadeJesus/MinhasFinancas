@@ -133,7 +133,11 @@ Fotografia congelada do patrimônio em uma data de referência.
 
 ## Evolução patrimonial
 
-Leitura histórica construída a partir dos snapshots salvos.
+Patrimônio líquido no fim de cada mês, calculado pelos valores registrados dos bens e dívidas e pelos saldos das contas.
+
+## Dinheiro em conta
+
+Soma dos saldos das contas cadastradas. Sem contas, é o valor informado pela pessoa.
 
 ## Meta
 

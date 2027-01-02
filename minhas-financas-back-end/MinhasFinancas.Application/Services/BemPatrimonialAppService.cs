@@ -116,7 +116,6 @@ namespace MinhasFinancas.Application.Services
                     return retorno;
                 }
 
-                var dataReferencia = elementoDTO.DataAquisicao ?? DateTime.Now;
                 var bemPatrimonial = new BemPatrimonial
                 {
                     Id = Guid.NewGuid(),
@@ -134,7 +133,7 @@ namespace MinhasFinancas.Application.Services
                         {
                             Id = Guid.NewGuid(),
                             BemPatrimonialId = Guid.Empty,
-                            DataPermanencia = dataReferencia,
+                            DataPermanencia = DateTime.Now,
                             Valor = elementoDTO.ValorAtual
                         }
                     }
@@ -240,7 +239,9 @@ namespace MinhasFinancas.Application.Services
                     .OrderByDescending(x => x.DataPermanencia)
                     .FirstOrDefault();
 
-                if (ultimaPermanencia == null || ultimaPermanencia.Valor != elementoDTO.ValorAtual)
+                // Salvar sem mudar o valor confirma que ele continua certo.
+                if (ultimaPermanencia == null || ultimaPermanencia.Valor != elementoDTO.ValorAtual
+                    || ultimaPermanencia.DataPermanencia.Date < DateTime.Today)
                 {
                     await _bemMaterialRepository.CadastrarPermanenciaAsync(new PermanenciaBemMaterial
                     {

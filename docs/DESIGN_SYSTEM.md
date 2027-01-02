@@ -128,4 +128,4 @@ Complementa as regras de idioma do [PROJECT_RULES](../PROJECT_RULES.md).
 
 ## Situação da adoção
 
-O Dashboard, as telas de Lançamentos, de Contas e cartões e de Saúde financeira e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.
+O Dashboard, as telas de Lançamentos, de Contas e cartões, de Saúde financeira e de Patrimônio e o menu seguem o design system por inteiro. Os diálogos de novo lançamento, edição e parcelamento ainda usam a organização anterior. As demais telas autenticadas receberam cores, fontes e menu, mas o conteúdo ainda usa a organização anterior e parte das cores antigas.

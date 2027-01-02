@@ -12,6 +12,7 @@ interface PainelFormularioProps {
   descricao: string;
   erro: string;
   salvando: boolean;
+  rotuloSalvar?: string;
   aoEnviar: () => void;
   children: ReactNode;
 }
@@ -24,6 +25,7 @@ export function PainelFormulario({
   descricao,
   erro,
   salvando,
+  rotuloSalvar = "Salvar",
   aoEnviar,
   children,
 }: PainelFormularioProps) {
@@ -62,7 +64,7 @@ export function PainelFormulario({
                 Cancelar
               </Button>
               <Button type="submit" className="h-11 flex-1 font-semibold" disabled={salvando}>
-                {salvando ? "Salvando..." : "Salvar"}
+                {salvando ? "Salvando..." : rotuloSalvar}
               </Button>
             </div>
           </div>

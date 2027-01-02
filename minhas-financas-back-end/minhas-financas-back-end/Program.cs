@@ -119,6 +119,7 @@ namespace minhas_financas_back_end
             builder.Services.AddScoped<ISaudeFinanceiraService, SaudeFinanceiraService>();
             builder.Services.AddScoped<IVisaoMensalService, VisaoMensalService>();
             builder.Services.AddScoped<IContasCartoesService, ContasCartoesService>();
+            builder.Services.AddScoped<IPatrimonioService, PatrimonioService>();
             builder.Services.AddScoped<IContasCartoesAppService, ContasCartoesAppService>();
             builder.Services.AddScoped<IInsightsFinanceirosService, InsightsFinanceirosService>();
             builder.Services.AddScoped<IResumoFinanceiroIAService, ResumoFinanceiroIAService>();

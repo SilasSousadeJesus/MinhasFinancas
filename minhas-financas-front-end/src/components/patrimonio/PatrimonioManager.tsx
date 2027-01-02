@@ -1,740 +1,289 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Landmark, Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CircleAlert, Clock3, Plus, RefreshCw } from "lucide-react";
+
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { AtualizarValoresPainel } from "@/components/patrimonio/AtualizarValoresPainel";
+import { GrupoPatrimonio } from "@/components/patrimonio/GrupoPatrimonio";
+import { DadosDoItem, ItemAberto, ItemPatrimonioPainel } from "@/components/patrimonio/ItemPatrimonioPainel";
+import { PainelPatrimonio } from "@/components/patrimonio/PainelPatrimonio";
+import { Lado, listar } from "@/components/patrimonio/textos";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/providers/auth-provider";
-import { ApiError } from "@/types/api";
 import {
-  AtivoPatrimonialItem,
-  AtivoPatrimonialPayload,
-  LinhaEvolucaoPatrimonial,
-  PassivoPatrimonialItem,
-  PassivoPatrimonialPayload,
-  SnapshotPatrimonialPayload,
-  VisaoGeralPatrimonio,
-} from "@/types/patrimonio";
-import {
+  atualizarValoresPatrimonio,
   buscarVisaoGeralPatrimonio,
   cadastrarAtivoPatrimonial,
   cadastrarPassivoPatrimonial,
   editarAtivoPatrimonial,
   editarPassivoPatrimonial,
-  gerarSnapshotPatrimonial,
-  inativarAtivoPatrimonial,
-  inativarPassivoPatrimonial,
+  removerItemPatrimonio,
+  restaurarItemPatrimonio,
 } from "@/services/api/patrimonio";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { AtivoPatrimonialModal } from "./AtivoPatrimonialModal";
-import { PassivoPatrimonialModal } from "./PassivoPatrimonialModal";
-import { SnapshotPatrimonialModal } from "./SnapshotPatrimonialModal";
+import { ApiError } from "@/types/api";
+import { ItemPatrimonio, LeituraPatrimonio } from "@/types/patrimonio";
 
-type DeleteTarget =
-  | { kind: "ativo"; item: AtivoPatrimonialItem }
-  | { kind: "passivo"; item: PassivoPatrimonialItem }
-  | null;
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value ?? 0);
-}
-
-function formatDate(value?: string | null) {
-  if (!value) {
-    return "—";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-
-  return date.toLocaleDateString("pt-BR");
-}
-
-function getTipoAtivoLabel(tipo: number) {
-  switch (tipo) {
-    case 0:
-      return "Imóvel";
-    case 1:
-      return "Automóvel";
-    case 2:
-      return "Investimento";
-    case 3:
-      return "Dinheiro em conta";
-    case 4:
-      return "Equipamento";
-    case 5:
-      return "Instrumento musical";
-    default:
-      return "Outro";
-  }
-}
-
-function getTipoPassivoLabel(tipo: number) {
-  switch (tipo) {
-    case 0:
-      return "Financiamento";
-    case 1:
-      return "Empréstimo";
-    case 2:
-      return "Dívida";
-    case 3:
-      return "Parcelamento";
-    case 4:
-      return "Obrigação financeira";
-    default:
-      return "Outro";
-  }
-}
-
-function getDeleteTargetName(target: DeleteTarget) {
-  if (!target) {
-    return "";
-  }
-
-  return target.item.nome;
+interface Aviso {
+  texto: string;
+  /** Item removido que ainda pode voltar. */
+  desfazer?: string;
 }
 
 export function PatrimonioManager() {
   const { session } = useAuth();
-  const [visaoGeral, setVisaoGeral] = useState<VisaoGeralPatrimonio | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [ativoModalOpen, setAtivoModalOpen] = useState(false);
-  const [passivoModalOpen, setPassivoModalOpen] = useState(false);
-  const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
-  const [ativoModalMode, setAtivoModalMode] = useState<"create" | "edit">("create");
-  const [passivoModalMode, setPassivoModalMode] = useState<"create" | "edit">("create");
-  const [selectedAtivo, setSelectedAtivo] = useState<AtivoPatrimonialItem | null>(null);
-  const [selectedPassivo, setSelectedPassivo] = useState<PassivoPatrimonialItem | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const usuarioId = session?.usuario.id;
+  const token = session?.token;
+  const [leitura, setLeitura] = useState<LeituraPatrimonio | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState("");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
+  const [aberto, setAberto] = useState<ItemAberto | null>(null);
 
-  const carregarPatrimonio = useCallback(async () => {
-    if (!session?.usuario.id || !session.token) {
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !token) {
       return;
     }
 
     try {
-      setIsLoading(true);
-      setErrorMessage("");
-
-      const response = await buscarVisaoGeralPatrimonio(session.usuario.id, session.token);
-      setVisaoGeral(response.dados);
+      setLeitura((await buscarVisaoGeralPatrimonio(usuarioId, token)).dados?.leitura ?? null);
+      setErroAoCarregar("");
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível carregar o patrimônio.");
-      }
-      setVisaoGeral(null);
-    } finally {
-      setIsLoading(false);
+      setErroAoCarregar(mensagemDeErro(error, "Seus dados estão guardados. Confira a conexão e tente de novo."));
     }
-  }, [session?.token, session?.usuario.id]);
+  }, [usuarioId, token]);
 
   useEffect(() => {
-    carregarPatrimonio();
-  }, [carregarPatrimonio]);
+    void carregar();
+  }, [carregar]);
 
-  const resumo = visaoGeral?.resumo ?? {
-    totalAtivos: 0,
-    totalPassivos: 0,
-    patrimonioLiquido: 0,
-    quantidadeAtivos: 0,
-    quantidadePassivos: 0,
-  };
+  async function concluir(novo: Aviso) {
+    setErro("");
+    setAviso(novo);
+    await carregar();
+  }
 
-  const evolucaoGrafico = useMemo(() => {
-    return (visaoGeral?.evolucao ?? []).map((linha: LinhaEvolucaoPatrimonial) => ({
-      data: new Date(linha.dataReferencia).toLocaleDateString("pt-BR", {
-        month: "short",
-        year: "numeric",
-      }),
-      patrimonio: linha.patrimonioLiquido,
-      ativos: linha.totalAtivos,
-      passivos: linha.totalPassivos,
-    }));
-  }, [visaoGeral?.evolucao]);
-
-  async function handleSalvarAtivo(payload: Omit<AtivoPatrimonialPayload, "usuarioId">) {
-    if (!session?.usuario.id || !session.token) {
+  async function salvarItem({ lado, item }: ItemAberto, { nome, tipo, valor, data, descricao }: DadosDoItem) {
+    if (!usuarioId || !token) {
       return;
     }
 
-    setSuccessMessage("");
-    setErrorMessage("");
+    const comum = { nomeBemPatrimonial: nome, descricao, tipo, valorAtual: valor, usuarioId };
 
-    const completePayload = {
-      ...payload,
-      usuarioId: session.usuario.id,
-    };
-
-    if (ativoModalMode === "create") {
-      await cadastrarAtivoPatrimonial(completePayload, session.token);
-      setSuccessMessage("Ativo cadastrado com sucesso.");
-    } else if (selectedAtivo) {
-      await editarAtivoPatrimonial(
-        session.usuario.id,
-        selectedAtivo.id,
-        completePayload,
-        session.token
-      );
-      setSuccessMessage("Ativo atualizado com sucesso.");
+    if (lado === "bem") {
+      const payload = { ...comum, dataAquisicao: data };
+      await (item ? editarAtivoPatrimonial(usuarioId, item.id, payload, token) : cadastrarAtivoPatrimonial(payload, token));
+    } else {
+      const payload = { ...comum, dataInicio: item?.dataInicio ?? null, dataFim: data };
+      await (item ? editarPassivoPatrimonial(usuarioId, item.id, payload, token) : cadastrarPassivoPatrimonial(payload, token));
     }
 
-    await carregarPatrimonio();
+    await concluir({ texto: item ? `${nome}: dados atualizados.` : `${nome}: adicionado ao patrimônio.` });
   }
 
-  async function handleSalvarPassivo(payload: Omit<PassivoPatrimonialPayload, "usuarioId">) {
-    if (!session?.usuario.id || !session.token) {
-      return;
+  async function salvarValores(valores: { id: string; valor: number }[]) {
+    if (token) {
+      await atualizarValoresPatrimonio(valores, token);
+      await concluir({ texto: "Valores atualizados." });
     }
-
-    setSuccessMessage("");
-    setErrorMessage("");
-
-    const completePayload = {
-      ...payload,
-      usuarioId: session.usuario.id,
-    };
-
-    if (passivoModalMode === "create") {
-      await cadastrarPassivoPatrimonial(completePayload, session.token);
-      setSuccessMessage("Passivo cadastrado com sucesso.");
-    } else if (selectedPassivo) {
-      await editarPassivoPatrimonial(
-        session.usuario.id,
-        selectedPassivo.id,
-        completePayload,
-        session.token
-      );
-      setSuccessMessage("Passivo atualizado com sucesso.");
-    }
-
-    await carregarPatrimonio();
   }
 
-  async function handleGerarSnapshot(payload: SnapshotPatrimonialPayload) {
-    if (!session?.usuario.id || !session.token) {
-      return;
+  async function remover(item: ItemPatrimonio) {
+    if (token) {
+      await removerItemPatrimonio(item.id, token);
+      await concluir({ texto: `${item.nome}: removido do patrimônio.`, desfazer: item.id });
     }
-
-    setSuccessMessage("");
-    setErrorMessage("");
-
-    await gerarSnapshotPatrimonial(session.usuario.id, payload, session.token);
-    setSuccessMessage("Snapshot patrimonial gerado com sucesso.");
-    await carregarPatrimonio();
   }
 
-  async function confirmarInativacao() {
-    if (!session?.usuario.id || !session.token || !deleteTarget) {
+  async function desfazer(itemId: string) {
+    if (!token || ocupado) {
       return;
     }
 
     try {
-      setIsDeleting(true);
-      setErrorMessage("");
-
-      if (deleteTarget.kind === "ativo") {
-        await inativarAtivoPatrimonial(session.usuario.id, deleteTarget.item.id, session.token);
-        setSuccessMessage("Ativo inativado com sucesso.");
-      } else {
-        await inativarPassivoPatrimonial(
-          session.usuario.id,
-          deleteTarget.item.id,
-          session.token
-        );
-        setSuccessMessage("Passivo inativado com sucesso.");
-      }
-
-      setDeleteTarget(null);
-      await carregarPatrimonio();
+      setOcupado(true);
+      await restaurarItemPatrimonio(itemId, token);
+      await concluir({ texto: "O item voltou para o patrimônio." });
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível concluir a inativação.");
-      }
+      setErro(mensagemDeErro(error, "Não foi possível desfazer a remoção."));
     } finally {
-      setIsDeleting(false);
+      setOcupado(false);
     }
   }
 
-  function abrirNovoAtivo() {
-    setAtivoModalMode("create");
-    setSelectedAtivo(null);
-    setAtivoModalOpen(true);
-  }
-
-  function abrirEditarAtivo(ativo: AtivoPatrimonialItem) {
-    setAtivoModalMode("edit");
-    setSelectedAtivo(ativo);
-    setAtivoModalOpen(true);
-  }
-
-  function abrirNovoPassivo() {
-    setPassivoModalMode("create");
-    setSelectedPassivo(null);
-    setPassivoModalOpen(true);
-  }
-
-  function abrirEditarPassivo(passivo: PassivoPatrimonialItem) {
-    setPassivoModalMode("edit");
-    setSelectedPassivo(passivo);
-    setPassivoModalOpen(true);
-  }
+  const itens = leitura ? [...leitura.tem, ...leitura.deve] : [];
+  const manuais = itens.filter(({ automatico }) => !automatico);
+  const parados = manuais.filter(({ mesesSemAtualizar }) => mesesSemAtualizar !== null);
+  const vazio = itens.every(({ valor }) => valor === 0);
+  const adicionar = (lado: Lado) => setAberto({ lado, item: null });
 
   return (
-    <div className="flex flex-row">
-      <div className="min-w-0 flex-1 px-6 py-8 md:px-8">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <Card className="border-0 bg-transparent shadow-none">
-            <CardHeader className="px-0 pt-0">
-              <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <CardTitle className="text-3xl">Patrimônio</CardTitle>
-                  <CardDescription className="mt-2 max-w-3xl text-base">
-                    Acompanhe ativos, passivos e a evolução do patrimônio líquido com histórico congelado em snapshots.
-                  </CardDescription>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={abrirNovoAtivo}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Novo ativo
-                  </Button>
-                  <Button variant="outline" onClick={abrirNovoPassivo}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Novo passivo
-                  </Button>
-                  <Button onClick={() => setSnapshotModalOpen(true)}>
-                    <Landmark className="mr-2 h-4 w-4" />
-                    Gerar snapshot
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-          </Card>
-
-          {errorMessage ? (
-            <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {errorMessage}
+    <main className="min-w-0 flex-1 px-4 py-5 md:p-8">
+      <div className="mx-auto grid max-w-[1180px] gap-4 md:gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[32px] font-bold leading-9">Patrimônio</h1>
+          {leitura && !vazio ? (
+            <div className="flex flex-wrap gap-3">
+              {manuais.length > 0 ? (
+                <Button variant="outline" className="h-11 gap-2 bg-card font-semibold" onClick={() => setAtualizando(true)}>
+                  <RefreshCw className="h-[18px] w-[18px]" aria-hidden />
+                  Atualizar valores
+                </Button>
+              ) : null}
+              <Button className="h-11 gap-2 font-semibold" onClick={() => adicionar("bem")}>
+                <Plus className="h-5 w-5" aria-hidden />
+                Adicionar
+              </Button>
             </div>
           ) : null}
-
-          {successMessage ? (
-            <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-              {successMessage}
-            </div>
-          ) : null}
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardDescription>Total de ativos</CardDescription>
-                <CardTitle className="text-3xl">{formatCurrency(resumo.totalAtivos)}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-3">
-                <CardDescription>Total de passivos</CardDescription>
-                <CardTitle className="text-3xl">{formatCurrency(resumo.totalPassivos)}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-3">
-                <CardDescription>Patrimônio líquido</CardDescription>
-                <CardTitle className="text-3xl">{formatCurrency(resumo.patrimonioLiquido)}</CardTitle>
-              </CardHeader>
-            </Card>
-          </div>
-
-          <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-            <Card>
-              <CardHeader>
-                <CardTitle>Evolução patrimonial</CardTitle>
-                <CardDescription>
-                  O gráfico utiliza os snapshots salvos manualmente e preserva a fotografia de cada momento.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {evolucaoGrafico.length === 0 ? (
-                  <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                    Gere o primeiro snapshot para começar a acompanhar a evolução patrimonial.
-                  </div>
-                ) : (
-                  <ChartContainer
-                    className="h-[280px] w-full"
-                    config={{
-                      patrimonio: {
-                        label: "Patrimônio líquido",
-                        color: "hsl(var(--chart-1))",
-                      },
-                    }}
-                  >
-                    <LineChart data={evolucaoGrafico} margin={{ left: 8, right: 8 }}>
-                      <CartesianGrid vertical={false} />
-                      <XAxis dataKey="data" tickLine={false} axisLine={false} tickMargin={8} />
-                      <YAxis hide />
-                      <ChartTooltip
-                        cursor={false}
-                        content={
-                          <ChartTooltipContent
-                            formatter={(value, name) => (
-                              <>
-                                <div className="h-2.5 w-2.5 rounded-[2px] bg-primary" />
-                                <div className="flex flex-1 items-center justify-between gap-2">
-                                  <span className="text-muted-foreground">
-                                    {name === "patrimonio" ? "Patrimônio líquido" : String(name)}
-                                  </span>
-                                  <span className="font-mono font-medium tabular-nums text-foreground">
-                                    {formatCurrency(Number(value))}
-                                  </span>
-                                </div>
-                              </>
-                            )}
-                          />
-                        }
-                      />
-                      <Line
-                        dataKey="patrimonio"
-                        type="natural"
-                        stroke="var(--color-patrimonio)"
-                        strokeWidth={2.5}
-                        dot={{ r: 4 }}
-                      />
-                    </LineChart>
-                  </ChartContainer>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Leitura rápida</CardTitle>
-                <CardDescription>
-                  Uma visão resumida do estado patrimonial atual para decisão rápida.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="rounded-2xl border bg-muted/20 p-4">
-                  <p className="text-sm text-muted-foreground">Ativos cadastrados</p>
-                  <p className="mt-2 text-2xl font-semibold">{resumo.quantidadeAtivos}</p>
-                </div>
-                <div className="rounded-2xl border bg-muted/20 p-4">
-                  <p className="text-sm text-muted-foreground">Passivos cadastrados</p>
-                  <p className="mt-2 text-2xl font-semibold">{resumo.quantidadePassivos}</p>
-                </div>
-                <div className="rounded-2xl border bg-muted/20 p-4">
-                  <p className="text-sm text-muted-foreground">Snapshots salvos</p>
-                  <p className="mt-2 text-2xl font-semibold">{visaoGeral?.snapshots.length ?? 0}</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle>Ativos</CardTitle>
-                  <CardDescription>
-                    Bens e recursos que contribuem positivamente para o patrimônio total.
-                  </CardDescription>
-                </div>
-                <Button variant="outline" onClick={abrirNovoAtivo}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Novo ativo
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                  Carregando ativos...
-                </div>
-              ) : (visaoGeral?.ativos.length ?? 0) === 0 ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-                  <Wallet className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    Ainda não existem ativos cadastrados.
-                  </p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Ativo</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Valor atual</TableHead>
-                      <TableHead>Data de aquisição</TableHead>
-                      <TableHead>Última atualização</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visaoGeral?.ativos.map((ativo) => (
-                      <TableRow key={ativo.id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium">{ativo.nome}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {ativo.descricao || "Sem observação"}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{getTipoAtivoLabel(ativo.tipo)}</Badge>
-                        </TableCell>
-                        <TableCell>{formatCurrency(ativo.valorAtual)}</TableCell>
-                        <TableCell>{formatDate(ativo.dataAquisicao)}</TableCell>
-                        <TableCell>{formatDate(ativo.dataReferenciaValor)}</TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => abrirEditarAtivo(ativo)}>
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setDeleteTarget({ kind: "ativo", item: ativo })}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle>Passivos</CardTitle>
-                  <CardDescription>
-                    Obrigações financeiras que reduzem o patrimônio líquido do usuário.
-                  </CardDescription>
-                </div>
-                <Button variant="outline" onClick={abrirNovoPassivo}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Novo passivo
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                  Carregando passivos...
-                </div>
-              ) : (visaoGeral?.passivos.length ?? 0) === 0 ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-                  <Landmark className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    Ainda não existem passivos cadastrados.
-                  </p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Passivo</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Valor atual</TableHead>
-                      <TableHead>Início</TableHead>
-                      <TableHead>Fim</TableHead>
-                      <TableHead>Última atualização</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visaoGeral?.passivos.map((passivo) => (
-                      <TableRow key={passivo.id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium">{passivo.nome}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {passivo.descricao || "Sem observação"}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{getTipoPassivoLabel(passivo.tipo)}</Badge>
-                        </TableCell>
-                        <TableCell>{formatCurrency(passivo.valorAtual)}</TableCell>
-                        <TableCell>{formatDate(passivo.dataInicio)}</TableCell>
-                        <TableCell>{formatDate(passivo.dataFim)}</TableCell>
-                        <TableCell>{formatDate(passivo.dataReferenciaValor)}</TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => abrirEditarPassivo(passivo)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setDeleteTarget({ kind: "passivo", item: passivo })}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle>Histórico de snapshots</CardTitle>
-                  <CardDescription>
-                    Cada snapshot congela os totais daquele momento e não é recalculado após mudanças futuras.
-                  </CardDescription>
-                </div>
-                <Button variant="outline" onClick={() => setSnapshotModalOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Gerar snapshot atual
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                  Carregando snapshots...
-                </div>
-              ) : (visaoGeral?.snapshots.length ?? 0) === 0 ? (
-                <div className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                  Nenhum snapshot salvo até agora.
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Data de referência</TableHead>
-                      <TableHead>Total de ativos</TableHead>
-                      <TableHead>Total de passivos</TableHead>
-                      <TableHead>Patrimônio líquido</TableHead>
-                      <TableHead>Observação</TableHead>
-                      <TableHead>Registrado em</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visaoGeral?.snapshots.map((snapshot) => (
-                      <TableRow key={snapshot.id}>
-                        <TableCell>{formatDate(snapshot.dataReferencia)}</TableCell>
-                        <TableCell>{formatCurrency(snapshot.totalAtivos)}</TableCell>
-                        <TableCell>{formatCurrency(snapshot.totalPassivos)}</TableCell>
-                        <TableCell>{formatCurrency(snapshot.patrimonioLiquido)}</TableCell>
-                        <TableCell>{snapshot.observacao || "—"}</TableCell>
-                        <TableCell>{formatDate(snapshot.dataCriacao)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
         </div>
+
+        {erro ? (
+          <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <span className="min-w-0 break-words">{erro}</span>
+          </p>
+        ) : null}
+
+        {erroAoCarregar ? (
+          <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {leitura ? "Não foi possível atualizar o seu patrimônio" : "Não foi possível carregar o seu patrimônio"}
+              </p>
+              <p className="break-words">{erroAoCarregar}</p>
+              <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Tentar de novo
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {!leitura ? (
+          erroAoCarregar ? null : <Carregando />
+        ) : vazio ? (
+          <section className="grid justify-items-center gap-3 rounded-xl border bg-card px-6 py-14 text-center">
+            <h2 className="text-[22px] font-semibold leading-7">Descubra quanto você tem de verdade</h2>
+            <p className="max-w-[56ch] text-muted-foreground">
+              Some o que você tem, como dinheiro, investimentos e carro, e desconte o que você deve. O resultado é o seu
+              patrimônio líquido.
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-3">
+              <Button className="h-11 gap-2 font-semibold" onClick={() => adicionar("bem")}>
+                <Plus className="h-5 w-5" aria-hidden />
+                Adicionar algo que tenho
+              </Button>
+              <Button variant="outline" className="h-11 gap-2 font-semibold" onClick={() => adicionar("divida")}>
+                <Plus className="h-5 w-5" aria-hidden />
+                Adicionar uma dívida
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <>
+            <PainelPatrimonio leitura={leitura} />
+
+            {parados.length > 0 ? (
+              <div className="flex gap-3 rounded-md bg-atencao-suave p-4">
+                <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-atencao" aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {parados.length === 1
+                      ? "1 valor está há 3 meses ou mais sem atualizar"
+                      : `${parados.length} valores estão há 3 meses ou mais sem atualizar`}
+                  </p>
+                  <p className="break-words">
+                    Confira {listar(parados.map(({ nome }) => nome))} para o total ficar certo.{" "}
+                    <button
+                      type="button"
+                      className="font-semibold text-primary underline underline-offset-4"
+                      onClick={() => setAtualizando(true)}
+                    >
+                      Atualizar valores
+                    </button>
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-2">
+              <GrupoPatrimonio
+                lado="bem"
+                titulo="O que você tem"
+                total={leitura.totalTem}
+                itens={leitura.tem}
+                vazio="Nenhum bem cadastrado."
+                aoAbrir={(item) => setAberto({ lado: "bem", item })}
+              />
+              <GrupoPatrimonio
+                lado="divida"
+                titulo="O que você deve"
+                total={leitura.totalDeve}
+                itens={leitura.deve}
+                vazio="Nenhuma dívida cadastrada."
+                aoAbrir={(item) => setAberto({ lado: "divida", item })}
+              />
+            </div>
+          </>
+        )}
       </div>
 
-      <AtivoPatrimonialModal
-        open={ativoModalOpen}
-        onOpenChange={setAtivoModalOpen}
-        mode={ativoModalMode}
-        initialData={selectedAtivo}
-        onSubmit={handleSalvarAtivo}
+      <ItemPatrimonioPainel aberto={aberto} aoFechar={() => setAberto(null)} aoSalvar={salvarItem} aoRemover={remover} />
+      <AtualizarValoresPainel
+        aberto={atualizando}
+        itens={manuais}
+        temContas={manuais.length < itens.length}
+        aoFechar={() => setAtualizando(false)}
+        aoSalvar={salvarValores}
       />
-
-      <PassivoPatrimonialModal
-        open={passivoModalOpen}
-        onOpenChange={setPassivoModalOpen}
-        mode={passivoModalMode}
-        initialData={selectedPassivo}
-        onSubmit={handleSalvarPassivo}
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={aviso?.desfazer ? () => desfazer(aviso.desfazer as string) : undefined}
+        ocupado={ocupado}
       />
-
-      <SnapshotPatrimonialModal
-        open={snapshotModalOpen}
-        onOpenChange={setSnapshotModalOpen}
-        onSubmit={handleGerarSnapshot}
-      />
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar inativação</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget
-                ? `Tem certeza que deseja inativar ${deleteTarget.kind === "ativo" ? "o ativo" : "o passivo"} "${getDeleteTargetName(deleteTarget)}"?`
-                : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmarInativacao} disabled={isDeleting}>
-              {isDeleting ? "Inativando..." : "Inativar"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    </main>
   );
+}
+
+function Carregando() {
+  return (
+    <>
+      <div className="painel-profundo grid items-end gap-x-12 gap-y-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+        <div className="grid gap-3">
+          <p role="status" className="text-sobre-profundo-suave">
+            Carregando seu patrimônio…
+          </p>
+          <Skeleton className="h-[52px] w-72 max-w-full bg-white/15" />
+          <Skeleton className="h-5 w-56 max-w-full bg-white/15" />
+        </div>
+        <Skeleton className="h-36 w-full bg-white/15" />
+      </div>
+      <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-2">
+        {["O que você tem", "O que você deve"].map((titulo) => (
+          <div key={titulo} aria-hidden className="rounded-xl border bg-card">
+            <div className="grid gap-4 px-4 py-5 md:px-6">
+              <p className="font-titulo text-lg font-semibold leading-6">{titulo}</p>
+              <Skeleton className="h-3 w-full" />
+            </div>
+            {[50, 40, 60].map((largura) => (
+              <div key={largura} className="grid gap-2.5 border-t px-4 py-4 md:px-6">
+                <Skeleton className="h-5" style={{ width: `${largura}%` }} />
+                <Skeleton className="h-3 w-3/4" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function mensagemDeErro(error: unknown, padrao: string) {
+  return error instanceof ApiError ? error.message : padrao;
 }
