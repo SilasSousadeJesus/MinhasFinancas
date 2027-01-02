@@ -1,5 +1,19 @@
 import { apiRequest } from "./http";
-import { CartaoItem, CartaoPayload, ContaItem, ContaPayload } from "@/types/contas-cartoes";
+import {
+  CartaoItem,
+  CartaoPayload,
+  ContaItem,
+  ContaPayload,
+  ResumoContasCartoes,
+} from "@/types/contas-cartoes";
+
+export function buscarResumoContasCartoes(token: string) {
+  return apiRequest<ResumoContasCartoes>("/ContasCartoes/Resumo", {
+    method: "GET",
+    token,
+    loading: { enabled: false },
+  });
+}
 
 export function buscarContas(usuarioId: string, token: string) {
   return apiRequest<ContaItem[]>(`/Conta/BuscarTodosAsContas/${usuarioId}`, {

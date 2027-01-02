@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
 import { EditarLancamentoModal } from "@/components/lancamentos/EditarLancamentoModal";
 import {
   ConsultaLancamentos,
@@ -72,7 +73,6 @@ import { CartaoResumo, ContaResumo } from "@/types/finance";
 import { LancamentoResumo, RespostaLancamentos } from "@/types/lancamentos";
 
 const ESPERA_DIGITACAO_MS = 300;
-const DURACAO_AVISO_MS = 8000;
 const TAMANHOS_DE_PAGINA = [10, 20, 50, 100];
 
 interface Aviso {
@@ -80,14 +80,15 @@ interface Aviso {
   desfazer?: AlvoEfetivacao;
 }
 
-export function LancamentosManager() {
+/** `filtrosIniciais` vale na abertura da tela, para quem chega por um link já filtrado. */
+export function LancamentosManager({ filtrosIniciais }: { filtrosIniciais?: Partial<FiltrosLancamentos> }) {
   const { session } = useAuth();
   const usuarioId = session?.usuario.id;
   const token = session?.token;
   const requisicaoAtual = useRef(0);
   const espera = useRef(0);
   const arquivoRef = useRef<HTMLInputElement>(null);
-  const [consulta, setConsulta] = useState<ConsultaLancamentos>(criarConsultaInicial);
+  const [consulta, setConsulta] = useState<ConsultaLancamentos>(() => criarConsultaInicial(filtrosIniciais));
   const [resultado, setResultado] = useState<RespostaLancamentos | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erroDaLista, setErroDaLista] = useState("");
@@ -168,15 +169,6 @@ export function LancamentosManager() {
       ativo = false;
     };
   }, [token, usuarioId]);
-
-  useEffect(() => {
-    if (!aviso) {
-      return;
-    }
-
-    const temporizador = setTimeout(() => setAviso(null), DURACAO_AVISO_MS);
-    return () => clearTimeout(temporizador);
-  }, [aviso]);
 
   const efetivacao = useEfetivacao(async (alvo, desfeito) => {
     setAviso(
@@ -571,32 +563,12 @@ export function LancamentosManager() {
         aoLimpar={limpar}
       />
 
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-40 flex justify-center">
-        {aviso ? (
-          <div className="pointer-events-auto flex min-w-0 items-center gap-4 rounded-md bg-profundo py-2.5 pl-5 pr-3 text-sobre-profundo shadow-lg">
-            <span className="min-w-0 break-words">{aviso.texto}</span>
-            {aviso.desfazer ? (
-              <button
-                type="button"
-                className="min-h-10 rounded-md bg-white/15 px-3 font-semibold hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sol"
-                disabled={Boolean(efetivacao.emAndamento)}
-                onClick={() => aviso.desfazer && desfazer(aviso.desfazer)}
-              >
-                Desfazer
-              </button>
-            ) : (
-              <button
-                type="button"
-                aria-label="Fechar aviso"
-                className="grid h-10 w-10 place-items-center rounded-md hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sol"
-                onClick={() => setAviso(null)}
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            )}
-          </div>
-        ) : null}
-      </div>
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={aviso?.desfazer ? () => aviso.desfazer && desfazer(aviso.desfazer) : undefined}
+        ocupado={Boolean(efetivacao.emAndamento)}
+      />
 
       {usuarioId && token ? (
         <>
