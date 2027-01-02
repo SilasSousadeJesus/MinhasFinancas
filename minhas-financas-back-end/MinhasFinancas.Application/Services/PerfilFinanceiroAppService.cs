@@ -2,6 +2,7 @@ using MinhasFinancas.Application.DTOs.PerfilFinanceiro;
 using MinhasFinancas.Application.Interfaces;
 using MinhasFinancas.CrossCutting.Util.Enum;
 using MinhasFinancas.Domain.Entities;
+using MinhasFinancas.Domain.Services.AnaliseFinanceira;
 using MinhasFinancas.Infra.Data.Interfaces;
 using System.Net;
 
@@ -12,15 +13,18 @@ namespace MinhasFinancas.Application.Services
         private readonly IUsuarioAppService _usuarioAppService;
         private readonly IPerfilFinanceiroRepository _perfilFinanceiroRepository;
         private readonly IPerfilFinanceiroInicialService _perfilFinanceiroInicialService;
+        private readonly IAnaliseFinanceiraAppService _analiseFinanceiraAppService;
 
         public PerfilFinanceiroAppService(
             IUsuarioAppService usuarioAppService,
             IPerfilFinanceiroRepository perfilFinanceiroRepository,
-            IPerfilFinanceiroInicialService perfilFinanceiroInicialService)
+            IPerfilFinanceiroInicialService perfilFinanceiroInicialService,
+            IAnaliseFinanceiraAppService analiseFinanceiraAppService)
         {
             _usuarioAppService = usuarioAppService;
             _perfilFinanceiroRepository = perfilFinanceiroRepository;
             _perfilFinanceiroInicialService = perfilFinanceiroInicialService;
+            _analiseFinanceiraAppService = analiseFinanceiraAppService;
         }
 
         public async Task<RetornoGenerico> BuscarVisaoGeralAsync(string usuarioId)
@@ -34,7 +38,7 @@ namespace MinhasFinancas.Application.Services
                 }
 
                 var perfil = await _perfilFinanceiroInicialService.GarantirPerfilFinanceiroValidoAsync(usuarioId);
-                var dados = MapearVisaoGeral(perfil);
+                var dados = await MontarVisaoGeralAsync(usuarioId, perfil);
 
                 return new RetornoGenerico(true, "Perfil financeiro carregado com sucesso.", "Perfil financeiro carregado com sucesso.", HttpStatusCode.OK, dados);
             }
@@ -87,7 +91,7 @@ namespace MinhasFinancas.Application.Services
                             "Perfil financeiro personalizado com sucesso.",
                             "Perfil financeiro personalizado com sucesso.",
                             HttpStatusCode.OK,
-                            MapearVisaoGeral(perfilPersonalizadoSemMudanca));
+                            await MontarVisaoGeralAsync(usuarioId, perfilPersonalizadoSemMudanca));
                     }
 
                     return new RetornoGenerico(
@@ -95,7 +99,7 @@ namespace MinhasFinancas.Application.Services
                         "Nenhuma alteração relevante foi identificada.",
                         "Nenhuma alteração relevante foi identificada.",
                         HttpStatusCode.OK,
-                        MapearVisaoGeral(perfil));
+                        await MontarVisaoGeralAsync(usuarioId, perfil));
                 }
 
                 if (configuracaoVigente != null)
@@ -112,11 +116,36 @@ namespace MinhasFinancas.Application.Services
                     "Perfil financeiro atualizado com sucesso.",
                     "Perfil financeiro atualizado com sucesso.",
                     HttpStatusCode.OK,
-                    MapearVisaoGeral(perfilAtualizado));
+                    await MontarVisaoGeralAsync(usuarioId, perfilAtualizado));
             }
             catch (Exception ex)
             {
                 return CriarErro(ex, "Não foi possível salvar o perfil financeiro.");
+            }
+        }
+
+        public async Task<RetornoGenerico> SimularConfiguracaoAsync(string usuarioId, SalvarPerfilFinanceiroDTO configuracaoDTO)
+        {
+            try
+            {
+                var validacaoConfiguracao = ValidarConfiguracao(configuracaoDTO);
+                if (validacaoConfiguracao != null)
+                {
+                    return validacaoConfiguracao;
+                }
+
+                var contexto = await _analiseFinanceiraAppService.BuscarContextoAnaliseInternoAsync(usuarioId);
+                if (contexto is null)
+                {
+                    return new RetornoGenerico(false, "Usuário não encontrado.", "Não foi possível encontrar o seu perfil financeiro.", HttpStatusCode.NotFound, null);
+                }
+
+                contexto.ConfiguracaoPerfilFinanceiro = CriarConfiguracao(Guid.Empty, configuracaoDTO, DateTime.UtcNow);
+                return new RetornoGenerico(true, "Simulação concluída.", "Simulação concluída.", HttpStatusCode.OK, ConstrutorLeituraPerfilFinanceiro.Construir(contexto));
+            }
+            catch (Exception ex)
+            {
+                return CriarErro(ex, "Não foi possível calcular como o perfil ficaria.");
             }
         }
 
@@ -194,20 +223,23 @@ namespace MinhasFinancas.Application.Services
                 && string.Equals(atual.Observacao?.Trim() ?? string.Empty, dto.Observacao?.Trim() ?? string.Empty, StringComparison.Ordinal);
         }
 
-        private static VisaoGeralPerfilFinanceiroDTO MapearVisaoGeral(PerfilFinanceiro? perfil)
+        private async Task<VisaoGeralPerfilFinanceiroDTO> MontarVisaoGeralAsync(string usuarioId, PerfilFinanceiro? perfil)
         {
-            var historico = perfil?.Configuracoes
+            var versoes = perfil?.Configuracoes
                 .OrderByDescending(x => x.DataInicioVigencia)
                 .ThenByDescending(x => x.DataCriacao)
-                .Select(MapearConfiguracao)
                 .ToList() ?? [];
+            var historico = versoes.Select(MapearConfiguracao).ToList();
+            var contexto = await _analiseFinanceiraAppService.BuscarContextoAnaliseInternoAsync(usuarioId);
 
             return new VisaoGeralPerfilFinanceiroDTO
             {
                 PerfilId = perfil?.Id,
                 UsaPerfilFinanceiroInicial = historico.FirstOrDefault(x => x.Vigente)?.OrigemPerfilFinanceiro == EnumOrigemPerfilFinanceiro.PerfilInicialSistema.ToString(),
                 ConfiguracaoVigente = historico.FirstOrDefault(x => x.Vigente),
-                Historico = historico
+                Historico = historico,
+                Mudancas = HistoricoPerfilFinanceiro.Descrever(versoes),
+                Leitura = contexto is null ? null : ConstrutorLeituraPerfilFinanceiro.Construir(contexto)
             };
         }
 
@@ -225,7 +257,7 @@ namespace MinhasFinancas.Application.Services
                 PercentualMaximoEndividamento = configuracao.PercentualMaximoEndividamento,
                 PercentualMinimoInvestimento = configuracao.PercentualMinimoInvestimento,
                 PatrimonioLiquidoAlvo = configuracao.PatrimonioLiquidoAlvo,
-                Observacao = configuracao.Observacao,
+                Observacao = HistoricoPerfilFinanceiro.Anotacao(configuracao),
                 OrigemPerfilFinanceiro = configuracao.OrigemPerfilFinanceiro.ToString(),
                 Vigente = configuracao.DataFimVigencia == null
             };

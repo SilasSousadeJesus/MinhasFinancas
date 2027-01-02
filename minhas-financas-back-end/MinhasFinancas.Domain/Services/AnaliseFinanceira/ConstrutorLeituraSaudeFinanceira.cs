@@ -13,7 +13,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
 
         private const string ContasEmDia = "Coloque as contas em dia";
 
-        private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+        internal static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
         private sealed record Leitura(string Passo, string Frase, string Acao, DestinoAcaoSaudeFinanceira Destino);
 
@@ -486,12 +486,12 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
         private static string DescreverLimite(IndicadorFinanceiro indicador)
             => indicador.ValorIdeal > 0m ? $"Seu limite é {Percentual(indicador.ValorIdeal)}." : "Sem limite definido no perfil.";
 
-        private static string Reais(decimal valor)
+        public static string Reais(decimal valor)
             => (valor < 0m ? "−\u00a0" : string.Empty) + "R$\u00a0" + Math.Abs(valor).ToString("N2", PtBr);
 
-        private static string Percentual(decimal valor) => (valor < 0m ? "−" : string.Empty) + Math.Abs(valor).ToString("#,##0.#", PtBr) + "%";
+        public static string Percentual(decimal valor) => (valor < 0m ? "−" : string.Empty) + Math.Abs(valor).ToString("#,##0.#", PtBr) + "%";
 
-        private static string Meses(decimal valor)
+        public static string Meses(decimal valor)
         {
             var arredondado = Math.Round(valor, 1, MidpointRounding.AwayFromZero);
             return arredondado.ToString("#,##0.#", PtBr) + (arredondado == 1m ? " mês" : " meses");

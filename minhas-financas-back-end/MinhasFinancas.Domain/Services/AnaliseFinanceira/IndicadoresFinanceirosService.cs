@@ -92,7 +92,7 @@ namespace MinhasFinancas.Domain.Services.AnaliseFinanceira
             return indicadores.First(indicador => indicador.Codigo == codigo);
         }
 
-        private static DadosReferenciaAnaliseFinanceira ConstruirDadosReferencia(ContextoAnaliseFinanceira contexto)
+        internal static DadosReferenciaAnaliseFinanceira ConstruirDadosReferencia(ContextoAnaliseFinanceira contexto)
         {
             var dataReferencia = contexto.DataReferencia == default ? DateTime.Today : contexto.DataReferencia.Date;
             var lancamentosValidos = ConstrutorContextoComplementarMfScoreFinanceiro.LerLancamentosNaReferencia(contexto.Lancamentos, dataReferencia)

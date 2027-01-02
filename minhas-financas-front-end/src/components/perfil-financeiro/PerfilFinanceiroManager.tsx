@@ -1,475 +1,342 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { ReactNode, useCallback, useEffect, useState } from "react";
+import { Check, CircleAlert, Info, Pencil, RefreshCw } from "lucide-react";
+
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { AnotacaoPainel } from "@/components/perfil-financeiro/AnotacaoPainel";
+import { campos, descreverPlano, montarPayload } from "@/components/perfil-financeiro/campos";
+import { CartaoDoItem } from "@/components/perfil-financeiro/CartaoDoItem";
+import { MudarItemPainel } from "@/components/perfil-financeiro/MudarItemPainel";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatarDiaEMes } from "@/lib/formatos";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
+import { buscarPerfilFinanceiro, salvarPerfilFinanceiro, simularPerfilFinanceiro } from "@/services/api/perfil-financeiro";
 import { ApiError } from "@/types/api";
 import {
-  ConfiguracaoPerfilFinanceiro,
+  ItemPerfil,
+  LeituraPerfil,
+  MudancaPerfil,
   SalvarPerfilFinanceiroPayload,
   VisaoGeralPerfilFinanceiro,
 } from "@/types/perfil-financeiro";
-import {
-  buscarPerfilFinanceiro,
-  salvarPerfilFinanceiro,
-} from "@/services/api/perfil-financeiro";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 
-const formSchema = z.object({
-  percentualEconomiaMensalDesejado: z.coerce.number().min(0, "Informe um percentual válido."),
-  percentualReservaEmergenciaDesejado: z.coerce.number().min(0, "Informe um percentual válido."),
-  mesesReservaEmergenciaDesejados: z.coerce.number().int().min(0, "Informe uma quantidade válida."),
-  percentualMaximoComprometimentoRenda: z.coerce.number().min(0, "Informe um percentual válido."),
-  percentualMaximoEndividamento: z.coerce.number().min(0, "Informe um percentual válido."),
-  percentualMinimoInvestimento: z.coerce.number().min(0, "Informe um percentual válido."),
-  patrimonioLiquidoAlvo: z
-    .union([z.coerce.number().min(0, "Informe um valor válido."), z.nan()])
-    .optional(),
-  observacao: z.string().optional(),
-});
+const MUDANCAS_VISIVEIS = 5;
 
-type FormValues = z.infer<typeof formSchema>;
-
-function formatPercentual(value: number) {
-  return `${value.toLocaleString("pt-BR", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}%`;
-}
-
-function formatCurrency(value?: number | null) {
-  if (value == null) return "—";
-
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
-}
-
-function formatDate(value?: string | null) {
-  if (!value) return "Vigente";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return date.toLocaleDateString("pt-BR");
-}
-
-function mapToFormValues(configuracao?: ConfiguracaoPerfilFinanceiro | null): FormValues {
-  return {
-    percentualEconomiaMensalDesejado: configuracao?.percentualEconomiaMensalDesejado ?? 20,
-    percentualReservaEmergenciaDesejado: configuracao?.percentualReservaEmergenciaDesejado ?? 100,
-    mesesReservaEmergenciaDesejados: configuracao?.mesesReservaEmergenciaDesejados ?? 6,
-    percentualMaximoComprometimentoRenda: configuracao?.percentualMaximoComprometimentoRenda ?? 50,
-    percentualMaximoEndividamento: configuracao?.percentualMaximoEndividamento ?? 50,
-    percentualMinimoInvestimento: configuracao?.percentualMinimoInvestimento ?? 10,
-    patrimonioLiquidoAlvo: configuracao?.patrimonioLiquidoAlvo ?? 0,
-    observacao: configuracao?.observacao ?? "",
-  };
+interface Aviso {
+  texto: string;
+  /** Valores anteriores, que voltam ao desfazer. */
+  antes?: SalvarPerfilFinanceiroPayload;
 }
 
 export function PerfilFinanceiroManager() {
   const { session } = useAuth();
-  const [visaoGeral, setVisaoGeral] = useState<VisaoGeralPerfilFinanceiro | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const usuarioId = session?.usuario.id;
+  const token = session?.token;
+  const [visao, setVisao] = useState<VisaoGeralPerfilFinanceiro | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState("");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [mudando, setMudando] = useState<ItemPerfil | null>(null);
+  const [anotando, setAnotando] = useState(false);
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: mapToFormValues(null),
-  });
-
-  async function carregarPerfilFinanceiro() {
-    if (!session?.usuario.id || !session.token) {
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !token) {
       return;
     }
 
     try {
-      setIsLoading(true);
-      setErrorMessage("");
-
-      const response = await buscarPerfilFinanceiro(session.usuario.id, session.token);
-      const dados = response.dados;
-
-      setVisaoGeral(dados);
-      form.reset(mapToFormValues(dados?.configuracaoVigente ?? null));
+      setErroAoCarregar("");
+      setVisao((await buscarPerfilFinanceiro(usuarioId, token)).dados);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível carregar o perfil financeiro.");
-      }
-      setVisaoGeral(null);
-    } finally {
-      setIsLoading(false);
+      setErroAoCarregar(mensagemDeErro(error, "Seus dados estão guardados. Confira a conexão e tente de novo."));
     }
-  }
+  }, [usuarioId, token]);
 
   useEffect(() => {
-    carregarPerfilFinanceiro();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.token, session?.usuario.id]);
+    void carregar();
+  }, [carregar]);
 
-  const configuracaoVigente = visaoGeral?.configuracaoVigente ?? null;
+  const configuracao = visao?.configuracaoVigente ?? null;
+  const leitura = visao?.leitura ?? null;
 
-  const cards = useMemo(() => {
-    return [
-      {
-        titulo: "Economia desejada",
-        valor: formatPercentual(configuracaoVigente?.percentualEconomiaMensalDesejado ?? 20),
-      },
-      {
-        titulo: "Meses de reserva",
-        valor: `${configuracaoVigente?.mesesReservaEmergenciaDesejados ?? 6} meses`,
-      },
-      {
-        titulo: "Endividamento máximo",
-        valor: formatPercentual(configuracaoVigente?.percentualMaximoEndividamento ?? 50),
-      },
-      {
-        titulo: "Investimento mínimo",
-        valor: formatPercentual(configuracaoVigente?.percentualMinimoInvestimento ?? 10),
-      },
-    ];
-  }, [configuracaoVigente]);
+  async function salvar(payload: SalvarPerfilFinanceiroPayload, novo: Aviso) {
+    if (!usuarioId || !token) {
+      return;
+    }
 
-  async function onSubmit(values: FormValues) {
-    if (!session?.usuario.id || !session.token) {
+    setVisao((await salvarPerfilFinanceiro(usuarioId, payload, token)).dados);
+    setErro("");
+    setAviso(novo);
+  }
+
+  async function mudar(mudanca: Partial<SalvarPerfilFinanceiroPayload>, texto: string) {
+    if (configuracao) {
+      await salvar(montarPayload(configuracao, mudanca), { texto, antes: montarPayload(configuracao) });
+    }
+  }
+
+  async function simular(item: ItemPerfil, mudanca: Partial<SalvarPerfilFinanceiroPayload>) {
+    if (!configuracao || !token) {
+      return null;
+    }
+
+    const { dados } = await simularPerfilFinanceiro(montarPayload(configuracao, mudanca), token);
+    return dados?.itens.find(({ codigo }) => codigo === item.codigo) ?? null;
+  }
+
+  /** Para ações fora dos painéis, que mostram o erro no topo da tela. */
+  async function executar(acao: () => Promise<void>, falha: string) {
+    if (ocupado) {
       return;
     }
 
     try {
-      setIsSaving(true);
-      setErrorMessage("");
-      setSuccessMessage("");
-
-      const payload: SalvarPerfilFinanceiroPayload = {
-        percentualEconomiaMensalDesejado: values.percentualEconomiaMensalDesejado,
-        percentualReservaEmergenciaDesejado: values.percentualReservaEmergenciaDesejado,
-        mesesReservaEmergenciaDesejados: values.mesesReservaEmergenciaDesejados,
-        percentualMaximoComprometimentoRenda: values.percentualMaximoComprometimentoRenda,
-        percentualMaximoEndividamento: values.percentualMaximoEndividamento,
-        percentualMinimoInvestimento: values.percentualMinimoInvestimento,
-        patrimonioLiquidoAlvo:
-          typeof values.patrimonioLiquidoAlvo === "number" && !Number.isNaN(values.patrimonioLiquidoAlvo)
-            ? values.patrimonioLiquidoAlvo
-            : null,
-        observacao: values.observacao?.trim() ? values.observacao.trim() : null,
-      };
-
-      const response = await salvarPerfilFinanceiro(session.usuario.id, payload, session.token);
-      const dados = response.dados;
-
-      setVisaoGeral(dados);
-      form.reset(mapToFormValues(dados?.configuracaoVigente ?? null));
-      setSuccessMessage("Perfil financeiro salvo com sucesso.");
+      setOcupado(true);
+      await acao();
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Não foi possível salvar o perfil financeiro.");
-      }
+      setErro(mensagemDeErro(error, falha));
     } finally {
-      setIsSaving(false);
+      setOcupado(false);
     }
   }
 
+  const antes = aviso?.antes;
+
   return (
-    <div className="flex flex-row bg-background">
-      <main className="min-w-0 flex-1 px-6 py-8 md:px-8">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-          <section className="space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight">Perfil Financeiro</h1>
-            <p className="max-w-3xl text-sm text-muted-foreground">
-              Defina os parâmetros que representam como você deseja medir sua saúde
-              financeira. Cada alteração relevante gera histórico para análises futuras.
-            </p>
-          </section>
+    <main className="min-w-0 flex-1 px-4 py-5 md:p-8">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-4 md:gap-5">
+        <h1 className="text-[32px] font-bold leading-9">Perfil financeiro</h1>
 
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {cards.map((card) => (
-              <Card key={card.titulo}>
-                <CardHeader className="pb-2">
-                  <CardDescription>{card.titulo}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">{card.valor}</div>
-                </CardContent>
-              </Card>
-            ))}
-          </section>
+        {erro ? (
+          <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <span className="min-w-0 break-words">{erro}</span>
+          </p>
+        ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Parâmetros atuais</CardTitle>
-              <CardDescription>
-                Os parâmetros vigentes definem a referência que o sistema usará no futuro
-                para indicadores, alertas e leituras de saúde financeira.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="rounded-lg border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">
-                  Carregando perfil financeiro...
+        {erroAoCarregar ? (
+          <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold">Não foi possível carregar o seu perfil</p>
+              <p className="break-words">{erroAoCarregar}</p>
+              <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Tentar de novo
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {!leitura || !configuracao ? (
+          erroAoCarregar ? null : <Carregando />
+        ) : (
+          <>
+            {visao?.usaPerfilFinanceiroInicial ? (
+              <div className="flex gap-3 rounded-md bg-accent p-4">
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-semibold">Estes valores são uma sugestão inicial</p>
+                  <p>Eles já valem nas suas análises. Mude o que não combina com você ou confirme como estão.</p>
+                  <Button
+                    variant="outline"
+                    className="mt-3 h-11 gap-2 bg-card font-semibold"
+                    disabled={ocupado}
+                    onClick={() =>
+                      executar(
+                        () => salvar(montarPayload(configuracao), { texto: "Valores confirmados." }),
+                        "Não foi possível confirmar os valores."
+                      )
+                    }
+                  >
+                    <Check className="h-[18px] w-[18px]" aria-hidden />
+                    Usar estes valores
+                  </Button>
                 </div>
-              ) : (
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    {visaoGeral?.usaPerfilFinanceiroInicial ? (
-                      <div className="rounded-md border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
-                        Seu perfil foi criado com os parâmetros padrão do sistema para
-                        permitir que o Motor Financeiro realize análises desde o primeiro
-                        uso. Você pode alterar qualquer configuração quando quiser para que
-                        as análises reflitam melhor a sua realidade.
-                      </div>
-                    ) : null}
+              </div>
+            ) : null}
 
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                      <FormField
-                        control={form.control}
-                        name="percentualEconomiaMensalDesejado"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Economia mensal desejada (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" step="0.01" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+            <PainelDoPlano leitura={leitura} />
 
-                      <FormField
-                        control={form.control}
-                        name="percentualReservaEmergenciaDesejado"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Reserva de emergência desejada (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" step="0.01" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+            <Secao titulo="Metas" descricao="Aonde você quer chegar." colunas="md:grid-cols-2 xl:grid-cols-3">
+              {leitura.itens
+                .filter(({ codigo }) => campos[codigo].tipo === "meta")
+                .map((item) => (
+                  <CartaoDoItem key={item.codigo} item={item} aoMudar={() => setMudando(item)} />
+                ))}
+            </Secao>
 
-                      <FormField
-                        control={form.control}
-                        name="mesesReservaEmergenciaDesejados"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Meses de reserva desejados</FormLabel>
-                            <FormControl>
-                              <Input type="number" step="1" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+            <Secao
+              titulo="Limites"
+              descricao="Até onde você aceita ir. Passar deles gera um aviso em Saúde financeira, mas não muda a sua nota."
+              colunas="md:grid-cols-2"
+            >
+              {leitura.itens
+                .filter(({ codigo }) => campos[codigo].tipo === "limite")
+                .map((item) => (
+                  <CartaoDoItem key={item.codigo} item={item} aoMudar={() => setMudando(item)} />
+                ))}
+            </Secao>
 
-                      <FormField
-                        control={form.control}
-                        name="percentualMaximoComprometimentoRenda"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Comprometimento máximo da renda (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" step="0.01" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+            <div className="grid grid-cols-1 items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <Mudancas mudancas={visao?.mudancas ?? []} />
+              <section className="grid min-w-0 grid-cols-1 justify-items-start gap-2.5 rounded-xl border bg-card p-4 md:p-6">
+                <h2 className="text-lg font-semibold leading-6">Anotação</h2>
+                <p className={cn("max-w-full whitespace-pre-line break-words", !configuracao.observacao && "text-muted-foreground")}>
+                  {configuracao.observacao ?? "Use este espaço para lembrar o motivo das suas metas."}
+                </p>
+                <Button variant="outline" className="h-11 gap-2 bg-card font-semibold" onClick={() => setAnotando(true)}>
+                  <Pencil className="h-[18px] w-[18px]" aria-hidden />
+                  {configuracao.observacao ? "Editar anotação" : "Escrever anotação"}
+                </Button>
+              </section>
+            </div>
+          </>
+        )}
+      </div>
 
-                      <FormField
-                        control={form.control}
-                        name="percentualMaximoEndividamento"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Endividamento máximo (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" step="0.01" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="percentualMinimoInvestimento"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Investimento mínimo (%)</FormLabel>
-                            <FormControl>
-                              <Input type="number" step="0.01" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="patrimonioLiquidoAlvo"
-                        render={({ field }) => (
-                          <FormItem className="md:col-span-2 xl:col-span-1">
-                            <FormLabel>Patrimônio líquido alvo</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                value={field.value ?? ""}
-                                onChange={(event) =>
-                                  field.onChange(
-                                    event.target.value === "" ? undefined : event.target.value
-                                  )
-                                }
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="observacao"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Observação</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Contexto opcional sobre a lógica que você quer seguir na sua vida financeira."
-                              {...field}
-                              value={field.value ?? ""}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {errorMessage ? (
-                      <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                        {errorMessage}
-                      </div>
-                    ) : null}
-
-                    {successMessage ? (
-                      <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-600 dark:text-emerald-400">
-                        {successMessage}
-                      </div>
-                    ) : null}
-
-                    <div className="flex justify-end">
-                      <Button type="submit" disabled={isSaving}>
-                        {isSaving ? "Salvando..." : "Salvar parâmetros"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Histórico</CardTitle>
-              <CardDescription>
-                Cada alteração relevante fecha a configuração vigente e cria um novo
-                registro histórico, preservando rastreabilidade analítica.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {(visaoGeral?.historico.length ?? 0) === 0 ? (
-                <div className="rounded-lg border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">
-                  Ainda não existe histórico para este usuário.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Vigência</TableHead>
-                        <TableHead>Economia</TableHead>
-                        <TableHead>Reserva</TableHead>
-                        <TableHead>Meses de reserva</TableHead>
-                        <TableHead>Comprometimento máximo</TableHead>
-                        <TableHead>Endividamento máximo</TableHead>
-                        <TableHead>Investimento mínimo</TableHead>
-                        <TableHead>Patrimônio alvo</TableHead>
-                        <TableHead>Origem</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visaoGeral?.historico.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="min-w-[180px]">
-                            <div className="font-medium">{formatDate(item.dataInicioVigencia)}</div>
-                            <div className="text-xs text-muted-foreground">
-                              até {formatDate(item.dataFimVigencia)}
-                            </div>
-                          </TableCell>
-                          <TableCell>{formatPercentual(item.percentualEconomiaMensalDesejado)}</TableCell>
-                          <TableCell>{formatPercentual(item.percentualReservaEmergenciaDesejado)}</TableCell>
-                          <TableCell>{item.mesesReservaEmergenciaDesejados}</TableCell>
-                          <TableCell>{formatPercentual(item.percentualMaximoComprometimentoRenda)}</TableCell>
-                          <TableCell>{formatPercentual(item.percentualMaximoEndividamento)}</TableCell>
-                          <TableCell>{formatPercentual(item.percentualMinimoInvestimento)}</TableCell>
-                          <TableCell>{formatCurrency(item.patrimonioLiquidoAlvo)}</TableCell>
-                          <TableCell>
-                            {item.origemPerfilFinanceiro === "PerfilInicialSistema"
-                              ? "Perfil inicial do sistema"
-                              : "Personalizado pelo usuário"}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={item.vigente ? "default" : "secondary"}>
-                              {item.vigente ? "Vigente" : "Histórico"}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </main>
-    </div>
+      <MudarItemPainel
+        item={mudando}
+        aoFechar={() => setMudando(null)}
+        aoSimular={simular}
+        aoSalvar={(item, mudanca) => mudar(mudanca, `${campos[item.codigo].nome}: ${campos[item.codigo].tipo === "meta" ? "meta atualizada" : "limite atualizado"}.`)}
+      />
+      <AnotacaoPainel
+        aberto={anotando}
+        anotacao={configuracao?.observacao ?? ""}
+        aoFechar={() => setAnotando(false)}
+        aoSalvar={(observacao) => mudar({ observacao: observacao || null }, "Anotação salva.")}
+      />
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={
+          antes
+            ? () => executar(() => salvar(antes, { texto: "Os valores anteriores voltaram." }), "Não foi possível desfazer a mudança.")
+            : undefined
+        }
+        ocupado={ocupado}
+      />
+    </main>
   );
+}
+
+function PainelDoPlano({ leitura }: { leitura: LeituraPerfil }) {
+  const { definidos, emDia } = leitura;
+
+  return (
+    <section
+      aria-label="Seu plano"
+      className="painel-profundo grid items-center gap-x-12 gap-y-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]"
+    >
+      <div className="min-w-0">
+        <p className="text-sobre-profundo-suave">Seu plano</p>
+        <p className="mt-1.5 max-w-[26ch] break-words font-titulo text-2xl font-bold leading-[31px] sm:text-[30px] sm:leading-[38px]">
+          {descreverPlano(leitura)}
+        </p>
+      </div>
+      {definidos > 0 ? (
+        <div className="grid gap-3 border-t border-white/20 pt-5 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+          <p>
+            <b className="block font-titulo text-[30px] font-bold leading-9 tabular-nums">
+              {emDia} de {definidos}
+            </b>
+            <span className="text-sobre-profundo-suave">
+              {definidos === 1 ? "meta ou limite em dia hoje" : "metas e limites em dia hoje"}
+            </span>
+          </p>
+          <div aria-hidden className="flex gap-1.5">
+            {Array.from({ length: definidos }, (_, posicao) => (
+              <i key={posicao} className={cn("h-3 flex-1 rounded-full", posicao < emDia ? "bg-sobre-profundo-suave" : "bg-white/20")} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Secao({ titulo, descricao, colunas, children }: { titulo: string; descricao: string; colunas: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3">
+      <div>
+        <h2 className="text-[22px] font-semibold leading-7">{titulo}</h2>
+        <p className="text-muted-foreground">{descricao}</p>
+      </div>
+      <div className={cn("grid gap-3 md:gap-5", colunas)}>{children}</div>
+    </section>
+  );
+}
+
+function Mudancas({ mudancas }: { mudancas: MudancaPerfil[] }) {
+  const [todas, setTodas] = useState(false);
+  const visiveis = todas ? mudancas : mudancas.slice(0, MUDANCAS_VISIVEIS);
+
+  return (
+    <section className="rounded-xl border bg-card p-4 md:p-6">
+      <h2 className="text-lg font-semibold leading-6">O que mudou</h2>
+      <ol className="mt-2">
+        {visiveis.map(({ id, data, textos }) => (
+          <li key={id} className="grid gap-x-4 gap-y-0.5 border-t py-3 first:border-t-0 sm:grid-cols-[190px_minmax(0,1fr)]">
+            <time dateTime={data} className="text-sm leading-6 text-muted-foreground">
+              {formatarDiaEMes(data)} de {new Date(data).getFullYear()}
+            </time>
+            <div className="min-w-0 break-words tabular-nums">
+              {textos.map((texto) => (
+                <p key={texto}>{texto}</p>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {mudancas.length > MUDANCAS_VISIVEIS ? (
+        <Button variant="ghost" className="mt-1 h-11 px-0 font-semibold text-primary hover:bg-transparent hover:underline" aria-expanded={todas} onClick={() => setTodas(!todas)}>
+          {todas ? "Mostrar só as últimas" : `Ver todas as ${mudancas.length} mudanças`}
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+function Carregando() {
+  return (
+    <>
+      <div className="painel-profundo grid items-center gap-x-12 gap-y-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+        <div className="grid gap-3">
+          <p role="status" className="text-sobre-profundo-suave">
+            Carregando seu perfil…
+          </p>
+          <Skeleton className="h-8 w-[420px] max-w-full bg-white/15" />
+          <Skeleton className="h-8 w-64 max-w-full bg-white/15" />
+        </div>
+        <Skeleton className="h-[72px] w-full bg-white/15" />
+      </div>
+      {[
+        { titulo: "Metas", colunas: "md:grid-cols-2 xl:grid-cols-3", cartoes: 3 },
+        { titulo: "Limites", colunas: "md:grid-cols-2", cartoes: 2 },
+      ].map(({ titulo, colunas, cartoes }) => (
+        <div key={titulo} aria-hidden className="grid gap-3">
+          <p className="font-titulo text-[22px] font-semibold leading-7">{titulo}</p>
+          <div className={cn("grid gap-3 md:gap-5", colunas)}>
+            {Array.from({ length: cartoes }, (_, posicao) => (
+              <div key={posicao} className="grid gap-3.5 rounded-xl border bg-card p-4 md:p-6">
+                <Skeleton className="h-5 w-3/5" />
+                <Skeleton className="h-7 w-4/5" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function mensagemDeErro(error: unknown, padrao: string) {
+  return error instanceof ApiError ? error.message : padrao;
 }
