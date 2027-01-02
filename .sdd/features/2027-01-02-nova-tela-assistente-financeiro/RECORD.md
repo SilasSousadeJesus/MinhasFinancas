@@ -30,6 +30,6 @@
 
 ## Lacunas
 
-- Conferência com a API real, a OpenAI e MySQL, a cargo do usuário na `develop`.
+- O usuário testou a tela na `develop` em 02/01/2027.
 - Não há teste automatizado no front. A leitura da resposta foi conferida por script fora do repositório.
 - Ficaram sem uso e aguardam autorização para remoção: `CompromissoFinanceiroModal.tsx`, `lib/assistente-financeiro-textos.ts`, `lib/conclusao-financeira-builder.ts` e `services/api/resumo-financeiro-ia.ts`.

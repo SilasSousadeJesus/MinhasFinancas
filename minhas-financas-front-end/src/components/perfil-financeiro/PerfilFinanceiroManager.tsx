@@ -4,13 +4,13 @@ import { ReactNode, useCallback, useEffect, useState } from "react";
 import { Check, CircleAlert, Info, Pencil, RefreshCw } from "lucide-react";
 
 import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { Mudancas } from "@/components/Mudancas";
 import { AnotacaoPainel } from "@/components/perfil-financeiro/AnotacaoPainel";
 import { campos, descreverPlano, montarPayload } from "@/components/perfil-financeiro/campos";
 import { CartaoDoItem } from "@/components/perfil-financeiro/CartaoDoItem";
 import { MudarItemPainel } from "@/components/perfil-financeiro/MudarItemPainel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatarDiaEMes } from "@/lib/formatos";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import { buscarPerfilFinanceiro, salvarPerfilFinanceiro, simularPerfilFinanceiro } from "@/services/api/perfil-financeiro";
@@ -18,12 +18,9 @@ import { ApiError } from "@/types/api";
 import {
   ItemPerfil,
   LeituraPerfil,
-  MudancaPerfil,
   SalvarPerfilFinanceiroPayload,
   VisaoGeralPerfilFinanceiro,
 } from "@/types/perfil-financeiro";
-
-const MUDANCAS_VISIVEIS = 5;
 
 interface Aviso {
   texto: string;
@@ -268,36 +265,6 @@ function Secao({ titulo, descricao, colunas, children }: { titulo: string; descr
         <p className="text-muted-foreground">{descricao}</p>
       </div>
       <div className={cn("grid gap-3 md:gap-5", colunas)}>{children}</div>
-    </section>
-  );
-}
-
-function Mudancas({ mudancas }: { mudancas: MudancaPerfil[] }) {
-  const [todas, setTodas] = useState(false);
-  const visiveis = todas ? mudancas : mudancas.slice(0, MUDANCAS_VISIVEIS);
-
-  return (
-    <section className="rounded-xl border bg-card p-4 md:p-6">
-      <h2 className="text-lg font-semibold leading-6">O que mudou</h2>
-      <ol className="mt-2">
-        {visiveis.map(({ id, data, textos }) => (
-          <li key={id} className="grid gap-x-4 gap-y-0.5 border-t py-3 first:border-t-0 sm:grid-cols-[190px_minmax(0,1fr)]">
-            <time dateTime={data} className="text-sm leading-6 text-muted-foreground">
-              {formatarDiaEMes(data)} de {new Date(data).getFullYear()}
-            </time>
-            <div className="min-w-0 break-words tabular-nums">
-              {textos.map((texto) => (
-                <p key={texto}>{texto}</p>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {mudancas.length > MUDANCAS_VISIVEIS ? (
-        <Button variant="ghost" className="mt-1 h-11 px-0 font-semibold text-primary hover:bg-transparent hover:underline" aria-expanded={todas} onClick={() => setTodas(!todas)}>
-          {todas ? "Mostrar só as últimas" : `Ver todas as ${mudancas.length} mudanças`}
-        </Button>
-      ) : null}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { Mudanca } from "@/types/mudanca";
+
 export interface ConfiguracaoPerfilFinanceiro {
   id: string;
   dataInicioVigencia: string;
@@ -50,18 +52,12 @@ export interface LeituraPerfil {
   itens: ItemPerfil[];
 }
 
-export interface MudancaPerfil {
-  id: string;
-  data: string;
-  textos: string[];
-}
-
 export interface VisaoGeralPerfilFinanceiro {
   perfilId: string | null;
   usaPerfilFinanceiroInicial: boolean;
   configuracaoVigente: ConfiguracaoPerfilFinanceiro | null;
   historico: ConfiguracaoPerfilFinanceiro[];
-  mudancas: MudancaPerfil[];
+  mudancas: Mudanca[];
   leitura: LeituraPerfil | null;
 }
 

@@ -17,6 +17,20 @@ namespace MinhasFinancas.API.Controllers
         }
 
         [Authorize]
+        [HttpGet("BuscarVisaoGeral/{usuarioId}")]
+        public async Task<IActionResult> BuscarVisaoGeral([FromRoute] string usuarioId)
+        {
+            return Responder(await _appService.BuscarVisaoGeralAsync(usuarioId));
+        }
+
+        [Authorize]
+        [HttpPost("Simular")]
+        public IActionResult Simular([FromBody] SimularObjetivoPlanoDTO dto)
+        {
+            return Responder(_appService.SimularObjetivo(dto));
+        }
+
+        [Authorize]
         [HttpGet("BuscarTodos/{usuarioId}")]
         public async Task<IActionResult> BuscarTodos([FromRoute] string usuarioId)
         {

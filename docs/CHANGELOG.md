@@ -4,6 +4,8 @@ Registrar aqui apenas mudancas relevantes do sistema.
 
 ## 02/01/2027
 
+- Nova tela do Plano estratégico. Mostra quanto o plano pede por mês e se isso cabe no que sobra, com os objetivos por prioridade, o progresso e o valor por mês de cada um. Concluir, reabrir, editar e excluir podem ser desfeitos, e a tela lista o que mudou. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-plano-estrategico/RECORD.md).
+
 - Nova tela do Assistente financeiro. A pergunta vem primeiro, com sugestões. A resposta mostra a conclusão, o plano de ação e o compromisso sugerido, e o texto completo fica a um toque. Se a IA falhar, a pergunta continua no campo e pode ser refeita depois. O resumo que repetia a Saúde financeira saiu da tela. Não há mudança na API nem no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-assistente-financeiro/RECORD.md).
 
 - Nova tela de Configurações. As categorias mostram as subcategorias e a quantidade de lançamentos. Excluir uma categoria em uso pergunta para onde os lançamentos vão. A aba Sua conta permite alterar o nome e escolher o tema. As categorias iniciais de contas novas têm acentos. Não há mudança no banco. Consulte o [registro](../.sdd/features/2027-01-02-nova-tela-configuracoes/RECORD.md).

@@ -1,978 +1,396 @@
-"use client"
+"use client";
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { Eye, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
+import { useCallback, useEffect, useState } from "react";
+import { CircleAlert, CircleCheck, CircleX, Plus, RefreshCw } from "lucide-react";
 
-import { useAuth } from "@/providers/auth-provider"
-import { ApiError } from "@/types/api"
+import { AvisoFlutuante } from "@/components/AvisoFlutuante";
+import { Mudancas } from "@/components/Mudancas";
+import { CartaoDoObjetivo } from "@/components/plano-estrategico-financeiro/CartaoDoObjetivo";
+import { ObjetivoPainel } from "@/components/plano-estrategico-financeiro/ObjetivoPainel";
+import { PlanoPainel } from "@/components/plano-estrategico-financeiro/PlanoPainel";
+import { ValorPainel } from "@/components/plano-estrategico-financeiro/ValorPainel";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatarReais } from "@/lib/formatos";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/auth-provider";
 import {
-  ObjetivoPlanoEstrategico,
-  PlanoEstrategicoFinanceiroDetalhe,
-  PlanoEstrategicoFinanceiroResumo,
-  PrioridadeObjetivoPlanoEstrategico,
-  SalvarPlanoEstrategicoFinanceiroPayload,
-  StatusObjetivoPlanoEstrategico,
-} from "@/types/plano-estrategico-financeiro"
-import {
-  atualizarVersaoPlanoEstrategico,
+  atualizarPlanoEstrategico,
   buscarPlanoEstrategico,
-  buscarPlanoEstrategicoVigente,
   criarPlanoEstrategico,
-  listarPlanosEstrategicos,
-} from "@/services/api/plano-estrategico-financeiro"
-import { Button } from "@/components/ui/button"
+  simularObjetivoDoPlano,
+} from "@/services/api/plano-estrategico-financeiro";
+import { ApiError } from "@/types/api";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  LeituraPlanoEstrategico,
+  ObjetivoPlanoEstrategico,
+  SalvarPlanoEstrategicoFinanceiroPayload,
+  SimularObjetivoPayload,
+  SituacaoObjetivoPlano,
+  StatusObjetivoPlanoEstrategico as Status,
+  VisaoGeralPlanoEstrategico,
+} from "@/types/plano-estrategico-financeiro";
 
-interface ObjetivoEditor {
-  id: string
-  titulo: string
-  descricao: string
-  prioridade: PrioridadeObjetivoPlanoEstrategico
-  status: StatusObjetivoPlanoEstrategico
-  dataAlvo: string
-  valorAlvo: string
-  valorAtual: string
-  observacao: string
-}
+const IDEIAS = ["Completar a reserva", "Quitar uma dívida", "Comprar um imóvel", "Fazer uma viagem"];
+const planoVazio: SalvarPlanoEstrategicoFinanceiroPayload = { nome: "Meu plano", descricao: null, observacao: null, objetivos: [] };
 
-interface PlanoEditor {
-  nome: string
-  descricao: string
-  observacao: string
-  dataInicioVigencia: string
-  objetivos: ObjetivoEditor[]
-}
-
-const prioridadeLabels: Record<PrioridadeObjetivoPlanoEstrategico, string> = {
-  [PrioridadeObjetivoPlanoEstrategico.Baixa]: "Baixa",
-  [PrioridadeObjetivoPlanoEstrategico.Media]: "Média",
-  [PrioridadeObjetivoPlanoEstrategico.Alta]: "Alta",
-  [PrioridadeObjetivoPlanoEstrategico.Critica]: "Crítica",
-}
-
-const statusLabels: Record<StatusObjetivoPlanoEstrategico, string> = {
-  [StatusObjetivoPlanoEstrategico.Planejado]: "Planejado",
-  [StatusObjetivoPlanoEstrategico.EmAndamento]: "Em andamento",
-  [StatusObjetivoPlanoEstrategico.Concluido]: "Concluído",
-  [StatusObjetivoPlanoEstrategico.Cancelado]: "Cancelado",
-}
-
-function criarIdLocal() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID()
-  }
-
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
-
-function formatarMoeda(valor?: number | null) {
-  if (valor == null || Number.isNaN(valor)) {
-    return "—"
-  }
-
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(valor)
-}
-
-function formatarData(valor?: string | null) {
-  if (!valor) {
-    return "—"
-  }
-
-  const data = new Date(valor)
-  if (Number.isNaN(data.getTime())) {
-    return "—"
-  }
-
-  return data.toLocaleDateString("pt-BR")
-}
-
-function formatarDataHora(valor?: string | null) {
-  if (!valor) {
-    return "—"
-  }
-
-  const data = new Date(valor)
-  if (Number.isNaN(data.getTime())) {
-    return "—"
-  }
-
-  return data.toLocaleString("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  })
-}
-
-function paraInputDate(valor?: string | null) {
-  if (!valor) {
-    return ""
-  }
-
-  return valor.slice(0, 10)
-}
-
-function criarObjetivoEditor(): ObjetivoEditor {
-  return {
-    id: criarIdLocal(),
-    titulo: "",
-    descricao: "",
-    prioridade: PrioridadeObjetivoPlanoEstrategico.Media,
-    status: StatusObjetivoPlanoEstrategico.Planejado,
-    dataAlvo: "",
-    valorAlvo: "",
-    valorAtual: "",
-    observacao: "",
-  }
-}
-
-function criarEditorVazio(): PlanoEditor {
-  return {
-    nome: "",
-    descricao: "",
-    observacao: "",
-    dataInicioVigencia: new Date().toISOString().slice(0, 10),
-    objetivos: [criarObjetivoEditor()],
-  }
-}
-
-function mapearObjetivoParaEditor(objetivo: ObjetivoPlanoEstrategico): ObjetivoEditor {
-  return {
-    id: objetivo.id ?? criarIdLocal(),
-    titulo: objetivo.titulo ?? "",
-    descricao: objetivo.descricao ?? "",
-    prioridade: objetivo.prioridade,
-    status: objetivo.status,
-    dataAlvo: paraInputDate(objetivo.dataAlvo),
-    valorAlvo: objetivo.valorAlvo != null ? String(objetivo.valorAlvo) : "",
-    valorAtual: objetivo.valorAtual != null ? String(objetivo.valorAtual) : "",
-    observacao: objetivo.observacao ?? "",
-  }
-}
-
-function mapearDetalheParaEditor(plano?: PlanoEstrategicoFinanceiroDetalhe | null): PlanoEditor {
-  if (!plano) {
-    return criarEditorVazio()
-  }
-
-  return {
-    nome: plano.nome ?? "",
-    descricao: plano.descricao ?? "",
-    observacao: plano.observacao ?? "",
-    dataInicioVigencia: paraInputDate(plano.dataInicioVigencia) || new Date().toISOString().slice(0, 10),
-    objetivos:
-      plano.objetivos?.length > 0
-        ? plano.objetivos.map((objetivo) => mapearObjetivoParaEditor(objetivo))
-        : [criarObjetivoEditor()],
-  }
-}
-
-function extrairNumero(valor: string) {
-  if (!valor.trim()) {
-    return null
-  }
-
-  const numero = Number(valor)
-  return Number.isNaN(numero) ? null : numero
-}
-
-function obterStatusPlano(plano?: PlanoEstrategicoFinanceiroResumo | PlanoEstrategicoFinanceiroDetalhe | null) {
-  if (!plano) {
-    return "Sem plano ativo"
-  }
-
-  return plano.ativo ? "Vigente" : "Histórico"
+interface Aviso {
+  texto: string;
+  /** Plano anterior, que volta ao desfazer. */
+  antes?: SalvarPlanoEstrategicoFinanceiroPayload;
 }
 
 export function PlanoEstrategicoFinanceiroManager() {
-  const { session } = useAuth()
-  const detalheRef = useRef<HTMLDivElement | null>(null)
+  const { session } = useAuth();
+  const usuarioId = session?.usuario.id;
+  const token = session?.token;
+  const [visao, setVisao] = useState<VisaoGeralPlanoEstrategico | null>(null);
+  const [erroAoCarregar, setErroAoCarregar] = useState("");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [editando, setEditando] = useState<{ aberto: boolean; objetivo: ObjetivoPlanoEstrategico | null; sugestao: string }>({
+    aberto: false,
+    objetivo: null,
+    sugestao: "",
+  });
+  const [atualizando, setAtualizando] = useState<ObjetivoPlanoEstrategico | null>(null);
+  const [editandoPlano, setEditandoPlano] = useState(false);
 
-  const [planos, setPlanos] = useState<PlanoEstrategicoFinanceiroResumo[]>([])
-  const [planoVigente, setPlanoVigente] = useState<PlanoEstrategicoFinanceiroDetalhe | null>(null)
-  const [planoVisualizado, setPlanoVisualizado] = useState<PlanoEstrategicoFinanceiroDetalhe | null>(null)
-  const [editor, setEditor] = useState<PlanoEditor>(criarEditorVazio())
-  const [isLoading, setIsLoading] = useState(true)
-  const [isLoadingDetalhe, setIsLoadingDetalhe] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [errorMessage, setErrorMessage] = useState("")
-  const [successMessage, setSuccessMessage] = useState("")
-
-  async function carregarDados() {
-    if (!session?.usuario.id || !session.token) {
-      setErrorMessage("Sessão inválida. Faça login novamente.")
-      setIsLoading(false)
-      return
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !token) {
+      return;
     }
 
     try {
-      setIsLoading(true)
-      setErrorMessage("")
-      setSuccessMessage("")
-
-      const [listaResponse, vigenteResponse] = await Promise.allSettled([
-        listarPlanosEstrategicos(session.usuario.id, session.token),
-        buscarPlanoEstrategicoVigente(session.usuario.id, session.token),
-      ])
-
-      if (listaResponse.status === "fulfilled") {
-        const dados = listaResponse.value.dados ?? []
-        setPlanos(dados)
-      } else if (listaResponse.reason instanceof ApiError) {
-        setErrorMessage(listaResponse.reason.message)
-      } else {
-        setErrorMessage("Não foi possível carregar o histórico do plano estratégico.")
-      }
-
-      if (vigenteResponse.status === "fulfilled") {
-        const plano = vigenteResponse.value.dados
-        setPlanoVigente(plano)
-        setEditor(mapearDetalheParaEditor(plano))
-      } else {
-        setPlanoVigente(null)
-        setEditor(criarEditorVazio())
-      }
+      setErroAoCarregar("");
+      setVisao((await buscarPlanoEstrategico(usuarioId, token)).dados);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message)
-      } else {
-        setErrorMessage("Não foi possível carregar o plano estratégico financeiro.")
-      }
-      setPlanoVigente(null)
-      setEditor(criarEditorVazio())
-    } finally {
-      setIsLoading(false)
+      setErroAoCarregar(mensagemDeErro(error, "Ele está guardado. Confira a conexão e tente de novo."));
     }
-  }
+  }, [usuarioId, token]);
 
   useEffect(() => {
-    void carregarDados()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.token, session?.usuario.id])
+    void carregar();
+  }, [carregar]);
 
-  const planosOrdenados = useMemo(() => {
-    return [...planos].sort((a, b) => {
-      if (a.ativo !== b.ativo) {
-        return a.ativo ? -1 : 1
-      }
+  const plano = visao?.plano ?? null;
+  const leitura = visao?.leitura ?? null;
+  const atual: SalvarPlanoEstrategicoFinanceiroPayload = plano
+    ? { nome: plano.nome, descricao: plano.descricao, observacao: plano.observacao, objetivos: plano.objetivos }
+    : planoVazio;
+  const itens = (leitura?.objetivos ?? []).flatMap((lido) => {
+    const objetivo = plano?.objetivos.find(({ id }) => id === lido.id);
+    return objetivo ? [{ objetivo, lido }] : [];
+  });
+  const encerrado = ({ lido }: (typeof itens)[number]) =>
+    lido.situacao === SituacaoObjetivoPlano.Concluido || lido.situacao === SituacaoObjetivoPlano.Cancelado;
+  const abertos = itens.filter((item) => !encerrado(item));
+  const encerrados = itens.filter(encerrado);
 
-      const dataAtualizacaoA = new Date(a.dataAtualizacao).getTime()
-      const dataAtualizacaoB = new Date(b.dataAtualizacao).getTime()
-      if (dataAtualizacaoA !== dataAtualizacaoB) {
-        return dataAtualizacaoB - dataAtualizacaoA
-      }
-
-      return b.numeroVersao - a.numeroVersao
-    })
-  }, [planos])
-
-  const objetivoEmEdicaoQuantidade = editor.objetivos.length
-
-  const resumoCards = useMemo(() => {
-    return [
-      {
-        titulo: "Situação",
-        valor: obterStatusPlano(planoVigente),
-      },
-      {
-        titulo: "Versão vigente",
-        valor: planoVigente ? `V${planoVigente.numeroVersao}` : "Sem versão ativa",
-      },
-      {
-        titulo: "Objetivos em edição",
-        valor: `${objetivoEmEdicaoQuantidade}`,
-      },
-      {
-        titulo: "Versões no histórico",
-        valor: `${planosOrdenados.length}`,
-      },
-    ]
-  }, [objetivoEmEdicaoQuantidade, planoVigente, planosOrdenados.length])
-
-  function atualizarCampo(campo: keyof PlanoEditor, valor: string) {
-    setEditor((atual) => ({
-      ...atual,
-      [campo]: valor,
-    }))
-  }
-
-  function atualizarObjetivo(
-    id: string,
-    campo: keyof ObjetivoEditor,
-    valor: string | PrioridadeObjetivoPlanoEstrategico | StatusObjetivoPlanoEstrategico
-  ) {
-    setEditor((atual) => ({
-      ...atual,
-      objetivos: atual.objetivos.map((objetivo) =>
-        objetivo.id === id
-          ? {
-              ...objetivo,
-              [campo]: valor,
-            }
-          : objetivo
-      ),
-    }))
-  }
-
-  function adicionarObjetivo() {
-    setEditor((atual) => ({
-      ...atual,
-      objetivos: [...atual.objetivos, criarObjetivoEditor()],
-    }))
-  }
-
-  function removerObjetivo(id: string) {
-    setEditor((atual) => {
-      if (atual.objetivos.length <= 1) {
-        return {
-          ...atual,
-          objetivos: [criarObjetivoEditor()],
-        }
-      }
-
-      return {
-        ...atual,
-        objetivos: atual.objetivos.filter((objetivo) => objetivo.id !== id),
-      }
-    })
-  }
-
-  function construirPayload(): SalvarPlanoEstrategicoFinanceiroPayload {
-    return {
-      nome: editor.nome.trim(),
-      descricao: editor.descricao.trim() ? editor.descricao.trim() : null,
-      observacao: editor.observacao.trim() ? editor.observacao.trim() : null,
-      dataInicioVigencia: editor.dataInicioVigencia || null,
-      objetivos: editor.objetivos.map((objetivo, index) => ({
-        titulo: objetivo.titulo.trim(),
-        descricao: objetivo.descricao.trim() ? objetivo.descricao.trim() : null,
-        prioridade: objetivo.prioridade,
-        status: objetivo.status,
-        ordem: index + 1,
-        dataAlvo: objetivo.dataAlvo || null,
-        valorAlvo: extrairNumero(objetivo.valorAlvo),
-        valorAtual: extrairNumero(objetivo.valorAtual),
-        observacao: objetivo.observacao.trim() ? objetivo.observacao.trim() : null,
-      })),
-    }
-  }
-
-  async function salvarPlano() {
-    if (!session?.usuario.id || !session.token) {
-      setErrorMessage("Sessão inválida. Faça login novamente.")
-      return
+  async function salvar(payload: SalvarPlanoEstrategicoFinanceiroPayload, novo: Aviso) {
+    if (!usuarioId || !token) {
+      return;
     }
 
-    if (!editor.nome.trim()) {
-      setErrorMessage("Informe um nome para o plano estratégico.")
-      return
+    const { dados } = plano
+      ? await atualizarPlanoEstrategico(usuarioId, plano.id, payload, token)
+      : await criarPlanoEstrategico(usuarioId, payload, token);
+    setVisao(dados);
+    setErro("");
+    setAviso(novo);
+  }
+
+  const mudar = (mudanca: Partial<SalvarPlanoEstrategicoFinanceiroPayload>, texto: string) => salvar({ ...atual, ...mudanca }, { texto, antes: atual });
+
+  const trocar = (objetivo: ObjetivoPlanoEstrategico, mudanca: Partial<ObjetivoPlanoEstrategico>, texto: string) =>
+    mudar({ objetivos: atual.objetivos.map((item) => (item.id === objetivo.id ? { ...item, ...mudanca } : item)) }, texto);
+
+  function salvarObjetivo(objetivo: ObjetivoPlanoEstrategico) {
+    if (!objetivo.id) {
+      return mudar({ objetivos: [...atual.objetivos, objetivo] }, "Objetivo criado.");
     }
 
-    if (editor.objetivos.length === 0) {
-      setErrorMessage("Informe pelo menos um objetivo estratégico.")
-      return
-    }
+    const concluiu = objetivo.status === Status.Concluido && editando.objetivo?.status !== Status.Concluido;
+    return trocar(objetivo, objetivo, concluiu ? "Objetivo concluído." : "Objetivo atualizado.");
+  }
 
-    if (editor.objetivos.some((objetivo) => !objetivo.titulo.trim())) {
-      setErrorMessage("Todos os objetivos precisam ter um título.")
-      return
+  async function simular(valores: SimularObjetivoPayload) {
+    return token ? (await simularObjetivoDoPlano(valores, token)).dados : null;
+  }
+
+  /** Para ações fora dos painéis, que mostram o erro no topo da tela. */
+  async function executar(acao: () => Promise<void>, falha: string) {
+    if (ocupado) {
+      return;
     }
 
     try {
-      setIsSaving(true)
-      setErrorMessage("")
-      setSuccessMessage("")
-
-      const payload = construirPayload()
-
-      const response = planoVigente
-        ? await atualizarVersaoPlanoEstrategico(
-            session.usuario.id,
-            planoVigente.id,
-            payload,
-            session.token
-          )
-        : await criarPlanoEstrategico(session.usuario.id, payload, session.token)
-
-      const dados = response.dados
-      setSuccessMessage(
-        planoVigente
-          ? "Nova versão do plano estratégico criada com sucesso."
-          : "Plano estratégico criado com sucesso."
-      )
-
-      if (dados) {
-        setPlanoVigente(dados)
-        setEditor(mapearDetalheParaEditor(dados))
-        await carregarDados()
-      }
+      setOcupado(true);
+      await acao();
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message)
-      } else {
-        setErrorMessage("Não foi possível salvar o plano estratégico.")
-      }
+      setErro(mensagemDeErro(error, falha));
+      window.scrollTo({ top: 0 });
     } finally {
-      setIsSaving(false)
+      setOcupado(false);
     }
   }
 
-  async function visualizarPlano(planoId: string) {
-    if (!session?.usuario.id || !session.token) {
-      return
-    }
-
-    try {
-      setIsLoadingDetalhe(true)
-      setErrorMessage("")
-
-      const response = await buscarPlanoEstrategico(session.usuario.id, planoId, session.token)
-      setPlanoVisualizado(response.dados ?? null)
-
-      requestAnimationFrame(() => {
-        detalheRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        })
-      })
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message)
-      } else {
-        setErrorMessage("Não foi possível carregar a versão selecionada.")
-      }
-    } finally {
-      setIsLoadingDetalhe(false)
-    }
-  }
-
-  function usarPlanoVisualizadoComoBase() {
-    if (!planoVisualizado) {
-      return
-    }
-
-    setEditor(mapearDetalheParaEditor(planoVisualizado))
-    setSuccessMessage("A versão selecionada foi carregada como base para edição.")
-  }
+  const abrirNovo = (sugestao = "") => setEditando({ aberto: true, objetivo: null, sugestao });
+  const antes = aviso?.antes;
+  const semObjetivos = visao !== null && atual.objetivos.length === 0;
 
   return (
-    <div className="flex flex-row bg-background">
-      <main className="min-w-0 flex-1 px-6 py-8 md:px-8">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-          <section className="space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Plano Estratégico Financeiro
-            </h1>
-            <p className="max-w-3xl text-sm text-muted-foreground">
-              Organize a direção financeira de longo prazo do usuário, edite a versão vigente
-              criando histórico e consulte versões anteriores sem sobrescrever o passado.
-            </p>
-          </section>
-
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {resumoCards.map((card) => (
-              <Card key={card.titulo}>
-                <CardHeader className="pb-2">
-                  <CardDescription>{card.titulo}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">{card.valor}</div>
-                </CardContent>
-              </Card>
-            ))}
-          </section>
-
-          {errorMessage ? (
-            <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {errorMessage}
-            </div>
+    <main className="min-w-0 flex-1 px-4 py-5 md:p-8">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-4 md:gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="text-[32px] font-bold leading-9">Plano estratégico</h1>
+            {plano && !semObjetivos ? (
+              <p className="mt-1 break-words text-muted-foreground">{plano.nome}. O assistente financeiro usa este plano nas respostas.</p>
+            ) : null}
+          </div>
+          {visao && !semObjetivos ? (
+            <Button className="h-11 w-full gap-2 font-semibold md:w-auto" disabled={ocupado} onClick={() => abrirNovo()}>
+              <Plus className="h-5 w-5" aria-hidden />
+              Novo objetivo
+            </Button>
           ) : null}
+        </div>
 
-          {successMessage ? (
-            <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-              {successMessage}
-            </div>
-          ) : null}
+        {erro ? (
+          <p role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <span className="min-w-0 break-words">{erro}</span>
+          </p>
+        ) : null}
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
-            <Card>
-              <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <CardTitle>Versão em edição</CardTitle>
-                      <Badge variant="secondary">
-                        {planoVigente ? `V${planoVigente.numeroVersao} vigente` : "Primeiro plano"}
-                      </Badge>
-                    </div>
-                    <CardDescription>
-                      {planoVigente
-                        ? "Editar esta tela cria uma nova versão e preserva o histórico do usuário."
-                        : "Cadastre a primeira versão do plano estratégico para começar a registrar a direção escolhida."}
-                    </CardDescription>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" onClick={adicionarObjetivo}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Novo objetivo
-                    </Button>
-                    <Button type="button" onClick={salvarPlano} disabled={isSaving}>
-                      <Save className="mr-2 h-4 w-4" />
-                      {planoVigente ? "Salvar nova versão" : "Criar primeiro plano"}
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardContent className="space-y-6">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Nome do plano</label>
-                    <Input
-                      value={editor.nome}
-                      onChange={(event) => atualizarCampo("nome", event.target.value)}
-                      placeholder="Ex.: Direção 2026"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Início da vigência</label>
-                    <Input
-                      type="date"
-                      value={editor.dataInicioVigencia}
-                      onChange={(event) => atualizarCampo("dataInicioVigencia", event.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Descrição</label>
-                    <Textarea
-                      value={editor.descricao}
-                      onChange={(event) => atualizarCampo("descricao", event.target.value)}
-                      placeholder="Explique o contexto estratégico deste plano."
-                      className="min-h-[110px]"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Observação</label>
-                    <Textarea
-                      value={editor.observacao}
-                      onChange={(event) => atualizarCampo("observacao", event.target.value)}
-                      placeholder="Anotações complementares, premissas ou decisões importantes."
-                      className="min-h-[90px]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-lg font-semibold">Objetivos estratégicos</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Liste os objetivos de longo prazo que orientam as decisões financeiras.
-                      </p>
-                    </div>
-
-                    <Button type="button" variant="secondary" onClick={adicionarObjetivo}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Adicionar objetivo
-                    </Button>
-                  </div>
-
-                  <div className="max-h-[72vh] space-y-4 overflow-auto pr-1">
-                    {editor.objetivos.map((objetivo, index) => (
-                      <Card key={objetivo.id} className="border-border/70 bg-muted/10">
-                        <CardHeader className="space-y-4 pb-4">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="outline">Objetivo {index + 1}</Badge>
-                                <Badge variant="secondary">
-                                  {prioridadeLabels[objetivo.prioridade]}
-                                </Badge>
-                                <Badge variant="secondary">{statusLabels[objetivo.status]}</Badge>
-                              </div>
-                              <CardDescription>
-                                Cada objetivo representa uma intenção estratégica concreta.
-                              </CardDescription>
-                            </div>
-
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-destructive"
-                              onClick={() => removerObjetivo(objetivo.id)}
-                              disabled={editor.objetivos.length === 1}
-                              title={
-                                editor.objetivos.length === 1
-                                  ? "Mantenha ao menos um objetivo"
-                                  : "Remover objetivo"
-                              }
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </CardHeader>
-
-                        <CardContent className="grid gap-4 md:grid-cols-2">
-                          <div className="space-y-2 md:col-span-2">
-                            <label className="text-sm font-medium">Título</label>
-                            <Input
-                              value={objetivo.titulo}
-                              onChange={(event) =>
-                                atualizarObjetivo(objetivo.id, "titulo", event.target.value)
-                              }
-                              placeholder="Ex.: Formar reserva de emergência"
-                            />
-                          </div>
-
-                          <div className="space-y-2 md:col-span-2">
-                            <label className="text-sm font-medium">Descrição</label>
-                            <Textarea
-                              value={objetivo.descricao}
-                              onChange={(event) =>
-                                atualizarObjetivo(objetivo.id, "descricao", event.target.value)
-                              }
-                              placeholder="Explique o que esse objetivo significa na prática."
-                              className="min-h-[90px]"
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Prioridade</label>
-                            <Select
-                              value={String(objetivo.prioridade)}
-                              onValueChange={(valor) =>
-                                atualizarObjetivo(
-                                  objetivo.id,
-                                  "prioridade",
-                                  Number(valor) as PrioridadeObjetivoPlanoEstrategico
-                                )
-                              }
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {Object.values(PrioridadeObjetivoPlanoEstrategico)
-                                  .filter((valor) => typeof valor === "number")
-                                  .map((valor) => (
-                                    <SelectItem key={valor} value={String(valor)}>
-                                      {prioridadeLabels[valor as PrioridadeObjetivoPlanoEstrategico]}
-                                    </SelectItem>
-                                  ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Status</label>
-                            <Select
-                              value={String(objetivo.status)}
-                              onValueChange={(valor) =>
-                                atualizarObjetivo(
-                                  objetivo.id,
-                                  "status",
-                                  Number(valor) as StatusObjetivoPlanoEstrategico
-                                )
-                              }
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {Object.values(StatusObjetivoPlanoEstrategico)
-                                  .filter((valor) => typeof valor === "number")
-                                  .map((valor) => (
-                                    <SelectItem key={valor} value={String(valor)}>
-                                      {statusLabels[valor as StatusObjetivoPlanoEstrategico]}
-                                    </SelectItem>
-                                  ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Data alvo</label>
-                            <Input
-                              type="date"
-                              value={objetivo.dataAlvo}
-                              onChange={(event) =>
-                                atualizarObjetivo(objetivo.id, "dataAlvo", event.target.value)
-                              }
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Valor alvo</label>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={objetivo.valorAlvo}
-                              onChange={(event) =>
-                                atualizarObjetivo(objetivo.id, "valorAlvo", event.target.value)
-                              }
-                              placeholder="0,00"
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Valor atual</label>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={objetivo.valorAtual}
-                              onChange={(event) =>
-                                atualizarObjetivo(objetivo.id, "valorAtual", event.target.value)
-                              }
-                              placeholder="0,00"
-                            />
-                          </div>
-
-                          <div className="space-y-2 md:col-span-2">
-                            <label className="text-sm font-medium">Observação</label>
-                            <Textarea
-                              value={objetivo.observacao}
-                              onChange={(event) =>
-                                atualizarObjetivo(objetivo.id, "observacao", event.target.value)
-                              }
-                              placeholder="Contexto adicional deste objetivo."
-                              className="min-h-[80px]"
-                            />
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-
-                  <div className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-                    O plano estratégico precisa manter pelo menos um objetivo para ser salvo.
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Histórico de versões</CardTitle>
-                  <CardDescription>
-                    Consulte rapidamente as versões anteriores do plano sem alterar o que já
-                    foi salvo.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                      Carregando histórico do plano estratégico...
-                    </div>
-                  ) : planosOrdenados.length === 0 ? (
-                    <div className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                      Ainda não existe um plano estratégico salvo. Crie o primeiro plano para começar.
-                    </div>
-                  ) : (
-                    <div className="overflow-hidden rounded-lg border">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Versão</TableHead>
-                            <TableHead>Plano</TableHead>
-                            <TableHead>Objetivos</TableHead>
-                            <TableHead className="text-right">Ações</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {planosOrdenados.map((plano) => (
-                            <TableRow key={plano.id}>
-                              <TableCell>
-                                <div className="flex flex-col gap-1">
-                                  <span className="font-medium">V{plano.numeroVersao}</span>
-                                  <Badge variant={plano.ativo ? "default" : "secondary"}>
-                                    {plano.ativo ? "Vigente" : "Histórico"}
-                                  </Badge>
-                                </div>
-                              </TableCell>
-                              <TableCell>
-                                <div className="space-y-1">
-                                  <p className="font-medium">{plano.nome}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {formatarData(plano.dataInicioVigencia)}
-                                  </p>
-                                </div>
-                              </TableCell>
-                              <TableCell>{plano.quantidadeObjetivos}</TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => void visualizarPlano(plano.id)}
-                                >
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  Visualizar
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card ref={detalheRef}>
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <CardTitle>
-                        {planoVisualizado ? planoVisualizado.nome : "Detalhe da versão"}
-                      </CardTitle>
-                      <CardDescription>
-                        {planoVisualizado
-                          ? `Versão V${planoVisualizado.numeroVersao} · ${formatarDataHora(
-                              planoVisualizado.dataAtualizacao
-                            )}`
-                          : "Selecione uma versão do histórico para visualizar os detalhes."}
-                      </CardDescription>
-                    </div>
-
-                    {planoVisualizado ? (
-                      <Button type="button" variant="outline" onClick={() => setPlanoVisualizado(null)}>
-                        Limpar visualização
-                      </Button>
-                    ) : null}
-                  </div>
-                </CardHeader>
-
-                <CardContent>
-                  {isLoadingDetalhe ? (
-                    <div className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                      Carregando detalhe da versão...
-                    </div>
-                  ) : planoVisualizado ? (
-                    <div className="space-y-6">
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="rounded-lg border bg-muted/30 p-4">
-                          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                            Vigência
-                          </p>
-                          <p className="mt-2 text-base font-semibold">
-                            {formatarData(planoVisualizado.dataInicioVigencia)}
-                          </p>
-                        </div>
-                        <div className="rounded-lg border bg-muted/30 p-4">
-                          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                            Situação
-                          </p>
-                          <p className="mt-2 text-base font-semibold">
-                            {planoVisualizado.ativo ? "Vigente" : "Histórico"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div>
-                          <h4 className="font-semibold">Descrição</h4>
-                          <p className="text-sm text-muted-foreground">
-                            {planoVisualizado.descricao || "Sem descrição registrada."}
-                          </p>
-                        </div>
-
-                        <div>
-                          <h4 className="font-semibold">Observação</h4>
-                          <p className="text-sm text-muted-foreground">
-                            {planoVisualizado.observacao || "Sem observações adicionais."}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <h4 className="font-semibold">Objetivos registrados</h4>
-                        <div className="space-y-3">
-                          {planoVisualizado.objetivos.map((objetivo, index) => (
-                            <div key={objetivo.id ?? `${objetivo.titulo}-${index}`} className="rounded-lg border p-4">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="outline"># {index + 1}</Badge>
-                                <Badge variant="secondary">
-                                  {prioridadeLabels[objetivo.prioridade]}
-                                </Badge>
-                                <Badge variant="secondary">{statusLabels[objetivo.status]}</Badge>
-                              </div>
-                              <p className="mt-3 font-semibold">{objetivo.titulo}</p>
-                              <p className="mt-2 text-sm text-muted-foreground">
-                                {objetivo.descricao || "Sem descrição."}
-                              </p>
-                              <div className="mt-3 grid gap-2 text-sm text-muted-foreground md:grid-cols-2">
-                                <span>Data alvo: {formatarData(objetivo.dataAlvo)}</span>
-                                <span>Valor alvo: {formatarMoeda(objetivo.valorAlvo)}</span>
-                                <span>Valor atual: {formatarMoeda(objetivo.valorAtual)}</span>
-                                <span>Observação: {objetivo.observacao || "—"}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {planoVisualizado && planoVigente && planoVisualizado.id !== planoVigente.id ? (
-                        <div className="rounded-lg border border-dashed px-4 py-3">
-                          <p className="text-sm text-muted-foreground">
-                            Esta é uma versão histórica. Para editar, mantenha a versão vigente em
-                            edição e salve uma nova versão a partir dela.
-                          </p>
-                        </div>
-                      ) : null}
-
-                      {planoVisualizado ? (
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="button" variant="secondary" onClick={usarPlanoVisualizadoComoBase}>
-                            <RotateCcw className="mr-2 h-4 w-4" />
-                            Usar como base
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                      Selecione uma versão no histórico para visualizar os detalhes aqui.
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+        {erroAoCarregar ? (
+          <div role="alert" className="flex gap-3 rounded-md bg-saida-suave p-4">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-saida" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold">Não foi possível carregar o plano</p>
+              <p className="break-words">{erroAoCarregar}</p>
+              <Button variant="outline" className="mt-3 h-11 gap-2 bg-card font-semibold" onClick={carregar}>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Tentar de novo
+              </Button>
             </div>
           </div>
-        </div>
-      </main>
-    </div>
-  )
+        ) : null}
+
+        {!visao ? (
+          erroAoCarregar ? null : <Carregando />
+        ) : (
+          <>
+            {semObjetivos ? <PrimeiroObjetivo aoCriar={abrirNovo} /> : leitura ? <Resumo leitura={leitura} /> : null}
+
+            {abertos.length > 0 ? (
+              <section aria-labelledby="objetivos-abertos" className="grid grid-cols-1 gap-3">
+                <h2 id="objetivos-abertos" className="text-[22px] font-semibold leading-7">
+                  Objetivos, por prioridade
+                </h2>
+                <ol className="grid grid-cols-1 gap-3">
+                  {abertos.map(({ objetivo, lido }, posicao) => (
+                    <CartaoDoObjetivo
+                      key={lido.id}
+                      posicao={posicao + 1}
+                      objetivo={objetivo}
+                      leitura={lido}
+                      ocupado={ocupado}
+                      aoAtualizarValor={() => setAtualizando(objetivo)}
+                      aoConcluir={() =>
+                        executar(() => trocar(objetivo, { status: Status.Concluido }, "Objetivo concluído."), "Não foi possível concluir o objetivo. Tente de novo.")
+                      }
+                      aoEditar={() => setEditando({ aberto: true, objetivo, sugestao: "" })}
+                    />
+                  ))}
+                </ol>
+              </section>
+            ) : null}
+
+            {encerrados.length > 0 ? (
+              <section aria-labelledby="objetivos-encerrados" className="rounded-xl border bg-card p-4 md:p-6">
+                <h2 id="objetivos-encerrados" className="text-lg font-semibold leading-6">
+                  {encerrados.some(({ lido }) => lido.situacao === SituacaoObjetivoPlano.Cancelado) ? "Concluídos e cancelados" : "Concluídos"}
+                </h2>
+                <ul className="mt-1">
+                  {encerrados.map(({ objetivo, lido }) => {
+                    const cancelado = lido.situacao === SituacaoObjetivoPlano.Cancelado;
+                    const Icone = cancelado ? CircleX : CircleCheck;
+                    return (
+                      <li key={lido.id} className="flex min-h-14 items-center gap-3 border-t py-1.5 first:border-t-0">
+                        <Icone className={cn("h-5 w-5 shrink-0", cancelado ? "text-muted-foreground" : "text-primary")} aria-hidden />
+                        <span className="min-w-0 flex-1 break-words">
+                          {objetivo.titulo}
+                          {cancelado ? <span className="text-muted-foreground"> (cancelado)</span> : null}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          className="h-11 shrink-0 font-semibold text-primary"
+                          aria-label={`Reabrir: ${objetivo.titulo}`}
+                          disabled={ocupado}
+                          onClick={() =>
+                            executar(() => trocar(objetivo, { status: Status.Planejado }, "Objetivo reaberto."), "Não foi possível reabrir o objetivo. Tente de novo.")
+                          }
+                        >
+                          Reabrir
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
+            {plano ? (
+              <div className="grid grid-cols-1 items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <section className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border bg-card p-4 md:p-6">
+                  <div className="-mt-2.5 flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-semibold leading-6">O que orienta o plano</h2>
+                    <Button
+                      variant="ghost"
+                      className="h-11 font-semibold text-primary"
+                      aria-label="Editar nome e o que orienta o plano"
+                      disabled={ocupado}
+                      onClick={() => setEditandoPlano(true)}
+                    >
+                      Editar
+                    </Button>
+                  </div>
+                  {plano.descricao || plano.observacao ? (
+                    [plano.descricao, plano.observacao].map((texto, posicao) =>
+                      texto ? (
+                        <p key={posicao} className="whitespace-pre-line break-words">
+                          {texto}
+                        </p>
+                      ) : null
+                    )
+                  ) : (
+                    <p className="text-muted-foreground">Escreva o que você não abre mão ou quer evitar. O assistente leva isso em conta.</p>
+                  )}
+                </section>
+                <Mudancas mudancas={visao.mudancas} />
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      <ObjetivoPainel
+        {...editando}
+        aoFechar={() => setEditando((anterior) => ({ ...anterior, aberto: false }))}
+        aoSimular={simular}
+        aoSalvar={salvarObjetivo}
+        aoExcluir={() => mudar({ objetivos: atual.objetivos.filter(({ id }) => id !== editando.objetivo?.id) }, "Objetivo excluído.")}
+      />
+      <ValorPainel
+        objetivo={atualizando}
+        aoFechar={() => setAtualizando(null)}
+        aoSimular={simular}
+        aoSalvar={(objetivo, valorAtual) => trocar(objetivo, { valorAtual }, "Valor atualizado.")}
+      />
+      <PlanoPainel
+        aberto={editandoPlano}
+        plano={plano}
+        aoFechar={() => setEditandoPlano(false)}
+        aoSalvar={(mudanca) => mudar(mudanca, "Plano atualizado.")}
+      />
+      <AvisoFlutuante
+        aviso={aviso}
+        aoFechar={() => setAviso(null)}
+        aoDesfazer={
+          antes
+            ? () => executar(() => salvar(antes, { texto: "A mudança foi desfeita." }), "Não foi possível desfazer a mudança. Tente de novo.")
+            : undefined
+        }
+        ocupado={ocupado}
+      />
+    </main>
+  );
+}
+
+function Resumo({ leitura: { frase, apoio, mes, pedePorMes, sobraDoMes } }: { leitura: LeituraPlanoEstrategico }) {
+  return (
+    <section
+      aria-label="Resumo do plano"
+      className="painel-profundo grid items-center gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div className="min-w-0">
+        <p className="max-w-[24ch] break-words font-titulo text-[27px] font-bold leading-[34px] tabular-nums md:text-[34px] md:leading-[42px]">{frase}</p>
+        <p className="mt-2 max-w-[62ch] text-sobre-profundo-suave">{apoio}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 border-t border-white/20 pt-4 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+        {[
+          { rotulo: "O plano pede por mês", valor: formatarReais(pedePorMes) },
+          { rotulo: `Sobra em ${mes}`, valor: sobraDoMes === null ? "Sem renda no mês" : formatarReais(sobraDoMes) },
+        ].map(({ rotulo, valor }) => (
+          <div key={rotulo} className="min-w-0">
+            <dt className="text-sm text-sobre-profundo-suave">{rotulo}</dt>
+            <dd className="break-words font-titulo text-[19px] font-bold leading-[26px] tabular-nums md:text-[22px] md:leading-7">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function PrimeiroObjetivo({ aoCriar }: { aoCriar: (sugestao?: string) => void }) {
+  return (
+    <section aria-label="Comece o seu plano" className="painel-profundo grid grid-cols-1 gap-5">
+      <div>
+        <p className="max-w-[28ch] font-titulo text-[27px] font-bold leading-[34px] md:text-[34px] md:leading-[42px]">
+          Para onde você quer levar o seu dinheiro?
+        </p>
+        <p className="mt-2 max-w-[62ch] text-sobre-profundo-suave">
+          Comece por um objetivo. Se você informar o valor e o prazo, a tela mostra quanto guardar por mês.
+        </p>
+      </div>
+      <div role="group" aria-label="Ideias de objetivos" className="flex flex-wrap gap-2">
+        {IDEIAS.map((ideia) => (
+          <button
+            key={ideia}
+            type="button"
+            className="min-h-11 rounded-full border border-white/35 px-4 py-2 text-[15px] leading-5 outline-none hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sol"
+            onClick={() => aoCriar(ideia)}
+          >
+            {ideia}
+          </button>
+        ))}
+      </div>
+      <div>
+        <Button className="h-11 gap-2 bg-white font-semibold text-[#07343c] hover:bg-white/90" onClick={() => aoCriar()}>
+          <Plus className="h-5 w-5" aria-hidden />
+          Criar o meu objetivo
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Carregando() {
+  return (
+    <>
+      <div className="painel-profundo grid gap-3">
+        <p role="status" className="text-sobre-profundo-suave">
+          Carregando seu plano…
+        </p>
+        <Skeleton className="h-9 w-[420px] max-w-full bg-white/15" />
+        <Skeleton className="h-9 w-64 max-w-full bg-white/15" />
+      </div>
+      <div aria-hidden className="grid gap-3">
+        {[0, 1, 2].map((posicao) => (
+          <div key={posicao} className="grid gap-3.5 rounded-xl border bg-card p-4 md:p-6">
+            <Skeleton className="h-5 w-2/5" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-5 w-3/5" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function mensagemDeErro(error: unknown, padrao: string) {
+  return error instanceof ApiError ? error.message : padrao;
 }

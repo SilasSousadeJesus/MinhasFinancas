@@ -3,21 +3,59 @@ using MinhasFinancas.Application.DTOs.PlanoEstrategicoFinanceiro;
 using MinhasFinancas.Application.Interfaces;
 using MinhasFinancas.CrossCutting.Util.Enum;
 using MinhasFinancas.Domain.Entities;
+using MinhasFinancas.Domain.Services.AnaliseFinanceira;
 using MinhasFinancas.Infra.Data.Interfaces;
 
 namespace MinhasFinancas.Application.Services
 {
     public class PlanoEstrategicoFinanceiroAppService : IPlanoEstrategicoFinanceiroAppService
     {
+        private const decimal ValorMaximo = 999_999_999.99m;
+
         private readonly IUsuarioAppService _usuarioAppService;
         private readonly IPlanoEstrategicoFinanceiroRepository _repository;
+        private readonly IAnaliseFinanceiraAppService _analiseFinanceiraAppService;
+        private readonly TimeProvider _relogio;
 
         public PlanoEstrategicoFinanceiroAppService(
             IUsuarioAppService usuarioAppService,
-            IPlanoEstrategicoFinanceiroRepository repository)
+            IPlanoEstrategicoFinanceiroRepository repository,
+            IAnaliseFinanceiraAppService analiseFinanceiraAppService,
+            TimeProvider relogio)
         {
             _usuarioAppService = usuarioAppService;
             _repository = repository;
+            _analiseFinanceiraAppService = analiseFinanceiraAppService;
+            _relogio = relogio;
+        }
+
+        public async Task<RetornoGenerico> BuscarVisaoGeralAsync(string usuarioId)
+        {
+            try
+            {
+                var validacaoUsuario = await ValidarUsuarioAsync(usuarioId);
+                if (validacaoUsuario != null)
+                {
+                    return validacaoUsuario;
+                }
+
+                return await ResponderVisaoGeralAsync(usuarioId, "Plano estratégico carregado com sucesso.");
+            }
+            catch (Exception ex)
+            {
+                return CriarErro(ex, "Não foi possível carregar o plano estratégico.");
+            }
+        }
+
+        public RetornoGenerico SimularObjetivo(SimularObjetivoPlanoDTO dto)
+        {
+            if (!ValorValido(dto.ValorAlvo) || !ValorValido(dto.ValorAtual))
+            {
+                return CriarErroNegocio("Informe valores entre zero e R$ 999.999.999,99.");
+            }
+
+            var previa = ConstrutorLeituraPlanoEstrategico.Simular(dto.ValorAlvo, dto.ValorAtual, dto.DataAlvo, _relogio.GetLocalNow().Date);
+            return new RetornoGenerico(true, "Simulação concluída.", "Simulação concluída.", HttpStatusCode.OK, previa);
         }
 
         public async Task<RetornoGenerico> BuscarTodosAsync(string usuarioId)
@@ -105,14 +143,23 @@ namespace MinhasFinancas.Application.Services
                     return validacaoDto;
                 }
 
-                var agora = DateTime.UtcNow;
-                var plano = CriarPlano(usuarioId, dto, agora, 1, Guid.NewGuid());
-                plano.PlanoRaizId = plano.Id;
+                if (dto.Objetivos.Count == 0)
+                {
+                    return CriarErroNegocio("Informe pelo menos um objetivo estratégico.");
+                }
+
+                // Um segundo plano ativo esconderia o primeiro.
+                if (await _repository.BuscarVigenteAsync(usuarioId) != null)
+                {
+                    return CriarErroNegocio("Você já tem um plano. Atualize a página para continuar nele.");
+                }
+
+                var plano = CriarPlano(usuarioId, dto, _relogio.GetUtcNow().UtcDateTime, null);
 
                 await _repository.AdicionarAsync(plano);
                 await _repository.SalvarAlteracoesAsync();
 
-                return new RetornoGenerico(true, "Plano estratégico criado com sucesso.", "Plano estratégico criado com sucesso.", HttpStatusCode.OK, MapearDetalhe(plano));
+                return await ResponderVisaoGeralAsync(usuarioId, "Plano estratégico criado com sucesso.");
             }
             catch (Exception ex)
             {
@@ -144,19 +191,24 @@ namespace MinhasFinancas.Application.Services
 
                 if (!planoAtual.Ativo)
                 {
-                    return CriarErroNegocio("Somente a versão vigente pode ser atualizada.");
+                    return CriarErroNegocio("O plano mudou em outra aba ou aparelho. Atualize a página e tente de novo.");
                 }
 
-                var agora = DateTime.UtcNow;
+                var agora = _relogio.GetUtcNow().UtcDateTime;
+                var novaVersao = CriarPlano(usuarioId, dto, agora, planoAtual);
+                if (HistoricoPlanoEstrategico.Comparar(planoAtual, novaVersao).Count == 0)
+                {
+                    return await ResponderVisaoGeralAsync(usuarioId, "Nenhuma alteração foi identificada.");
+                }
+
                 planoAtual.Ativo = false;
                 planoAtual.DataFimVigencia = agora;
                 planoAtual.DataAtualizacao = agora;
 
-                var novaVersao = CriarPlano(usuarioId, dto, agora, planoAtual.NumeroVersao + 1, planoAtual.PlanoRaizId);
                 await _repository.AdicionarAsync(novaVersao);
                 await _repository.SalvarAlteracoesAsync();
 
-                return new RetornoGenerico(true, "Nova versão do plano estratégico criada com sucesso.", "Nova versão do plano estratégico criada com sucesso.", HttpStatusCode.OK, MapearDetalhe(novaVersao));
+                return await ResponderVisaoGeralAsync(usuarioId, "Plano estratégico atualizado com sucesso.");
             }
             catch (Exception ex)
             {
@@ -194,6 +246,22 @@ namespace MinhasFinancas.Application.Services
             }
         }
 
+        private async Task<RetornoGenerico> ResponderVisaoGeralAsync(string usuarioId, string mensagem)
+        {
+            var visao = new VisaoGeralPlanoEstrategicoDTO();
+            var versoes = await _repository.BuscarTodosOsElementosAsync(usuarioId);
+
+            if (versoes.Find(x => x.Ativo) is { } plano)
+            {
+                var contexto = await _analiseFinanceiraAppService.BuscarContextoAnaliseInternoAsync(usuarioId);
+                visao.Plano = MapearDetalhe(plano);
+                visao.Leitura = contexto is null ? null : ConstrutorLeituraPlanoEstrategico.Construir(plano, contexto);
+                visao.Mudancas = HistoricoPlanoEstrategico.Descrever(versoes.Where(x => x.PlanoRaizId == plano.PlanoRaizId), _relogio.LocalTimeZone);
+            }
+
+            return new RetornoGenerico(true, mensagem, mensagem, HttpStatusCode.OK, visao);
+        }
+
         private async Task<RetornoGenerico?> ValidarUsuarioAsync(string usuarioId)
         {
             var buscaPorUsuario = await _usuarioAppService.BuscarUmUsuario(usuarioId);
@@ -219,9 +287,14 @@ namespace MinhasFinancas.Application.Services
                 return CriarErroNegocio("O plano estratégico precisa ter um nome.");
             }
 
-            if (dto.Objetivos == null || dto.Objetivos.Count == 0)
+            if (dto.Nome.Trim().Length > 200 || dto.Objetivos.Any(objetivo => objetivo.Titulo?.Trim().Length > 200))
             {
-                return CriarErroNegocio("Informe pelo menos um objetivo estratégico.");
+                return CriarErroNegocio("Use até 200 letras no nome do plano e dos objetivos.");
+            }
+
+            if (new[] { dto.Descricao, dto.Observacao }.Concat(dto.Objetivos.SelectMany(x => new[] { x.Descricao, x.Observacao })).Any(texto => texto?.Trim().Length > 4000))
+            {
+                return CriarErroNegocio("Use até 4.000 letras em cada anotação.");
             }
 
             if (dto.Objetivos.Any(objetivo => string.IsNullOrWhiteSpace(objetivo.Titulo)))
@@ -229,25 +302,34 @@ namespace MinhasFinancas.Application.Services
                 return CriarErroNegocio("Todos os objetivos precisam ter um título.");
             }
 
-            if (dto.Objetivos.Any(objetivo => objetivo.Ordem <= 0))
+            if (dto.Objetivos.Any(objetivo => !ValorValido(objetivo.ValorAlvo) || !ValorValido(objetivo.ValorAtual)))
             {
-                return CriarErroNegocio("A ordem dos objetivos precisa ser maior que zero.");
+                return CriarErroNegocio("Informe valores entre zero e R$ 999.999.999,99.");
+            }
+
+            if (dto.Objetivos.Any(objetivo => !Enum.IsDefined(objetivo.Prioridade) || !Enum.IsDefined(objetivo.Status)))
+            {
+                return CriarErroNegocio("Escolha uma prioridade e uma situação válidas.");
             }
 
             return null;
         }
 
-        private static PlanoEstrategicoFinanceiro CriarPlano(string usuarioId, SalvarPlanoEstrategicoFinanceiroDTO dto, DateTime agora, int numeroVersao, Guid planoRaizId)
+        private static bool ValorValido(decimal? valor) => valor is null or (>= 0m and <= ValorMaximo);
+
+        /// <param name="anterior">Versão que será substituída. Nula em um plano novo.</param>
+        private static PlanoEstrategicoFinanceiro CriarPlano(string usuarioId, SalvarPlanoEstrategicoFinanceiroDTO dto, DateTime agora, PlanoEstrategicoFinanceiro? anterior)
         {
+            var id = Guid.NewGuid();
             var plano = new PlanoEstrategicoFinanceiro
             {
-                Id = Guid.NewGuid(),
-                PlanoRaizId = planoRaizId,
+                Id = id,
+                PlanoRaizId = anterior?.PlanoRaizId ?? id,
                 UsuarioId = usuarioId,
                 Nome = dto.Nome.Trim(),
                 Descricao = string.IsNullOrWhiteSpace(dto.Descricao) ? null : dto.Descricao.Trim(),
                 Observacao = string.IsNullOrWhiteSpace(dto.Observacao) ? null : dto.Observacao.Trim(),
-                NumeroVersao = numeroVersao,
+                NumeroVersao = (anterior?.NumeroVersao ?? 0) + 1,
                 DataInicioVigencia = dto.DataInicioVigencia?.Date ?? agora.Date,
                 DataFimVigencia = null,
                 DataCadastro = agora,
@@ -255,24 +337,32 @@ namespace MinhasFinancas.Application.Services
                 Ativo = true
             };
 
-            plano.Objetivos = dto.Objetivos
-                .OrderBy(x => x.Ordem)
-                .Select(objetivo => new ObjetivoPlanoEstrategico
+            plano.Objetivos = ConstrutorLeituraPlanoEstrategico.Ordenar(dto.Objetivos.Select(objetivo => new ObjetivoPlanoEstrategico
                 {
                     Id = Guid.NewGuid(),
                     PlanoEstrategicoFinanceiroId = plano.Id,
                     Titulo = objetivo.Titulo.Trim(),
                     Descricao = string.IsNullOrWhiteSpace(objetivo.Descricao) ? null : objetivo.Descricao.Trim(),
                     Prioridade = objetivo.Prioridade,
-                    Status = objetivo.Status,
+                    // Quem já guardou uma parte começou o objetivo.
+                    Status = objetivo.Status == EnumStatusObjetivoPlanoEstrategico.Planejado && objetivo.ValorAtual > 0m
+                        ? EnumStatusObjetivoPlanoEstrategico.EmAndamento
+                        : objetivo.Status,
                     Ordem = objetivo.Ordem,
-                    DataAlvo = objetivo.DataAlvo,
-                    ValorAlvo = objetivo.ValorAlvo,
+                    DataAlvo = objetivo.DataAlvo?.Date,
+                    ValorAlvo = objetivo.ValorAlvo > 0m ? objetivo.ValorAlvo : null,
                     ValorAtual = objetivo.ValorAtual,
                     Observacao = string.IsNullOrWhiteSpace(objetivo.Observacao) ? null : objetivo.Observacao.Trim(),
-                    DataCriacao = agora
-                })
+                    DataCriacao = (anterior?.Objetivos.Find(x => x.Id == objetivo.Id)
+                        ?? anterior?.Objetivos.Find(x => x.Titulo == objetivo.Titulo.Trim()))?.DataCriacao ?? agora
+                }))
                 .ToList();
+
+            // A ordem que a IA lê segue a prioridade e o prazo.
+            for (var i = 0; i < plano.Objetivos.Count; i++)
+            {
+                plano.Objetivos[i].Ordem = i + 1;
+            }
 
             return plano;
         }

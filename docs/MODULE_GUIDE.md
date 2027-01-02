@@ -515,10 +515,14 @@ O investimento mínimo continua guardado, mas não aparece na tela porque nenhum
 - backend funcional com CRUD de versões
 - cada atualização cria uma nova versão preservando o histórico
 - listagem de versões e carregamento da versão vigente
-- a tela frontend já permite visualizar o plano vigente, criar o primeiro plano e gerar nova versão sem sobrescrever o histórico
-- a tela frontend também permite cadastrar e editar objetivos estratégicos antes de salvar
-- a listagem simples de versões permite consultar versões anteriores de forma compacta
-- o usuário pode visualizar uma versão histórica sem alterar o plano ativo
+- a tela mostra os objetivos por prioridade, com progresso, prazo e quanto guardar por mês
+- o total por mês é comparado com o que sobra no mês atual
+- criar, editar, atualizar valor, concluir, reabrir e excluir valem na hora e podem ser desfeitos
+- "O que mudou" descreve as diferenças entre versões, agrupadas por dia
+
+### Quanto guardar por mês
+
+O cálculo fica em `ConstrutorLeituraPlanoEstrategico`. Ele divide o que falta pelos meses até o prazo. Objetivos sem valor, sem prazo, atingidos ou vencidos não entram na soma.
 
 ### Evoluções futuras
 - consistência estratégica
